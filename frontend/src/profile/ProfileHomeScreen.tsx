@@ -25,7 +25,6 @@ const PROFILE_MENU_ITEMS = [
 const SETTINGS_MENU_ITEMS = [
   { route: "ProfileAccount", icon: "settings-outline" as const, titleKey: "profile.menuAccount", subtitleKey: "profile.menuAccountSubtitle" },
   { route: "ProfilePrivacy", icon: "shield-checkmark-outline" as const, titleKey: "profile.menuPrivacy", subtitleKey: "profile.menuPrivacySubtitle" },
-  { route: "ProfileSubscription", icon: "card-outline" as const, titleKey: "profile.menuSubscription", subtitleKey: "profile.menuSubscriptionSubtitle" },
 ];
 
 const AVATAR_SIZE = 84;

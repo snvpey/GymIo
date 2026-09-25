@@ -2,8 +2,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/modules/001-user.yaml
   - include:
-      file: db/changelog/modules/002-subscription.yaml
-  - include:
       file: db/changelog/modules/003-muscle.yaml
   - include:
       file: db/changelog/modules/004-exercise.yaml
@@ -47,5 +45,3 @@ databaseChangeLog:
       file: db/changelog/modules/023-demo-account-test-workouts.yaml
   - include:
       file: db/changelog/modules/024-user-avatar.yaml
-  - include:
-      file: db/changelog/modules/025-stripe-subscription.yaml

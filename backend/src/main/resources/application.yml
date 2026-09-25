@@ -37,17 +37,3 @@ gymio:
     ollama-base-url: ${GYMIO_OLLAMA_BASE_URL:http://localhost:11434}
     ollama-model: ${GYMIO_OLLAMA_MODEL:llama3.2}
     timeout-ms: 4000
-  stripe:
-    # All blank by default so the app still boots without Stripe configured (dev, CI, ...).
-    # SubscriptionService only fails (BusinessRuleException, not a startup crash) when a checkout
-    # or billing-portal session is actually requested while unconfigured. Fill these in from the
-    # Stripe dashboard (API keys, and Developers > Webhooks for the signing secret) before v2 ships.
-    secret-key: ${GYMIO_STRIPE_SECRET_KEY:}
-    webhook-secret: ${GYMIO_STRIPE_WEBHOOK_SECRET:}
-    # Price ID of the recurring PREMIUM plan, created in the Stripe dashboard (Product catalog).
-    premium-price-id: ${GYMIO_STRIPE_PREMIUM_PRICE_ID:}
-    # Where Stripe Checkout / the Billing Portal redirect back to. A custom URL scheme (e.g.
-    # gymio://subscription/success) works for the mobile app once one is registered in app.json;
-    # a real https URL works too. No default - never silently redirect to a fake domain.
-    success-url: ${GYMIO_STRIPE_SUCCESS_URL:}
-    cancel-url: ${GYMIO_STRIPE_CANCEL_URL:}
