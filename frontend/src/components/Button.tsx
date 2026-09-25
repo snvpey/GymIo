@@ -1,0 +1,98 @@
+import React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from "react-native";
+import { useTheme } from "@/theme/ThemeProvider";
+import { radius, spacing, typography } from "@/theme/tokens";
+
+export type ButtonVariant = "primary" | "secondary" | "destructive" | "plain";
+
+export function Button({
+  label,
+  onPress,
+  variant = "primary",
+  disabled,
+  loading,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  // item 4: a spinner in place of the label while a request is in flight (login, register, ...)
+  // instead of the button just going flat/disabled with no feedback that something is happening.
+  loading?: boolean;
+  style?: ViewStyle;
+}) {
+  const { tokens } = useTheme();
+
+  const backgroundColor =
+    variant === "primary"
+      ? tokens.accent
+      : variant === "destructive"
+        ? tokens.error
+        : variant === "secondary"
+          ? tokens.surfaceSecondary
+          : "transparent";
+  const textColor =
+    variant === "primary"
+      ? tokens.onAccent
+      : variant === "destructive"
+        ? "#FFFFFF" // error stays red in both themes, so its text stays white regardless of onAccent
+        : variant === "secondary"
+          ? tokens.textPrimary
+          : tokens.accent;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      style={({ pressed }) => [
+        styles.base,
+        { backgroundColor },
+        variant === "plain" && styles.plainPadding,
+        pressed && !disabled && !loading && styles.pressed,
+        (disabled || loading) && styles.disabled,
+        style,
+      ]}>
+      {loading ? <ActivityIndicator size="small" color={textColor} /> : <Text style={[styles.label, { color: textColor }]}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+export function IconButton({ symbol, onPress, tint }: { symbol: string; onPress: () => void; tint?: string }) {
+  const { tokens } = useTheme();
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+      <Text style={{ color: tint ?? tokens.accent, fontSize: 17, fontWeight: "600" }}>{symbol}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  plainPadding: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  disabled: {
+    opacity: 0.4,
+  },
+  label: {
+    fontSize: typography.headline.fontSize,
+    fontWeight: typography.headline.fontWeight,
+  },
+  iconButton: {
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

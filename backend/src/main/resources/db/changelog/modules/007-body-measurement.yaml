@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-body-measurements
+      author: gymio
+      changes:
+        - createTable:
+            tableName: body_measurements
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_body_measurements_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: measured_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: weight_kg
+                  type: decimal(5,2)
+              - column:
+                  name: height_cm
+                  type: decimal(5,2)
+              - column:
+                  name: arm_circumference_cm
+                  type: decimal(5,2)
+              - column:
+                  name: waist_circumference_cm
+                  type: decimal(5,2)
+        - createIndex:
+            indexName: idx_body_measurements_user_id_measured_at
+            tableName: body_measurements
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: measured_at

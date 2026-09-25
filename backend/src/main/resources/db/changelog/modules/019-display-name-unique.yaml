@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 019-dedupe-display-names
+      author: gymio
+      changes:
+        - sql:
+            sql: >
+              WITH ranked AS (
+                SELECT id, ROW_NUMBER() OVER (
+                  PARTITION BY lower(display_name) ORDER BY created_at, id
+                ) AS rn
+                FROM users
+              )
+              UPDATE users u
+              SET display_name = u.display_name || '_' || substr(u.id::text, 1, 8)
+              FROM ranked r
+              WHERE u.id = r.id AND r.rn > 1;
+
+  - changeSet:
+      id: 019-users-display-name-unique-index
+      author: gymio
+      changes:
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_users_display_name_lower ON users (lower(display_name));

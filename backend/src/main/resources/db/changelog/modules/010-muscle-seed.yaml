@@ -1,0 +1,40 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-seed-muscles
+      author: gymio
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO muscles (id, code, parent_muscle_id) VALUES
+              (gen_random_uuid(), 'UPPER_BODY', NULL),
+              (gen_random_uuid(), 'LOWER_BODY', NULL),
+              (gen_random_uuid(), 'CORE', NULL);
+
+              INSERT INTO muscles (id, code, parent_muscle_id) VALUES
+              (gen_random_uuid(), 'CHEST', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'BACK', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'SHOULDERS', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'BICEPS', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'TRICEPS', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'QUADRICEPS', (SELECT id FROM muscles WHERE code = 'LOWER_BODY')),
+              (gen_random_uuid(), 'HAMSTRINGS', (SELECT id FROM muscles WHERE code = 'LOWER_BODY')),
+              (gen_random_uuid(), 'GLUTES', (SELECT id FROM muscles WHERE code = 'LOWER_BODY')),
+              (gen_random_uuid(), 'CALVES', (SELECT id FROM muscles WHERE code = 'LOWER_BODY'));
+
+              INSERT INTO muscle_translations (id, muscle_id, locale, name)
+              SELECT gen_random_uuid(), id, 'fr-FR', translated_name
+              FROM muscles
+              JOIN (VALUES
+                ('UPPER_BODY', 'Haut du corps'),
+                ('LOWER_BODY', 'Bas du corps'),
+                ('CORE', 'Sangle abdominale'),
+                ('CHEST', 'Pectoraux'),
+                ('BACK', 'Dos'),
+                ('SHOULDERS', 'Épaules'),
+                ('BICEPS', 'Biceps'),
+                ('TRICEPS', 'Triceps'),
+                ('QUADRICEPS', 'Quadriceps'),
+                ('HAMSTRINGS', 'Ischio-jambiers'),
+                ('GLUTES', 'Fessiers'),
+                ('CALVES', 'Mollets')
+              ) AS t(muscle_code, translated_name) ON t.muscle_code = muscles.code;

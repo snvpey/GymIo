@@ -1,0 +1,70 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-seed-body-map-muscles
+      author: gymio
+      comment: >
+        Adds the muscles missing for the 2D body-map selector (FOREARMS, ADDUCTORS, ABS, and BACK
+        split into LATS/UPPER_BACK/LOWER_BACK for the map only — BACK itself is left untouched so
+        existing exercise_muscles rows keep their meaning) and fills front/back silhouette
+        coordinates for every leaf muscle the map can show. Coordinate space is 0-100 x / 0-200 y,
+        matching the frontend's BodyMap.tsx SVG viewBox exactly.
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO muscles (id, code, parent_muscle_id) VALUES
+              (gen_random_uuid(), 'FOREARMS', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'ADDUCTORS', (SELECT id FROM muscles WHERE code = 'LOWER_BODY')),
+              (gen_random_uuid(), 'ABS', (SELECT id FROM muscles WHERE code = 'CORE')),
+              (gen_random_uuid(), 'LATS', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'UPPER_BACK', (SELECT id FROM muscles WHERE code = 'UPPER_BODY')),
+              (gen_random_uuid(), 'LOWER_BACK', (SELECT id FROM muscles WHERE code = 'UPPER_BODY'));
+
+              INSERT INTO muscle_translations (id, muscle_id, locale, name)
+              SELECT gen_random_uuid(), id, 'fr-FR', translated_name
+              FROM muscles
+              JOIN (VALUES
+                ('FOREARMS', 'Avant-bras'),
+                ('ADDUCTORS', 'Adducteurs'),
+                ('ABS', 'Abdominaux'),
+                ('LATS', 'Grand dorsal'),
+                ('UPPER_BACK', 'Haut du dos'),
+                ('LOWER_BACK', 'Bas du dos')
+              ) AS t(muscle_code, translated_name) ON t.muscle_code = muscles.code;
+
+              UPDATE muscles SET front_position_x = t.x, front_position_y = t.y
+              FROM (VALUES
+                ('CHEST', 50, 45),
+                ('SHOULDERS', 77, 33),
+                ('BICEPS', 80, 55),
+                ('FOREARMS', 83, 78),
+                ('ABS', 50, 72),
+                ('ADDUCTORS', 54, 118),
+                ('QUADRICEPS', 44, 128)
+              ) AS t(muscle_code, x, y)
+              WHERE muscles.code = t.muscle_code;
+
+              UPDATE muscles SET back_position_x = t.x, back_position_y = t.y
+              FROM (VALUES
+                ('SHOULDERS', 77, 33),
+                ('TRICEPS', 80, 55),
+                ('FOREARMS', 83, 78),
+                ('LATS', 60, 55),
+                ('UPPER_BACK', 50, 40),
+                ('LOWER_BACK', 50, 68),
+                ('GLUTES', 50, 105),
+                ('HAMSTRINGS', 46, 130),
+                ('CALVES', 46, 170)
+              ) AS t(muscle_code, x, y)
+              WHERE muscles.code = t.muscle_code;
+
+              INSERT INTO exercise_muscles (id, exercise_id, muscle_id, role)
+              SELECT gen_random_uuid(), exercises.id, muscles.id, t.role
+              FROM exercises
+              JOIN (VALUES
+                ('PULL_UP', 'LATS', 'PRIMARY'),
+                ('DEADLIFT', 'LOWER_BACK', 'SECONDARY'),
+                ('FARMER_WALK', 'UPPER_BACK', 'SECONDARY'),
+                ('PLANK', 'ABS', 'PRIMARY')
+              ) AS t(exercise_code, muscle_code, role)
+                ON t.exercise_code = exercises.code
+              JOIN muscles ON muscles.code = t.muscle_code;

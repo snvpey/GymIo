@@ -1,0 +1,16 @@
+package com.gymio.user;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface BodyMeasurementRepository extends JpaRepository<BodyMeasurement, UUID> {
+
+    Optional<BodyMeasurement> findFirstByUserIdOrderByMeasuredAtDesc(UUID userId);
+
+    Page<BodyMeasurement> findByUserIdOrderByMeasuredAtDesc(UUID userId, Pageable pageable);
+
+    long countByUserId(UUID userId);
+}

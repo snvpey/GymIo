@@ -1,0 +1,164 @@
+package com.gymio.session;
+
+import com.gymio.common.enums.MeasurementProfile;
+import com.gymio.common.enums.SessionStatus;
+import com.gymio.common.error.BusinessRuleException;
+import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.exercise.ExerciseMeasurementProfileRepository;
+import com.gymio.session.dto.CreateSetRequest;
+import com.gymio.session.dto.SetResponse;
+import com.gymio.user.BodyMeasurementRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class SetService {
+
+    private final SetRepository setRepository;
+    private final SessionExerciseRepository sessionExerciseRepository;
+    private final ExerciseMeasurementProfileRepository exerciseMeasurementProfileRepository;
+    private final BodyMeasurementRepository bodyMeasurementRepository;
+
+    public SetService(
+            SetRepository setRepository,
+            SessionExerciseRepository sessionExerciseRepository,
+            ExerciseMeasurementProfileRepository exerciseMeasurementProfileRepository,
+            BodyMeasurementRepository bodyMeasurementRepository) {
+        this.setRepository = setRepository;
+        this.sessionExerciseRepository = sessionExerciseRepository;
+        this.exerciseMeasurementProfileRepository = exerciseMeasurementProfileRepository;
+        this.bodyMeasurementRepository = bodyMeasurementRepository;
+    }
+
+    @Transactional
+    public SetResponse create(UUID userId, UUID sessionExerciseId, CreateSetRequest request) {
+        SessionExercise sessionExercise = requireOwnedInProgressSessionExercise(userId, sessionExerciseId);
+
+        Set<MeasurementProfile> allowedProfiles = exerciseMeasurementProfileRepository
+                .findByExerciseId(sessionExercise.getExercise().getId())
+                .stream()
+                .map(com.gymio.exercise.ExerciseMeasurementProfile::getProfile)
+                .collect(Collectors.toSet());
+        MeasurementProfile profile = inferProfile(request, allowedProfiles);
+
+        boolean bodyweightCapable = allowedProfiles.contains(MeasurementProfile.BODYWEIGHT_REPS);
+        BigDecimal bodyWeightAtSet = bodyweightCapable
+                ? bodyMeasurementRepository
+                        .findFirstByUserIdOrderByMeasuredAtDesc(userId)
+                        .map(com.gymio.user.BodyMeasurement::getWeightKg)
+                        .orElse(null)
+                : null;
+
+        BigDecimal externalLoad = profile == MeasurementProfile.TIME
+                ? null
+                : (request.externalLoadKg() != null ? request.externalLoadKg() : BigDecimal.ZERO);
+
+        BigDecimal estimatedTotalLoad = profile == MeasurementProfile.TIME
+                ? null
+                : (bodyWeightAtSet != null ? bodyWeightAtSet : BigDecimal.ZERO).add(externalLoad);
+
+        int nextOrderIndex = setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExerciseId).size();
+
+        com.gymio.session.Set set = new com.gymio.session.Set();
+        set.setSessionExercise(sessionExercise);
+        set.setOrderIndex(nextOrderIndex);
+        set.setPerformedAt(Instant.now());
+        set.setRepetitions(request.repetitions());
+        set.setDurationSeconds(request.durationSeconds());
+        set.setExternalLoadKg(externalLoad);
+        set.setBodyWeightAtSetKg(bodyWeightAtSet);
+        set.setEstimatedTotalLoadKg(estimatedTotalLoad);
+        set.setNotes(request.notes());
+
+        return SetResponse.from(setRepository.save(set));
+    }
+
+    @Transactional
+    public SetResponse update(UUID userId, UUID setId, CreateSetRequest request) {
+        com.gymio.session.Set set = requireOwnedSet(userId, setId);
+        SessionExercise sessionExercise = set.getSessionExercise();
+        requireInProgress(sessionExercise.getSession());
+
+        Set<MeasurementProfile> allowedProfiles = exerciseMeasurementProfileRepository
+                .findByExerciseId(sessionExercise.getExercise().getId())
+                .stream()
+                .map(com.gymio.exercise.ExerciseMeasurementProfile::getProfile)
+                .collect(Collectors.toSet());
+        MeasurementProfile profile = inferProfile(request, allowedProfiles);
+
+        BigDecimal externalLoad =
+                profile == MeasurementProfile.TIME ? null : (request.externalLoadKg() != null ? request.externalLoadKg() : BigDecimal.ZERO);
+        BigDecimal bodyWeightAtSet = set.getBodyWeightAtSetKg();
+        BigDecimal estimatedTotalLoad = profile == MeasurementProfile.TIME
+                ? null
+                : (bodyWeightAtSet != null ? bodyWeightAtSet : BigDecimal.ZERO).add(externalLoad);
+
+        set.setRepetitions(request.repetitions());
+        set.setDurationSeconds(request.durationSeconds());
+        set.setExternalLoadKg(externalLoad);
+        set.setEstimatedTotalLoadKg(estimatedTotalLoad);
+        set.setNotes(request.notes());
+
+        return SetResponse.from(setRepository.save(set));
+    }
+
+    @Transactional
+    public void delete(UUID userId, UUID setId) {
+        com.gymio.session.Set set = requireOwnedSet(userId, setId);
+        requireInProgress(set.getSessionExercise().getSession());
+        setRepository.delete(set);
+    }
+
+    private MeasurementProfile inferProfile(CreateSetRequest request, Set<MeasurementProfile> allowedProfiles) {
+        boolean hasReps = request.repetitions() != null;
+        boolean hasDuration = request.durationSeconds() != null;
+        boolean hasLoad = request.externalLoadKg() != null && request.externalLoadKg().signum() > 0;
+
+        if (hasReps == hasDuration) {
+            throw new BusinessRuleException(
+                    "set.invalid-combination", "Provide exactly one of repetitions or durationSeconds");
+        }
+
+        MeasurementProfile inferred = hasReps
+                ? (hasLoad ? MeasurementProfile.WEIGHTED_REPS : MeasurementProfile.BODYWEIGHT_REPS)
+                : (hasLoad ? MeasurementProfile.WEIGHTED_TIME : MeasurementProfile.TIME);
+
+        if (!allowedProfiles.contains(inferred)) {
+            throw new BusinessRuleException(
+                    "set.profile-not-allowed", "This exercise does not allow the " + inferred + " measurement profile");
+        }
+        return inferred;
+    }
+
+    private SessionExercise requireOwnedInProgressSessionExercise(UUID userId, UUID sessionExerciseId) {
+        SessionExercise sessionExercise = sessionExerciseRepository
+                .findById(sessionExerciseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Session exercise not found"));
+        WorkoutSession session = sessionExercise.getSession();
+        if (!userId.equals(session.getUser().getId())) {
+            throw new ResourceNotFoundException("Session exercise not found");
+        }
+        requireInProgress(session);
+        return sessionExercise;
+    }
+
+    private com.gymio.session.Set requireOwnedSet(UUID userId, UUID setId) {
+        com.gymio.session.Set set =
+                setRepository.findById(setId).orElseThrow(() -> new ResourceNotFoundException("Set not found"));
+        if (!userId.equals(set.getSessionExercise().getSession().getUser().getId())) {
+            throw new ResourceNotFoundException("Set not found");
+        }
+        return set;
+    }
+
+    private void requireInProgress(WorkoutSession session) {
+        if (session.getStatus() != SessionStatus.IN_PROGRESS) {
+            throw new BusinessRuleException("session.not-in-progress", "Session is not in progress");
+        }
+    }
+}

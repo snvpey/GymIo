@@ -1,0 +1,47 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-user-preferences
+      author: gymio
+      changes:
+        - createTable:
+            tableName: user_preferences
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_user_preferences_user
+                    foreignKeyName: fk_user_preferences_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: theme_mode
+                  type: varchar(20)
+                  defaultValue: AUTOMATIC
+                  constraints:
+                    nullable: false
+              - column:
+                  name: accent_color
+                  type: varchar(20)
+              - column:
+                  name: background_id
+                  type: varchar(50)
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE user_preferences ADD CONSTRAINT chk_user_preferences_theme_mode
+              CHECK (theme_mode IN ('AUTOMATIC', 'LIGHT', 'DARK'));

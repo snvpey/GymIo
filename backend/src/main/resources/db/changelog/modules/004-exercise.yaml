@@ -1,0 +1,176 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-exercises
+      author: gymio
+      changes:
+        - createTable:
+            tableName: exercises
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: code
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_exercises_code
+              - column:
+                  name: is_system_exercise
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_user_id
+                  type: uuid
+                  constraints:
+                    foreignKeyName: fk_exercises_owner
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: movement_type
+                  type: varchar(50)
+              - column:
+                  name: estimated_calories_per_minute
+                  type: decimal(6,2)
+              - column:
+                  name: instructions
+                  type: text
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 004-create-exercise-translations
+      author: gymio
+      changes:
+        - createTable:
+            tableName: exercise_translations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: exercise_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_exercise_translations_exercise
+                    references: exercises(id)
+                    deleteCascade: true
+              - column:
+                  name: locale
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: text
+        - addUniqueConstraint:
+            tableName: exercise_translations
+            columnNames: exercise_id, locale
+            constraintName: uk_exercise_translations_exercise_locale
+
+  - changeSet:
+      id: 004-create-exercise-measurement-profiles
+      author: gymio
+      changes:
+        - createTable:
+            tableName: exercise_measurement_profiles
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: exercise_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_exercise_measurement_profiles_exercise
+                    references: exercises(id)
+                    deleteCascade: true
+              - column:
+                  name: profile
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: exercise_measurement_profiles
+            columnNames: exercise_id, profile
+            constraintName: uk_exercise_measurement_profiles_exercise_profile
+        - sql:
+            sql: >
+              ALTER TABLE exercise_measurement_profiles ADD CONSTRAINT chk_exercise_measurement_profiles_profile
+              CHECK (profile IN ('BODYWEIGHT_REPS', 'WEIGHTED_REPS', 'TIME', 'WEIGHTED_TIME'));
+
+  - changeSet:
+      id: 004-create-exercise-muscles
+      author: gymio
+      changes:
+        - createTable:
+            tableName: exercise_muscles
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: exercise_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_exercise_muscles_exercise
+                    references: exercises(id)
+                    deleteCascade: true
+              - column:
+                  name: muscle_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_exercise_muscles_muscle
+                    references: muscles(id)
+                    deleteCascade: true
+              - column:
+                  name: role
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: exercise_muscles
+            columnNames: exercise_id, muscle_id
+            constraintName: uk_exercise_muscles_exercise_muscle
+        - sql:
+            sql: >
+              ALTER TABLE exercise_muscles ADD CONSTRAINT chk_exercise_muscles_role
+              CHECK (role IN ('PRIMARY', 'SECONDARY'));

@@ -1,0 +1,42 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-delete-novideo-exercises-in-workouts
+      author: gymio
+      comment: >
+        Follow-up to 020-delete-exercises-without-video: that changeset deliberately spared any
+        no-video exercise still referenced by a workout_exercises or session_exercises row, so it
+        would never silently break an existing workout/session. The product decision is now to go
+        further and remove those workouts (and their sessions) too, not just the exercise - so this
+        finishes the job: delete every workout_session tied to an affected workout (workout_id has
+        no ON DELETE CASCADE to workouts, so this must run before the workout delete below) or that
+        directly logged a no-video exercise ad hoc (a live session can add exercises the workout
+        template doesn't have - see session_exercises), then the workouts themselves
+        (workout_exercises cascades automatically), then the exercises, which by then are no longer
+        referenced anywhere.
+      changes:
+        - sql:
+            sql: >
+              DELETE FROM workout_sessions ws
+              WHERE ws.workout_id IN (
+                SELECT DISTINCT we.workout_id
+                FROM workout_exercises we
+                JOIN exercises e ON e.id = we.exercise_id
+                WHERE (e.video_url IS NULL OR e.video_url = '')
+              )
+              OR ws.id IN (
+                SELECT DISTINCT se.session_id
+                FROM session_exercises se
+                JOIN exercises e ON e.id = se.exercise_id
+                WHERE (e.video_url IS NULL OR e.video_url = '')
+              );
+
+              DELETE FROM workouts w
+              WHERE w.id IN (
+                SELECT DISTINCT we.workout_id
+                FROM workout_exercises we
+                JOIN exercises e ON e.id = we.exercise_id
+                WHERE (e.video_url IS NULL OR e.video_url = '')
+              );
+
+              DELETE FROM exercises
+              WHERE (video_url IS NULL OR video_url = '');

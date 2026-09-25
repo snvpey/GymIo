@@ -1,0 +1,71 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-enable-pgcrypto
+      author: gymio
+      changes:
+        - sql:
+            sql: CREATE EXTENSION IF NOT EXISTS pgcrypto
+
+  - changeSet:
+      id: 001-create-users
+      author: gymio
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: email
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_users_email
+              - column:
+                  name: password_hash
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: birth_date
+                  type: date
+              - column:
+                  name: sex
+                  type: varchar(20)
+              - column:
+                  name: declared_level
+                  type: varchar(20)
+              - column:
+                  name: calculated_level
+                  type: varchar(20)
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE users ADD CONSTRAINT chk_users_sex
+              CHECK (sex IS NULL OR sex IN ('MALE', 'FEMALE'));
+              ALTER TABLE users ADD CONSTRAINT chk_users_declared_level
+              CHECK (declared_level IS NULL OR declared_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'));
+              ALTER TABLE users ADD CONSTRAINT chk_users_calculated_level
+              CHECK (calculated_level IS NULL OR calculated_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'));

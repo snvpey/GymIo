@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 024-user-avatar
+      author: gymio
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: avatar_url
+                  type: text
+                  constraints:
+                    nullable: true

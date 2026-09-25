@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 021-add-user-phone-number
+      author: gymio
+      comment: >
+        Optional phone number, stored with its full international dial-code prefix (e.g. "+33 6 12 34
+        56 78") since the Register phone step lets the user pick their country's prefix separately
+        from the local number - storing them pre-joined avoids having to keep two columns in sync.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: phone_number
+                  type: varchar(30)

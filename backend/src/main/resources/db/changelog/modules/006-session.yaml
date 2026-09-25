@@ -1,0 +1,154 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-workout-sessions
+      author: gymio
+      changes:
+        - createTable:
+            tableName: workout_sessions
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_workout_sessions_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: workout_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_workout_sessions_workout
+                    references: workouts(id)
+              - column:
+                  name: started_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ended_at
+                  type: timestamptz
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE workout_sessions ADD CONSTRAINT chk_workout_sessions_status
+              CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'CANCELLED'));
+        - createIndex:
+            indexName: idx_workout_sessions_user_id
+            tableName: workout_sessions
+            columns:
+              - column:
+                  name: user_id
+
+  - changeSet:
+      id: 006-create-session-exercises
+      author: gymio
+      changes:
+        - createTable:
+            tableName: session_exercises
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: session_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_session_exercises_session
+                    references: workout_sessions(id)
+                    deleteCascade: true
+              - column:
+                  name: exercise_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_session_exercises_exercise
+                    references: exercises(id)
+              - column:
+                  name: order_index
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: planned_rest_seconds
+                  type: int
+        - createIndex:
+            indexName: idx_session_exercises_session_id
+            tableName: session_exercises
+            columns:
+              - column:
+                  name: session_id
+
+  - changeSet:
+      id: 006-create-sets
+      author: gymio
+      changes:
+        - createTable:
+            tableName: sets
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: session_exercise_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sets_session_exercise
+                    references: session_exercises(id)
+                    deleteCascade: true
+              - column:
+                  name: order_index
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: performed_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: repetitions
+                  type: int
+              - column:
+                  name: duration_seconds
+                  type: int
+              - column:
+                  name: external_load_kg
+                  type: decimal(6,2)
+              - column:
+                  name: body_weight_at_set_kg
+                  type: decimal(6,2)
+              - column:
+                  name: estimated_total_load_kg
+                  type: decimal(6,2)
+              - column:
+                  name: notes
+                  type: text
+        - createIndex:
+            indexName: idx_sets_session_exercise_id
+            tableName: sets
+            columns:
+              - column:
+                  name: session_exercise_id

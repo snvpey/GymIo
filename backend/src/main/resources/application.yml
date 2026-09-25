@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: gymio-backend
+  profiles:
+    active: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+
+server:
+  error:
+    include-message: always
+
+springdoc:
+  swagger-ui:
+    path: /docs
+gymio:
+  jwt:
+    # Secret is injected via GYMIO_JWT_SECRET env var in every profile — never hardcoded.
+    secret: ${GYMIO_JWT_SECRET}
+    # 90 days - mobile app "stay logged in" expectation, no refresh token mechanism exists yet.
+    expiration-minutes: 129600
+  ai:
+    # Disabled by default — Ollama is not guaranteed to be installed/running. When disabled,
+    # AIConfig wires a no-op AIService and the Workout Builder behaves exactly as without AI.
+    enabled: ${GYMIO_AI_ENABLED:false}
+    ollama-base-url: ${GYMIO_OLLAMA_BASE_URL:http://localhost:11434}
+    ollama-model: ${GYMIO_OLLAMA_MODEL:llama3.2}
+    timeout-ms: 4000

@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/gymio_test
+    username: gymio
+    password: ${GYMIO_DB_PASSWORD:gymio}
+  jpa:
+    show-sql: false
+
+gymio:
+  jwt:
+    secret: ${GYMIO_JWT_SECRET:test-only-secret-not-for-production-use-0000000000}
