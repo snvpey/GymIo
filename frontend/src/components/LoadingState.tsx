@@ -1,7 +1,8 @@
 import React from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
+import { RibbonLoader } from "./RibbonLoader";
 
 /** Full-screen loading indicator — distinct from EmptyState, which is for "no data", not "loading". */
 export function LoadingState({ message }: { message?: string }) {
@@ -9,7 +10,7 @@ export function LoadingState({ message }: { message?: string }) {
 
   return (
     <View style={[styles.container, { backgroundColor: tokens.background }]}>
-      <ActivityIndicator size="large" color={tokens.accent} />
+      <RibbonLoader size={56} />
       {message && <Text style={[styles.text, { color: tokens.textSecondary }]}>{message}</Text>}
     </View>
   );
