@@ -10,6 +10,7 @@ import com.gymio.session.Set;
 import com.gymio.session.SetRepository;
 import com.gymio.statistics.dto.MuscleStatisticsResponse;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -49,6 +50,16 @@ public class StatisticsService {
 
     @Transactional(readOnly = true)
     public List<MuscleStatisticsResponse> getMuscleStatistics(UUID userId) {
+        return getMuscleStatistics(userId, null);
+    }
+
+    /**
+     * @param since when non-null, only sessions started at or after this instant are counted
+     *     (Besoin.txt: "analyse musculaire ... ces 30 derniers jours" on the Évolution tab) — the
+     *     no-arg overload above keeps the existing all-time behavior for other callers.
+     */
+    @Transactional(readOnly = true)
+    public List<MuscleStatisticsResponse> getMuscleStatistics(UUID userId, Instant since) {
         Map<String, MutableAccumulator> byMuscle = new HashMap<>();
         Map<UUID, List<ExerciseMuscle>> musclesByExercise = new HashMap<>();
 
@@ -56,6 +67,9 @@ public class StatisticsService {
                 .collect(java.util.stream.Collectors.toMap(t -> t.getMuscle().getCode(), t -> t.getName()));
 
         for (SessionExercise sessionExercise : sessionExerciseRepository.findBySession_UserId(userId)) {
+            if (since != null && sessionExercise.getSession().getStartedAt().isBefore(since)) {
+                continue;
+            }
             List<Set> sets = setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId());
             if (sets.isEmpty()) {
                 continue;
