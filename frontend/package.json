@@ -23,6 +23,7 @@
     "expo-image-picker": "57.0.19",
     "expo-secure-store": "~57.0.4",
     "expo-status-bar": "~57.0.1",
+    "expo-video": "~57.0.5",
     "i18next": "^23.15.1",
     "intl-pluralrules": "^2.0.1",
     "react": "19.2.3",
