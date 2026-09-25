@@ -17,7 +17,6 @@ import { LineChart } from "@/components/LineChart";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton } from "@/components/ProfileHeaderButton";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { userService } from "@/services/userService";
-import { exerciseService } from "@/services/exerciseService";
 import { ProgressionMetric, performanceService } from "@/services/performanceService";
 import { statisticsService } from "@/services/statisticsService";
 import { ACHIEVEMENT_CATEGORY_COLORS, ACHIEVEMENT_CATEGORY_LABEL_KEYS, achievementService } from "@/services/achievementService";
@@ -410,11 +409,16 @@ function EvolutionTab({
     queryFn: userService.getBodyMeasurementHistory,
     enabled: !selectedExerciseId,
   });
-  const exercisesQuery = useQuery({
-    queryKey: ["exercises-evolution-picker", searchText],
-    queryFn: () => exerciseService.search({ q: searchText || null }),
+  // Only exercises the user already has recorded performance data for - proposing one whose
+  // chart would be empty serves no purpose (see PerformanceExercisesController on the backend).
+  const exercisesWithDataQuery = useQuery({
+    queryKey: ["exercises-with-data"],
+    queryFn: performanceService.getExercisesWithData,
     enabled: exercisePickerOpen,
   });
+  const filteredExercisesWithData = (exercisesWithDataQuery.data ?? []).filter((exercise) =>
+    exercise.exerciseName.toLowerCase().includes(searchText.trim().toLowerCase())
+  );
   const progressionQuery = useQuery({
     queryKey: ["evolution-progression", selectedExerciseId, metric],
     queryFn: () => performanceService.getProgression(selectedExerciseId as string, metric, "ALL"),
@@ -504,19 +508,23 @@ function EvolutionTab({
               style={styles.pickerRow}>
               <Text style={{ color: tokens.textPrimary }}>{t("performance.evolutionWeight")}</Text>
             </Pressable>
-            {exercisesQuery.data?.content.map((exercise) => (
-              <Pressable
-                key={exercise.id}
-                onPress={() => {
-                  setSelectedExerciseId(exercise.id);
-                  setSelectedExerciseName(exercise.name);
-                  setSearchText("");
-                  setExercisePickerOpen(false);
-                }}
-                style={styles.pickerRow}>
-                <Text style={{ color: tokens.textPrimary }}>{exercise.name}</Text>
-              </Pressable>
-            ))}
+            {filteredExercisesWithData.length === 0 ? (
+              <Text style={{ color: tokens.textSecondary, padding: spacing.sm }}>{t("performance.evolutionNoExerciseWithData")}</Text>
+            ) : (
+              filteredExercisesWithData.map((exercise) => (
+                <Pressable
+                  key={exercise.exerciseId}
+                  onPress={() => {
+                    setSelectedExerciseId(exercise.exerciseId);
+                    setSelectedExerciseName(exercise.exerciseName);
+                    setSearchText("");
+                    setExercisePickerOpen(false);
+                  }}
+                  style={styles.pickerRow}>
+                  <Text style={{ color: tokens.textPrimary }}>{exercise.exerciseName}</Text>
+                </Pressable>
+              ))
+            )}
           </View>
         )}
 
