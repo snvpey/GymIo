@@ -48,6 +48,14 @@ export interface TopRecord {
   achievedAt: string;
 }
 
+// Exercise the current user already has at least one recorded set for - backs the Évolution
+// tab's exercise picker, which should only ever offer an exercise whose chart won't be empty.
+export interface ExerciseWithData {
+  exerciseId: string;
+  exerciseCode: string;
+  exerciseName: string;
+}
+
 export const performanceService = {
   getLastPerformance: (exerciseId: string) =>
     apiClient.get<LastPerformance | null>(`/performance/exercises/${exerciseId}/last`),
@@ -55,4 +63,5 @@ export const performanceService = {
   getProgression: (exerciseId: string, metric: ProgressionMetric, period: ProgressionPeriod) =>
     apiClient.get<ProgressionPoint[]>(`/performance/exercises/${exerciseId}/progression?metric=${metric}&period=${period}`),
   getTopRecords: (limit = 5) => apiClient.get<TopRecord[]>(`/performance/records/top?limit=${limit}`),
+  getExercisesWithData: () => apiClient.get<ExerciseWithData[]>("/performance/exercises"),
 };
