@@ -489,6 +489,9 @@ function ExerciseDetailView({
             view={muscleView}
             onViewChange={setMuscleView}
           />
+          <Text style={{ color: tokens.textTertiary, ...typography.caption, marginTop: spacing.xs }}>
+            {t("exercises.muscleVisualizationHint")}
+          </Text>
           <Card style={{ marginTop: spacing.sm }}>
             {detail.muscles.map((m, index) => (
               <View key={m.muscleCode}>
