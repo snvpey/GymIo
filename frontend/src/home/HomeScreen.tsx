@@ -46,7 +46,7 @@ export function HomeScreen() {
   const [showVault, setShowVault] = useState(false);
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
-  const muscleStatsQuery = useQuery({ queryKey: ["muscle-statistics"], queryFn: statisticsService.getMuscleStatistics });
+  const muscleStatsQuery = useQuery({ queryKey: ["muscle-statistics"], queryFn: () => statisticsService.getMuscleStatistics() });
   const topRecordsQuery = useQuery({
     queryKey: ["top-records", TOP_RECORDS_LIMIT],
     queryFn: () => performanceService.getTopRecords(TOP_RECORDS_LIMIT),
