@@ -51,7 +51,6 @@ export default {
     loginTitle: "Bon retour parmi nous",
     loginDescription: "Connectez-vous pour retrouver vos entraînements et suivre vos progrès.",
     orDivider: "ou",
-    loginWithApple: "Continuer avec Apple",
     loginWithGoogle: "Continuer avec Google",
     registerStep1Title: "Créons votre compte",
     registerStep1Description: "Choisissez votre identité Gymio pour démarrer votre suivi.",

@@ -100,13 +100,10 @@ export function LoginScreen({ onSwitchToRegister }: { onSwitchToRegister: () => 
             <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: tokens.surfaceSecondary }} />
           </View>
 
-          {/* UI only - no Apple/Google auth is wired up yet, on purpose (implémenté plus tard). */}
+          {/* UI only - no Google auth is wired up yet, on purpose (implémenté plus tard). No
+              "Se connecter avec Apple" button on this Android build - Apple's own guideline only
+              expects that option on Apple platforms, and it would never work on Android anyway. */}
           <View style={{ width: "100%", gap: spacing.sm }}>
-            <Pressable
-              style={[styles.socialButton, { backgroundColor: tokens.surface, borderColor: "#000000" }]}>
-              <Ionicons name="logo-apple" size={19} color={tokens.textPrimary} />
-              <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("auth.loginWithApple")}</Text>
-            </Pressable>
             <Pressable
               style={[styles.socialButton, { backgroundColor: tokens.surface, borderColor: "#000000" }]}>
               <Ionicons name="logo-google" size={19} color={tokens.textPrimary} />
