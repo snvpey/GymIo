@@ -51,6 +51,8 @@ export interface ExerciseSearchFilters {
 
 interface Page<T> {
   content: T[];
+  number: number; // current page index (0-based)
+  last: boolean;
 }
 
 export interface MuscleSearchResult {
@@ -58,18 +60,18 @@ export interface MuscleSearchResult {
   matchTier: number;
 }
 
+export const EXERCISE_PAGE_SIZE = 10;
+
 export const exerciseService = {
-  search: (filters: ExerciseSearchFilters = {}) => {
+  // The catalog is ~1300+ exercises (see 017-opengym-exercise-import.yaml) - fetched 10 at a
+  // time via infinite scroll (see ExercisesScreen) rather than all at once.
+  search: (filters: ExerciseSearchFilters = {}, page = 0, size = EXERCISE_PAGE_SIZE) => {
     const params = new URLSearchParams();
     if (filters.muscle) params.set("muscle", filters.muscle);
     if (filters.measurementProfile) params.set("measurementProfile", filters.measurementProfile);
     if (filters.q) params.set("q", filters.q);
-    // The catalog is ~1300+ exercises (see 017-opengym-exercise-import.yaml) - a small fixed page
-    // size here (it used to be 50) silently truncated "Tous les exercices" to a fraction of the
-    // real DB content, which looked like most of the catalog had vanished. This isn't a real
-    // pagination UI yet (no infinite scroll), so request enough to cover the whole catalog in one
-    // page rather than half-building pagination for a dataset this size.
-    params.set("size", "2000");
+    params.set("page", String(page));
+    params.set("size", String(size));
 
     return apiClient.get<Page<ExerciseSummary>>(`/exercises?${params.toString()}`);
   },
