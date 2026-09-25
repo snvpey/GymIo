@@ -1,6 +1,7 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useFocusEffect } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -10,7 +11,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
-import { Subscription, SubscriptionType, subscriptionService } from "@/services/subscriptionService";
+import { Subscription, subscriptionService } from "@/services/subscriptionService";
 import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
 import { PROFILE_ACCENT, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
 
@@ -23,9 +24,16 @@ const BENEFITS: { icon: keyof typeof Ionicons.glyphMap; labelKey: string }[] = [
 /** Follows the "Abonnement" frame of the Figma profile mockup - a dark "Formule actuelle" summary
  * card, a "VOS AVANTAGES" card, and a restyled history list. The Figma also shows a fake price
  * ("79,99 € / an"), a fake renewal date, and a "FACTURATION" card with a fake card number and
- * receipt count - the real subscription service has no price, renewal or payment-method fields at
- * all, so that data is never fabricated: the summary card only shows the real plan name and real
- * start date, and the whole billing section is left out. */
+ * receipt count - none of that is fabricated here: the real price/renewal/payment-method data
+ * lives entirely on Stripe's own hosted Checkout and Billing Portal pages this screen opens, so
+ * the summary card only ever shows the real plan name and real start date from our own database.
+ *
+ * v2 only: switching plans is real money now, so there is no more "flip a boolean" toggle button.
+ * FREE -> PREMIUM opens a Stripe Checkout Session; managing/canceling an existing PREMIUM plan
+ * opens Stripe's Billing Portal. Either way, the local plan only ever changes once Stripe's
+ * webhook confirms it - see SubscriptionService on the backend - so this screen just refetches
+ * ["subscription-current"]/["subscription-history"] whenever it regains focus (the user coming
+ * back from Stripe's in-browser flow) instead of trusting any local optimistic update. */
 export function ProfileSubscriptionScreen() {
   const { t } = useTranslation();
   const { tokens, mode } = useTheme();
@@ -34,12 +42,23 @@ export function ProfileSubscriptionScreen() {
   const currentQuery = useQuery({ queryKey: ["subscription-current"], queryFn: subscriptionService.getCurrent });
   const historyQuery = useQuery({ queryKey: ["subscription-history"], queryFn: subscriptionService.getHistory });
 
-  const changeMutation = useMutation({
-    mutationFn: (type: SubscriptionType) => subscriptionService.changeSubscription(type),
-    onSuccess: () => {
+  useFocusEffect(
+    React.useCallback(() => {
       queryClient.invalidateQueries({ queryKey: ["subscription-current"] });
       queryClient.invalidateQueries({ queryKey: ["subscription-history"] });
-    },
+    }, [queryClient]),
+  );
+
+  const checkoutMutation = useMutation({
+    mutationFn: subscriptionService.createCheckoutSession,
+    onSuccess: ({ url }) => Linking.openURL(url),
+    onError: () => Alert.alert(t("subscription.checkoutError")),
+  });
+
+  const portalMutation = useMutation({
+    mutationFn: subscriptionService.createBillingPortalSession,
+    onSuccess: ({ url }) => Linking.openURL(url),
+    onError: () => Alert.alert(t("subscription.portalError")),
   });
 
   if (currentQuery.isLoading) {
@@ -50,7 +69,8 @@ export function ProfileSubscriptionScreen() {
   }
 
   const current = currentQuery.data;
-  const planLabel = current.type === "PREMIUM" ? t("subscription.planPremium") : t("subscription.planFree");
+  const isPremium = current.type === "PREMIUM";
+  const planLabel = isPremium ? t("subscription.planPremium") : t("subscription.planFree");
   const background = profileScreenBackground(mode, tokens.groupedBackground);
 
   return (
@@ -60,18 +80,18 @@ export function ProfileSubscriptionScreen() {
         <FadeSlideIn index={0}>
           <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("subscription.currentPlan")}</Text>
           <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
-            <View style={[styles.planBadge, { backgroundColor: current.type === "PREMIUM" ? PROFILE_ACCENT : "#3a3a3d" }]}>
-              <Ionicons name={current.type === "PREMIUM" ? "star" : "star-outline"} size={13} color="#ffffff" />
+            <View style={[styles.planBadge, { backgroundColor: isPremium ? PROFILE_ACCENT : "#3a3a3d" }]}>
+              <Ionicons name={isPremium ? "star" : "star-outline"} size={13} color="#ffffff" />
               <Text style={styles.planBadgeText}>{planLabel}</Text>
             </View>
             <Text style={styles.summarySince}>
               {t("profile.subscriptionSince")} {new Date(current.startDate).toLocaleDateString("fr-FR")}
             </Text>
             <Button
-              label={current.type === "PREMIUM" ? t("subscription.switchToFree") : t("subscription.switchToPremium")}
-              onPress={() => changeMutation.mutate(current.type === "PREMIUM" ? "FREE" : "PREMIUM")}
+              label={isPremium ? t("subscription.manageSubscription") : t("subscription.switchToPremium")}
+              onPress={() => (isPremium ? portalMutation.mutate() : checkoutMutation.mutate())}
               variant="secondary"
-              disabled={changeMutation.isPending}
+              disabled={checkoutMutation.isPending || portalMutation.isPending}
               style={styles.switchButton}
             />
           </View>

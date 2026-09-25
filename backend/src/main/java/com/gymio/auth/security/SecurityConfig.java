@@ -19,6 +19,9 @@ public class SecurityConfig {
         "/api/auth/login",
         "/api/auth/availability/**",
         "/api/media/files/**",
+        // Called directly by Stripe, not by the app - authenticated by its own signature
+        // (Stripe-Signature header, verified in SubscriptionService), not a user JWT.
+        "/api/webhooks/stripe",
         "/docs/**",
         "/v3/api-docs/**",
         "/swagger-ui/**"

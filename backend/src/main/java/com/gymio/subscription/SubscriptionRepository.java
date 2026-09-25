@@ -11,4 +11,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
     Optional<Subscription> findFirstByUserIdAndEndDateIsNull(UUID userId);
 
     Page<Subscription> findByUserIdOrderByStartDateDesc(UUID userId, Pageable pageable);
+
+    /** Used by the Stripe webhook to find the row a `customer.subscription.*` event applies to. */
+    Optional<Subscription> findFirstByStripeSubscriptionIdAndEndDateIsNull(String stripeSubscriptionId);
 }
