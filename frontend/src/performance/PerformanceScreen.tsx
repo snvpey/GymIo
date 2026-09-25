@@ -22,6 +22,7 @@ import { statisticsService } from "@/services/statisticsService";
 import { ACHIEVEMENT_CATEGORY_COLORS, ACHIEVEMENT_CATEGORY_LABEL_KEYS, achievementService } from "@/services/achievementService";
 import { sessionService } from "@/services/sessionService";
 import { AchievementsScreen } from "./AchievementsScreen";
+import { MUSCLE_GAUGE_COLORS } from "@/profile/profileDesign";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unit: string }[] = [
   { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unit: " kg" },
@@ -424,7 +425,12 @@ function EvolutionTab({
     queryFn: () => performanceService.getProgression(selectedExerciseId as string, metric, "ALL"),
     enabled: !!selectedExerciseId,
   });
-  const muscleStatsQuery = useQuery({ queryKey: ["muscle-statistics"], queryFn: statisticsService.getMuscleStatistics });
+  // Scoped to the last 30 days per the product request ("les 3 muscles les plus ciblés ces 30
+  // derniers jours") - the backend also serves an all-time view, not used here.
+  const muscleStatsQuery = useQuery({
+    queryKey: ["muscle-statistics", 30],
+    queryFn: () => statisticsService.getMuscleStatistics(30),
+  });
 
   const selectedMetricOption = METRIC_OPTIONS.find((option) => option.value === metric)!;
 
@@ -583,7 +589,7 @@ function EvolutionTab({
         <Card>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginTop: 0 }]}>{t("performance.muscleAnalysis")}</Text>
-            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.muscleAnalysisAllTime")}</Text>
+            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.muscleAnalysisLast30Days")}</Text>
           </View>
           {muscleStatsQuery.data && muscleStatsQuery.data.length > 0 ? (
             <View style={styles.muscleAnalysisRow}>
@@ -593,11 +599,13 @@ function EvolutionTab({
               <View style={{ flex: 1, gap: spacing.sm }}>
                 {(() => {
                   const maxVolume = Math.max(...muscleStatsQuery.data.map((s) => s.weightedVolumeKg), 1);
-                  return muscleStatsQuery.data.slice(0, 3).map((stat) => {
+                  // Backend already sorts by weightedVolumeKg descending, so index 0 is the
+                  // most-targeted muscle - MUSCLE_GAUGE_COLORS[0] is the warm red/orange, [1]
+                  // and [2] the amber, matching the Figma "Analyse musculaire" gauge coloring
+                  // (same constant the Profile section's own gauges will reuse).
+                  return muscleStatsQuery.data.slice(0, 3).map((stat, index) => {
                     const pct = Math.round((stat.weightedVolumeKg / maxVolume) * 100);
-                    // A simple heat threshold — the most-trained group(s) read hot (red-orange), the
-                    // rest amber — matching the Figma reference's two-tone bar coloring.
-                    const barColor = pct >= 75 ? "#FF6B57" : "#F5B84B";
+                    const barColor = MUSCLE_GAUGE_COLORS[index] ?? MUSCLE_GAUGE_COLORS[MUSCLE_GAUGE_COLORS.length - 1];
                     return (
                       <View key={stat.muscleCode}>
                         <View style={styles.muscleBarLabelRow}>

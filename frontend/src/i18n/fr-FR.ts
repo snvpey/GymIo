@@ -515,6 +515,7 @@ export default {
     evolutionMeasurementsCountLabel: "{{count}} mesures",
     evolutionSelectMetric: "Choisir une métrique",
     muscleAnalysisAllTime: "Historique complet",
+    muscleAnalysisLast30Days: "30 derniers jours",
   },
   achievements: {
     title: "Achievements",
