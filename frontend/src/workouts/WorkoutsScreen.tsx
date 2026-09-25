@@ -415,7 +415,7 @@ function WorkoutDetailView({
                   onViewChange={setAnatomyView}
                 />
               )}
-              <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("workouts.muscleMapHint")}</Text>
+              <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("workouts.muscleMapReadOnlyHint")}</Text>
             </View>
 
             <View style={[styles.detailCard, { backgroundColor: tokens.surface }]}>
