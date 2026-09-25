@@ -9,9 +9,11 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.gymio.app"
     },
     "android": {
+      "package": "com.gymio.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF"
       }
@@ -25,7 +27,15 @@
         }
       ],
       "expo-video",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "GymIo lit votre nombre de pas et votre poids dans Apple Santé pour compléter votre profil et vos statistiques.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
+      ]
     ]
   }
 }

@@ -14,6 +14,7 @@ import { sessionService } from "@/services/sessionService";
 import { performanceService } from "@/services/performanceService";
 import { pickImageFromLibrary } from "@/services/mediaPicker";
 import { mediaService } from "@/services/mediaService";
+import { isHealthKitPlatform } from "@/services/healthKitService";
 import { PROFILE_ACCENT, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
 import { PrivacyTab } from "./tabs/PrivacyTab";
 import { MeasurementsTab } from "./tabs/MeasurementsTab";
@@ -52,8 +53,9 @@ const TABS: { key: ProfileTabKey; labelKey: string }[] = [
  *   exists in this app)
  * - the "Objectif force · 4 séances / sem" subtitle under the level badge (no goal-tracking
  *   field exists on UserProfile - only the real declared level is shown)
- * The StatsBar's third slot ("pas/j", Apple Health step count) has no real backend on this
- * branch either, so it's replaced with a real stat instead (records personnels), not a fake tile.
+ * The StatsBar's third slot ("pas/j", Apple Health step count) is replaced with a real stat
+ * (records personnels), not a fake tile. Apple Santé is reached from a heart icon in the Hero
+ * header, iOS only (ProfileHealthScreen reads steps and weight on demand).
  */
 export function ProfileHomeScreen() {
   const { t } = useTranslation();
@@ -119,6 +121,15 @@ export function ProfileHomeScreen() {
         <View style={styles.heroHeader}>
           <Text style={styles.heroTitle}>{t("tabs.profile")}</Text>
           <View style={styles.heroHeaderActions}>
+            {/* Apple Santé is iOS-only (HealthKit), so the entry point is not shown elsewhere. */}
+            {isHealthKitPlatform && (
+              <Pressable
+                accessibilityLabel={t("profile.statsHealthLink")}
+                onPress={() => navigation.navigate("ProfileHealth" as never)}
+                hitSlop={8}>
+                <Ionicons name="heart-outline" size={22} color="#FFFFFF" />
+              </Pressable>
+            )}
             <Pressable
               accessibilityLabel={t("profile.menuAccount")}
               onPress={() => navigation.navigate("ProfileAccount" as never)}
