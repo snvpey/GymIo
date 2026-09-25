@@ -1,61 +1,82 @@
-import React from "react";
+import React, { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { radius, spacing, typography } from "@/theme/tokens";
-import { Card } from "@/components/Card";
-import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { spacing } from "@/theme/tokens";
+import { LoadingState } from "@/components/LoadingState";
 import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
+import { performanceService } from "@/services/performanceService";
 import { pickImageFromLibrary } from "@/services/mediaPicker";
 import { mediaService } from "@/services/mediaService";
-import { profileScreenBackground } from "./profileDesign";
+import { PROFILE_ACCENT, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PrivacyTab } from "./tabs/PrivacyTab";
+import { MeasurementsTab } from "./tabs/MeasurementsTab";
+import { IdentityTab } from "./tabs/IdentityTab";
 
-const PROFILE_MENU_ITEMS = [
-  { route: "ProfileIdentity", icon: "person-outline" as const, titleKey: "profile.menuIdentity", subtitleKey: "profile.menuIdentitySubtitle" },
-  { route: "ProfileMeasurements", icon: "body-outline" as const, titleKey: "profile.menuMeasurements", subtitleKey: "profile.menuMeasurementsSubtitle" },
-  { route: "ProfileAppearance", icon: "color-palette-outline" as const, titleKey: "profile.menuAppearance", subtitleKey: "profile.menuAppearanceSubtitle" },
+const AVATAR_SIZE = 92;
+
+const LEVEL_LABEL_KEYS: Record<string, string> = {
+  BEGINNER: "profile.levelBeginner",
+  INTERMEDIATE: "profile.levelIntermediate",
+  ADVANCED: "profile.levelAdvanced",
+};
+
+type ProfileTabKey = "privacy" | "measurements" | "identity";
+
+const TABS: { key: ProfileTabKey; labelKey: string }[] = [
+  { key: "privacy", labelKey: "profile.menuPrivacy" },
+  { key: "measurements", labelKey: "profile.menuMeasurements" },
+  { key: "identity", labelKey: "profile.menuIdentity" },
 ];
-
-const SETTINGS_MENU_ITEMS = [
-  { route: "ProfileAccount", icon: "settings-outline" as const, titleKey: "profile.menuAccount", subtitleKey: "profile.menuAccountSubtitle" },
-  { route: "ProfilePrivacy", icon: "shield-checkmark-outline" as const, titleKey: "profile.menuPrivacy", subtitleKey: "profile.menuPrivacySubtitle" },
-];
-
-const AVATAR_SIZE = 84;
 
 /**
  * This is the Profile TAB's root screen (ProfileNavigator hides its native header just for this
- * one), so it draws its own large-title header like Home/Workouts/Exercises/Performance do,
- * instead of the plain native-stack bar every other Profile* (Identity, Measurements, ...)
- * sub-screen keeps - those are drill-down detail screens, this is a tab root.
+ * one). It now follows the updated Figma "Profil — Confidentialité/Mensurations/Identité" frame:
+ * a single shared Hero (avatar + name + level) and StatsBar sit above a 3-way tab pill switcher
+ * that swaps between the tab content components that used to be separate drill-down screens
+ * (IdentityTab / MeasurementsTab / PrivacyTab, all under ./tabs) - ProfileAppearance and
+ * ProfileAccount stay as their own drill-down screens, reached from the two Hero header icons.
  *
- * Layout follows the Figma profile mockup (avatar/name + 3 stat tiles, then "MON PROFIL" /
- * "RÉGLAGES" card groups instead of one flat list) adapted to data the app actually has: the
- * design's placeholder "pas/j" tile has no real backend source (Apple Health needs a native
- * module Expo Go can't load - see the inert tile below), so it doubles as the "link Apple
- * Health" entry point instead of showing a fake number.
+ * The Hero/StatsBar are always drawn dark (PROFILE_SUMMARY_CARD_BG), matching the Figma exactly -
+ * this is deliberate, not a theming bug: it's the same "always-dark accent card" treatment
+ * MeasurementsTab already uses for its summary card.
+ *
+ * Two fabricated bits of the Figma mockup are intentionally left out rather than faked:
+ * - the "VerifiedBadge" checkmark next to the name (no email/account verification concept
+ *   exists in this app)
+ * - the "Objectif force · 4 séances / sem" subtitle under the level badge (no goal-tracking
+ *   field exists on UserProfile - only the real declared level is shown)
+ * The StatsBar's third slot ("pas/j", Apple Health step count) has no real backend on this
+ * branch either, so it's replaced with a real stat instead (records personnels), not a fake tile.
  */
 export function ProfileHomeScreen() {
   const { t } = useTranslation();
   const { tokens, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const route = useRoute<{ key: string; name: string; params?: { initialTab?: ProfileTabKey } }>();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<ProfileTabKey>(route.params?.initialTab ?? "privacy");
+
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const sessionsCountQuery = useQuery({
     queryKey: ["profile", "lifetimeSessionsCount"],
     queryFn: sessionService.getLifetimeSessionsCount,
   });
   const streakQuery = useQuery({ queryKey: ["profile", "streak"], queryFn: sessionService.getStreak });
+  const recordsCountQuery = useQuery({
+    queryKey: ["profile", "recordsCount"],
+    queryFn: () => performanceService.getTopRecords(200).then((records) => records.length),
+  });
 
-  const [avatarError, setAvatarError] = React.useState<string | null>(null);
-  const [avatarUploading, setAvatarUploading] = React.useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
 
   const updateAvatarMutation = useMutation({
     mutationFn: (avatarUrl: string | null) => userService.updateAvatar(avatarUrl),
@@ -77,112 +98,132 @@ export function ProfileHomeScreen() {
     }
   };
 
-  const avatarUrl = profileQuery.data?.avatarUrl ?? null;
-
   const background = profileScreenBackground(mode, tokens.groupedBackground);
+  const profile = profileQuery.data;
+  const avatarUrl = profile?.avatarUrl ?? null;
+  const levelLabelKey = profile?.declaredLevel ? LEVEL_LABEL_KEYS[profile.declaredLevel] : "profile.levelUnspecified";
+
+  if (!profile) {
+    return (
+      <View style={{ flex: 1, backgroundColor: PROFILE_SUMMARY_CARD_BG }}>
+        <LoadingState message={t("common.loading")} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView
-      style={{ backgroundColor: background }}
-      contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}>
-      <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("tabs.profile")}</Text>
+      style={{ flex: 1, backgroundColor: background }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}>
+      <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
+        <View style={styles.heroHeader}>
+          <Text style={styles.heroTitle}>{t("tabs.profile")}</Text>
+          <View style={styles.heroHeaderActions}>
+            <Pressable
+              accessibilityLabel={t("profile.menuAccount")}
+              onPress={() => navigation.navigate("ProfileAccount" as never)}
+              hitSlop={8}>
+              <Ionicons name="settings-outline" size={22} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              accessibilityLabel={t("profile.menuAppearance")}
+              onPress={() => navigation.navigate("ProfileAppearance" as never)}
+              hitSlop={8}>
+              <Ionicons name="color-palette-outline" size={22} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        </View>
 
-      <FadeSlideIn index={0}>
-        <View style={styles.identityRow}>
-          <Pressable onPress={handlePickAvatar} disabled={avatarUploading} style={styles.avatarWrap}>
+        <View style={styles.heroIdentity}>
+          <Pressable onPress={handlePickAvatar} disabled={avatarUploading} style={styles.avatarRing}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: tokens.surfaceSecondary }]}>
-                <Ionicons name="person" size={36} color={tokens.textTertiary} />
+              <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                <Ionicons name="person" size={34} color="#98989D" />
               </View>
             )}
-            <View style={[styles.avatarBadge, { backgroundColor: tokens.accent, borderColor: tokens.groupedBackground }]}>
-              <Ionicons name="camera" size={13} color={tokens.onAccent} />
+            <View style={styles.avatarBadge}>
+              <Ionicons name="pencil" size={13} color="#000000" />
             </View>
           </Pressable>
-          <View style={styles.identityTextColumn}>
-            {profileQuery.data && (
-              <Text style={{ color: tokens.textPrimary, ...typography.title }} numberOfLines={1}>
-                {profileQuery.data.displayName}
-              </Text>
-            )}
-            {profileQuery.data && (
-              <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
-                {profileQuery.data.email}
-              </Text>
-            )}
+          {avatarError && <Text style={styles.avatarError}>{avatarError}</Text>}
+
+          <Text style={styles.heroName} numberOfLines={1}>
+            {profile.displayName}
+          </Text>
+          <View style={styles.levelBadge}>
+            <Text style={styles.levelBadgeText}>⚡ {t(levelLabelKey)}</Text>
           </View>
         </View>
-        {avatarError && <Text style={{ color: tokens.error, ...typography.caption, marginTop: spacing.xs }}>{avatarError}</Text>}
-      </FadeSlideIn>
+      </View>
 
-      <FadeSlideIn index={1}>
-        <View style={styles.statsRow}>
-          <View style={[styles.statTile, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-            <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{sessionsCountQuery.data ?? "—"}</Text>
-            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("profile.statsSessions")}</Text>
-          </View>
-          <View style={[styles.statTile, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-            <Text style={{ color: tokens.textPrimary, ...typography.headline }}>
-              {streakQuery.data?.currentStreakDays ?? "—"}
-            </Text>
-            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("profile.statsStreak")}</Text>
-          </View>
-          {/* UI only - Apple Health needs a native HealthKit module that Expo Go cannot load, so
-              this tile is an inert entry point rather than a fake step count (implémenté plus tard,
-              même convention que les boutons Apple/Google sur l'écran de connexion). */}
-          <Pressable style={[styles.statTile, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-            <Ionicons name="walk-outline" size={20} color={tokens.textPrimary} />
-            <Text style={{ color: tokens.textSecondary, ...typography.caption, textAlign: "center" }}>
-              {t("profile.statsHealthLink")}
-            </Text>
-          </Pressable>
+      <View style={styles.statsBar}>
+        <View style={styles.statItem}>
+          <Text style={styles.statValue}>{sessionsCountQuery.data ?? "—"}</Text>
+          <Text style={styles.statLabel}>{t("profile.statsSessions")}</Text>
         </View>
-      </FadeSlideIn>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statValue}>{streakQuery.data?.currentStreakDays ?? "—"}</Text>
+          <Text style={styles.statLabel}>{t("profile.statsStreak")}</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statValue}>{recordsCountQuery.data ?? "—"}</Text>
+          <Text style={styles.statLabel}>{t("profile.statsRecords")}</Text>
+        </View>
+      </View>
 
-      <FadeSlideIn index={2}>
-        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionMyProfile")}</Text>
-        {PROFILE_MENU_ITEMS.map((item) => (
-          <Card key={item.route} onPress={() => navigation.navigate(item.route as never)}>
-            <View style={styles.row}>
-              <Ionicons name={item.icon} size={26} color={tokens.accent} />
-              <View style={styles.textColumn}>
-                <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t(item.titleKey)}</Text>
-                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t(item.subtitleKey)}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={tokens.textTertiary} />
-            </View>
-          </Card>
-        ))}
-      </FadeSlideIn>
+      <View style={[styles.corps, { paddingBottom: spacing.xl }]}>
+        <View style={[styles.tabsPill, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+          {TABS.map((tab) => {
+            const isActive = tab.key === activeTab;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setActiveTab(tab.key)}
+                style={[styles.tabPillItem, isActive && { backgroundColor: PROFILE_ACCENT }]}>
+                <Text
+                  style={[
+                    styles.tabPillLabel,
+                    { color: isActive ? "#FFFFFF" : tokens.textSecondary, fontWeight: isActive ? "600" : "500" },
+                  ]}
+                  numberOfLines={1}>
+                  {t(tab.labelKey)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      <FadeSlideIn index={3}>
-        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionSettings")}</Text>
-        {SETTINGS_MENU_ITEMS.map((item) => (
-          <Card key={item.route} onPress={() => navigation.navigate(item.route as never)}>
-            <View style={styles.row}>
-              <Ionicons name={item.icon} size={26} color={tokens.accent} />
-              <View style={styles.textColumn}>
-                <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t(item.titleKey)}</Text>
-                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t(item.subtitleKey)}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={tokens.textTertiary} />
-            </View>
-          </Card>
-        ))}
-      </FadeSlideIn>
+        <View style={styles.tabContent}>
+          {activeTab === "privacy" && <PrivacyTab profile={profile} />}
+          {activeTab === "measurements" && <MeasurementsTab profile={profile} />}
+          {activeTab === "identity" && <IdentityTab profile={profile} />}
+        </View>
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing.lg },
-  title: { ...typography.largeTitle, marginBottom: spacing.lg },
-  identityRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.lg },
-  avatarWrap: { width: AVATAR_SIZE, height: AVATAR_SIZE },
-  avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 },
-  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
+  hero: { backgroundColor: PROFILE_SUMMARY_CARD_BG, paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
+  heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 40 },
+  heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "700" },
+  heroHeaderActions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  heroIdentity: { alignItems: "center", gap: 6, marginTop: spacing.sm },
+  avatarRing: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    borderWidth: 3,
+    borderColor: PROFILE_ACCENT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatar: { width: AVATAR_SIZE - 8, height: AVATAR_SIZE - 8, borderRadius: (AVATAR_SIZE - 8) / 2 },
+  avatarPlaceholder: { backgroundColor: "#2C2C2E", alignItems: "center", justifyContent: "center" },
   avatarBadge: {
     position: "absolute",
     right: -2,
@@ -190,29 +231,30 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
+    backgroundColor: PROFILE_ACCENT,
     borderWidth: 2,
+    borderColor: PROFILE_SUMMARY_CARD_BG,
     alignItems: "center",
     justifyContent: "center",
   },
-  identityTextColumn: { flex: 1, gap: 2 },
-  statsRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
-  statTile: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: radius.lg,
+  avatarError: { color: "#FF453A", fontSize: 12, marginTop: 2 },
+  heroName: { color: "#FFFFFF", fontSize: 22, fontWeight: "700", marginTop: spacing.xs },
+  levelBadge: { backgroundColor: PROFILE_ACCENT, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  levelBadgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  statsBar: {
+    flexDirection: "row",
+    backgroundColor: PROFILE_SUMMARY_CARD_BG,
+    borderBottomWidth: 1,
+    borderBottomColor: "#2C2C2E",
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
   },
-  sectionLabel: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: "600",
-    textTransform: "uppercase",
-    marginBottom: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  textColumn: { flex: 1, gap: 2 },
+  statItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
+  statDivider: { width: 1, height: 36, backgroundColor: "#2C2C2E", alignSelf: "center" },
+  statValue: { color: "#FFFFFF", fontSize: 17, fontWeight: "600" },
+  statLabel: { color: "#98989D", fontSize: 12 },
+  corps: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+  tabsPill: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4, borderWidth: StyleSheet.hairlineWidth },
+  tabPillItem: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, borderRadius: 9 },
+  tabPillLabel: { fontSize: 11, textAlign: "center" },
+  tabContent: { marginTop: spacing.lg },
 });
