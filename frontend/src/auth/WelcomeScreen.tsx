@@ -1,0 +1,175 @@
+import React, { useRef, useState } from "react";
+import { Alert, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "@/theme/ThemeProvider";
+import { spacing, radius, typography } from "@/theme/tokens";
+import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { useAuthStore } from "./useAuthStore";
+
+// The brand reel - a dark and a light cut, picked per theme mode (see `themeMode` below).
+const BACKGROUND_VIDEO_DARK = require("../../assets/videos/welcome-dark.mp4");
+const BACKGROUND_VIDEO_LIGHT = require("../../assets/videos/welcome-light.mp4");
+
+const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
+
+// admin@gymio.app seed account (012-demo-account-seed.yaml) — ~6 months of realistic history,
+// only ever present in the dev Liquibase context. Button itself is __DEV__-gated below.
+const DEMO_EMAIL = "admin@gymio.app";
+const DEMO_PASSWORD = "GymioDemo2026!";
+
+type Mode = "initial" | "signin";
+
+/**
+ * Landing screen for signed-out users — full-bleed looping video, GYMIO wordmark, and either the
+ * "create account" CTA or (once "Sign in" is tapped) the Apple/Google/phone options, matching the
+ * Hinge reference the design was pulled from. This is the UI only: none of the three sign-in
+ * providers are wired to the backend yet (it currently only supports email+password), so tapping
+ * them surfaces a "coming soon" notice instead of failing silently.
+ */
+export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }) {
+  const { t } = useTranslation();
+  const { mode: themeMode } = useTheme();
+  const insets = useSafeAreaInsets();
+  const login = useAuthStore((state) => state.login);
+
+  const [mode, setMode] = useState<Mode>("initial");
+  const [devLoggingIn, setDevLoggingIn] = useState(false);
+  const createButtonOpacity = useRef(new Animated.Value(1)).current;
+
+  const player = useVideoPlayer(themeMode === "dark" ? BACKGROUND_VIDEO_DARK : BACKGROUND_VIDEO_LIGHT, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play();
+  });
+
+  const goToSignIn = () => {
+    Animated.timing(createButtonOpacity, { toValue: 0, duration: 220, easing: EASE_OUT, useNativeDriver: true }).start(
+      () => setMode("signin"),
+    );
+  };
+
+  const goToInitial = () => {
+    setMode("initial");
+    Animated.timing(createButtonOpacity, { toValue: 1, duration: 260, easing: EASE_OUT, useNativeDriver: true }).start();
+  };
+
+  const notifyComingSoon = () => {
+    Alert.alert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage"));
+  };
+
+  const devAdminLogin = async () => {
+    setDevLoggingIn(true);
+    try {
+      await login(DEMO_EMAIL, DEMO_PASSWORD);
+    } catch {
+      Alert.alert(t("common.error"));
+    } finally {
+      setDevLoggingIn(false);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+      <View style={[StyleSheet.absoluteFill, styles.scrim]} />
+
+      <View style={[styles.content, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
+        <View style={styles.hero}>
+          <Text style={styles.wordmark}>GYMIO</Text>
+          <Text style={styles.tagline}>{t("splash.tagline")}</Text>
+        </View>
+
+        <View style={{ width: "100%", gap: spacing.md }}>
+          {mode === "initial" && (
+            <Animated.View style={{ opacity: createButtonOpacity, width: "100%" }}>
+              <Pressable onPress={onGoToRegister} style={({ pressed }) => [styles.pillButton, pressed && styles.pressed]}>
+                <Text style={styles.pillButtonLabel}>{t("auth.register")}</Text>
+              </Pressable>
+            </Animated.View>
+          )}
+
+          {mode === "signin" && (
+            <View style={{ width: "100%", gap: spacing.sm }}>
+              {Platform.OS === "ios" && (
+                <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
+                  <Pressable
+                    onPress={notifyComingSoon}
+                    style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
+                    <Ionicons name="logo-apple" size={19} color="#000000" />
+                    <Text numberOfLines={1} style={styles.pillButtonLabel}>
+                      {t("auth.loginWithApple")}
+                    </Text>
+                  </Pressable>
+                </FadeSlideIn>
+              )}
+              <FadeSlideIn index={Platform.OS === "ios" ? 1 : 0} distance={16} style={{ width: "100%" }}>
+                <Pressable
+                  onPress={notifyComingSoon}
+                  style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
+                  <Ionicons name="logo-google" size={19} color="#000000" />
+                  <Text numberOfLines={1} style={styles.pillButtonLabel}>
+                    {t("auth.loginWithGoogle")}
+                  </Text>
+                </Pressable>
+              </FadeSlideIn>
+              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
+                <Pressable
+                  onPress={notifyComingSoon}
+                  style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
+                  <Ionicons name="call-outline" size={19} color="#000000" />
+                  <Text numberOfLines={1} style={styles.pillButtonLabel}>
+                    {t("auth.loginWithPhone")}
+                  </Text>
+                </Pressable>
+              </FadeSlideIn>
+            </View>
+          )}
+
+          <Pressable onPress={mode === "initial" ? goToSignIn : goToInitial} hitSlop={8} style={styles.linkRow}>
+            <Text style={styles.linkLabel}>{mode === "initial" ? t("auth.login") : t("auth.back")}</Text>
+          </Pressable>
+
+          {__DEV__ && (
+            <Pressable onPress={devAdminLogin} disabled={devLoggingIn} hitSlop={8} style={styles.devRow}>
+              <Text style={styles.devLabel}>{devLoggingIn ? "…" : t("auth.devAdminLogin")}</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#000000" },
+  // Buttons/text sit on a video, not app chrome, so they intentionally use fixed white/black
+  // rather than theme tokens — matches the reference regardless of light/dark preference.
+  scrim: { backgroundColor: "rgba(0,0,0,0.35)" },
+  content: {
+    flex: 1,
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: spacing.xl,
+  },
+  hero: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xxl },
+  wordmark: { color: "#FFFFFF", ...typography.largeTitle, fontSize: 44, fontWeight: "800", letterSpacing: 0.5 },
+  tagline: { color: "#FFFFFF", ...typography.headline, textAlign: "center" },
+  pillButton: {
+    width: "100%",
+    height: 56,
+    borderRadius: radius.pill,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  socialButton: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg },
+  pillButtonLabel: { color: "#000000", fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  pressed: { opacity: 0.85 },
+  linkRow: { width: "100%", alignItems: "center", paddingVertical: spacing.sm },
+  linkLabel: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  devRow: { width: "100%", alignItems: "center", paddingTop: spacing.md },
+  devLabel: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "600" },
+});
