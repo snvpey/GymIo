@@ -508,6 +508,7 @@ export default {
     evolutionExercise: "Exercice",
     evolutionMetric: "Métrique",
     evolutionSelectExercise: "Choisir un exercice",
+    evolutionNoExerciseWithData: "Aucun exercice avec des performances enregistrées",
     evolutionNoData: "Pas assez de données pour un graphique",
     evolutionChangeSince: "depuis la première valeur",
     evolutionSessionsCountLabel: "{{count}} dernières séances",

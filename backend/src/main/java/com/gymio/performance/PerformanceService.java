@@ -5,6 +5,7 @@ import com.gymio.exercise.ExerciseTranslationRepository;
 import com.gymio.performance.dto.LastPerformanceResponse;
 import com.gymio.performance.dto.PersonalRecordsResponse;
 import com.gymio.performance.dto.ProgressionPointResponse;
+import com.gymio.performance.dto.ExerciseWithDataResponse;
 import com.gymio.performance.dto.TopRecordResponse;
 import com.gymio.session.SessionExercise;
 import com.gymio.session.SessionExerciseRepository;
@@ -153,6 +154,38 @@ public class PerformanceService {
                         exerciseNames.getOrDefault(r.exercise().getCode(), r.exercise().getCode()),
                         r.oneRepMaxKg(),
                         r.achievedAt()))
+                .toList();
+    }
+
+    /**
+     * Exercises the user already has at least one recorded set for, sorted by name — backs the
+     * Évolution tab's exercise picker (Besoin.txt: never offer an exercise whose chart would be
+     * empty). Unlike {@link #getTopRecords}, this has no weighted-reps/1RM requirement — a
+     * bodyweight-only exercise with logged reps still counts as "has data".
+     */
+    @Transactional(readOnly = true)
+    public List<ExerciseWithDataResponse> getExercisesWithData(UUID userId) {
+        Map<String, String> exerciseNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        t -> t.getExercise().getCode(), t -> t.getName(), (a, b) -> a));
+
+        Map<UUID, Exercise> exercisesWithData = new HashMap<>();
+        for (SessionExercise sessionExercise : sessionExerciseRepository.findBySession_UserId(userId)) {
+            if (exercisesWithData.containsKey(sessionExercise.getExercise().getId())) {
+                continue;
+            }
+            List<Set> sets = setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId());
+            if (!sets.isEmpty()) {
+                exercisesWithData.put(sessionExercise.getExercise().getId(), sessionExercise.getExercise());
+            }
+        }
+
+        return exercisesWithData.values().stream()
+                .map(exercise -> new ExerciseWithDataResponse(
+                        exercise.getId(),
+                        exercise.getCode(),
+                        exerciseNames.getOrDefault(exercise.getCode(), exercise.getCode())))
+                .sorted(Comparator.comparing(ExerciseWithDataResponse::exerciseName))
                 .toList();
     }
 
