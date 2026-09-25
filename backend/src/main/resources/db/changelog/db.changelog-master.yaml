@@ -45,3 +45,5 @@ databaseChangeLog:
       file: db/changelog/modules/023-demo-account-test-workouts.yaml
   - include:
       file: db/changelog/modules/024-user-avatar.yaml
+  - include:
+      file: db/changelog/modules/025-demo-account-progressive-sessions.yaml
