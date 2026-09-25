@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Polygon } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { PinchZoomView } from "@/components/PinchZoomView";
 import { Muscle } from "@/services/muscleService";
 
 export type MuscleSelectionState = "none" | "main" | "sub";
@@ -237,7 +238,7 @@ export function BodyMap({
         onChange={onViewChange}
       />
 
-      <View style={[styles.card, { backgroundColor: tokens.surface }]}>
+      <PinchZoomView style={[styles.card, { backgroundColor: tokens.surface }]}>
         <Svg viewBox="0 0 100 200" width="100%" height={306} style={styles.svg}>
           <BodySilhouette muscles={muscles} view={view} selection={selection} onToggle={onToggle} showDots />
         </Svg>
@@ -252,7 +253,7 @@ export function BodyMap({
             <Text style={styles.legendLabel}>{t("exercises.bodyMapLegendSub")}</Text>
           </View>
         </View>
-      </View>
+      </PinchZoomView>
 
       <Text style={{ color: tokens.textTertiary, ...typography.caption, textAlign: "center", marginTop: spacing.sm }}>
         {t("exercises.bodyMapHint")}
@@ -278,11 +279,11 @@ export function BodySelectorThumbnail({
 }) {
   const { tokens } = useTheme();
   return (
-    <View style={[styles.thumbnail, { backgroundColor: tokens.surfaceSecondary }]}>
+    <PinchZoomView style={[styles.thumbnail, { backgroundColor: tokens.surfaceSecondary }]}>
       <Svg viewBox="0 0 100 200" width="100%" height="100%">
         <BodySilhouette muscles={muscles} view={view} selection={selection} onToggle={onToggle} showDots={false} />
       </Svg>
-    </View>
+    </PinchZoomView>
   );
 }
 
@@ -304,12 +305,21 @@ export function WorkoutMuscleVisualization({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  // Tapping a muscle here doesn't cycle a selection (this visualization is read-only - it shows
+  // an already-decided exercise/workout's targeted muscles, it doesn't edit them), it just reveals
+  // that muscle's name and role. This is the "bonhomme musculaire ... pas cliquable actuellement"
+  // gap: the hit targets already existed (shared with the editable BodyMap above), nothing was
+  // wired to them here.
+  const [tappedCode, setTappedCode] = useState<string | null>(null);
 
-  const targetedSet = new Set(targetedMuscleCodes);
+  const targetedSet = useMemo(() => new Set(targetedMuscleCodes), [targetedMuscleCodes]);
   const selection: Record<string, MuscleSelectionState> = {};
   targetedSet.forEach((code) => {
     selection[code] = "main";
   });
+
+  const muscleByCode = useMemo(() => new Map(muscles.map((m) => [m.code, m])), [muscles]);
+  const tappedMuscle = tappedCode ? muscleByCode.get(tappedCode) : null;
 
   return (
     <View>
@@ -322,11 +332,26 @@ export function WorkoutMuscleVisualization({
         onChange={onViewChange}
       />
 
-      <View style={[styles.card, { backgroundColor: tokens.surface }]}>
+      <PinchZoomView style={[styles.card, { backgroundColor: tokens.surface }]}>
         <Svg viewBox="0 0 100 200" width="100%" height={240} style={styles.svg}>
-          <BodySilhouette muscles={muscles} view={view} selection={selection} onToggle={() => {}} showDots={false} />
+          <BodySilhouette
+            muscles={muscles}
+            view={view}
+            selection={selection}
+            onToggle={(code) => setTappedCode((current) => (current === code ? null : code))}
+            showDots={false}
+          />
         </Svg>
-      </View>
+      </PinchZoomView>
+
+      {tappedMuscle && (
+        <View style={[styles.tappedMuscleBadge, { backgroundColor: tokens.surfaceSecondary }]}>
+          <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>{tappedMuscle.name}</Text>
+          <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
+            {targetedSet.has(tappedMuscle.code) ? t("exercises.muscleVisualizationTargeted") : t("exercises.muscleVisualizationNotTargeted")}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -346,4 +371,5 @@ const styles = StyleSheet.create({
   legendRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5 },
   legendLabel: { color: "#FFFFFF", fontSize: 12 },
+  tappedMuscleBadge: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginTop: spacing.sm, alignItems: "center" },
 });
