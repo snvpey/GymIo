@@ -37,6 +37,11 @@ const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionK
 // (red), a decrease as progress (green) — same pairing used for the Évolution change pill below.
 const WEIGHT_GAIN_COLOR = "#FF3B30";
 const WEIGHT_LOSS_COLOR = "#34C759";
+// The Figma "Performance — Activité" calendar rings trained days in green (#5dd39e), not the
+// app's monochrome accent - this is the exact color the user flagged as missing ("plus de
+// couleur sur la maquette, ajoute-les"), so it's kept distinct from WEIGHT_LOSS_COLOR even
+// though both read as "good news green" for the same reason.
+const TRAINED_DAY_COLOR = "#5dd39e";
 
 type PerformanceTab = "myData" | "activity" | "evolution";
 
@@ -361,7 +366,7 @@ function CalendarGrid({
                   style={[
                     styles.calendarDay,
                     isToday && { backgroundColor: tokens.accent },
-                    hasSession && !isToday && { borderWidth: 1.5, borderColor: tokens.accent },
+                    hasSession && !isToday && { borderWidth: 1.5, borderColor: TRAINED_DAY_COLOR },
                   ]}>
                   <Text style={{ color: isToday ? tokens.onAccent : tokens.textPrimary, fontSize: 13 }}>{day}</Text>
                 </View>
@@ -372,7 +377,7 @@ function CalendarGrid({
       </View>
       <View style={styles.calendarLegend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { borderColor: tokens.accent, backgroundColor: "transparent" }]} />
+          <View style={[styles.legendDot, { borderColor: TRAINED_DAY_COLOR, backgroundColor: "transparent" }]} />
           <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarLegendTrained")}</Text>
         </View>
         <View style={styles.legendItem}>
