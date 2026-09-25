@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
   introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
   introDescription: { fontSize: 13, lineHeight: 18 },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
-  // No overflow:"hidden" here - it would clip the shadow (same gotcha as ProfileIdentityScreen's
-  // card). Each row already applies its own top/bottom corner radius via the first/last index
+  // No overflow:"hidden" here - it would clip the shadow (same gotcha as the Profile tabs'
+  // cards). Each row already applies its own top/bottom corner radius via the first/last index
   // conditionals below, so square corners never poke out past the card's rounded boundary.
   card: { borderRadius: PROFILE_CARD_RADIUS },
   themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: 14 },

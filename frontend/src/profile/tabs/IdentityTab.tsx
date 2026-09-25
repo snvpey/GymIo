@@ -1,0 +1,235 @@
+import React, { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTheme } from "@/theme/ThemeProvider";
+import { spacing } from "@/theme/tokens";
+import { Button } from "@/components/Button";
+import { Chip } from "@/components/Chip";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { EditableField } from "@/components/EditableField";
+import { DateInput } from "@/components/DateInput";
+import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
+import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+
+type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
+
+const SEX_OPTIONS: { value: Sex | null; labelKey: string }[] = [
+  { value: null, labelKey: "profile.sexUnspecified" },
+  { value: "FEMALE", labelKey: "profile.sexFemale" },
+  { value: "MALE", labelKey: "profile.sexMale" },
+];
+
+const LEVEL_OPTIONS: { value: ExperienceLevel | null; labelKey: string }[] = [
+  { value: null, labelKey: "profile.levelUnspecified" },
+  { value: "BEGINNER", labelKey: "profile.levelBeginner" },
+  { value: "INTERMEDIATE", labelKey: "profile.levelIntermediate" },
+  { value: "ADVANCED", labelKey: "profile.levelAdvanced" },
+];
+
+/**
+ * "Identité" tab of the shared Profile hero+tabs screen (see ProfileHomeScreen). Follows the
+ * updated Figma "Profil — Identité" frame's three card groups (INFORMATIONS PERSONNELLES /
+ * PRÉFÉRENCES / PRÉFÉRENCES PERSONNELLES), fed by the same profile fields the old standalone
+ * ProfileIdentityScreen used.
+ *
+ * The Figma's "Langue" (Français) and "Unités" (Métriques) rows in PRÉFÉRENCES have no backend
+ * toggle behind them - the app only ever runs in French with metric units, so these are shown as
+ * plain non-interactive facts (no chevron) instead of a fake picker that would go nowhere.
+ */
+export function IdentityTab({ profile }: { profile: UserProfile }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const queryClient = useQueryClient();
+
+  const [values, setValues] = useState<UpdateProfileInput>({
+    displayName: profile.displayName,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    birthDate: profile.birthDate,
+    sex: profile.sex,
+    declaredLevel: profile.declaredLevel,
+  });
+  const [editingField, setEditingField] = useState<FieldKey | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const snapshot = useRef<UpdateProfileInput | null>(null);
+
+  const lastProfileId = useRef<string | null>(null);
+  useEffect(() => {
+    if (profile.id !== lastProfileId.current) {
+      setValues({
+        displayName: profile.displayName,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        birthDate: profile.birthDate,
+        sex: profile.sex,
+        declaredLevel: profile.declaredLevel,
+      });
+      lastProfileId.current = profile.id;
+    }
+  }, [profile]);
+
+  const updateMutation = useMutation({
+    mutationFn: (input: UpdateProfileInput) => userService.updateProfile(input),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["profile"], updated);
+      setEditingField(null);
+      setShowSuccess(true);
+    },
+  });
+
+  const startEdit = (field: FieldKey) => {
+    snapshot.current = { ...values };
+    setEditingField(field);
+  };
+
+  const cancelEdit = () => {
+    if (snapshot.current) setValues(snapshot.current);
+    setEditingField(null);
+  };
+
+  const save = () => updateMutation.mutate(values);
+
+  return (
+    <View style={styles.container}>
+      <FadeSlideIn index={0}>
+        <Text style={[styles.introTitle, { color: tokens.textPrimary }]}>{t("profile.identityIntroTitle")}</Text>
+        <Text style={[styles.introDescription, { color: tokens.textSecondary }]}>{t("profile.identityIntroDescription")}</Text>
+      </FadeSlideIn>
+
+      <FadeSlideIn index={1}>
+        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionPersonalInfo")}</Text>
+        <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
+          <EditableField
+            label={t("profile.firstName")}
+            displayValue={values.firstName || t("profile.notSpecified")}
+            isEditing={editingField === "firstName"}
+            onStartEdit={() => startEdit("firstName")}
+            onConfirm={save}
+            onCancel={cancelEdit}>
+            <TextInput
+              style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
+              value={values.firstName ?? ""}
+              onChangeText={(v) => setValues((c) => ({ ...c, firstName: v.trim() === "" ? null : v }))}
+              autoFocus
+            />
+          </EditableField>
+          <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+          <EditableField
+            label={t("profile.lastName")}
+            displayValue={values.lastName || t("profile.notSpecified")}
+            isEditing={editingField === "lastName"}
+            onStartEdit={() => startEdit("lastName")}
+            onConfirm={save}
+            onCancel={cancelEdit}>
+            <TextInput
+              style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
+              value={values.lastName ?? ""}
+              onChangeText={(v) => setValues((c) => ({ ...c, lastName: v.trim() === "" ? null : v }))}
+              autoFocus
+            />
+          </EditableField>
+          <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+          <EditableField
+            label={t("profile.birthDate")}
+            displayValue={values.birthDate ?? t("profile.notSpecified")}
+            isEditing={editingField === "birthDate"}
+            onStartEdit={() => startEdit("birthDate")}
+            onConfirm={save}
+            onCancel={cancelEdit}>
+            <DateInput style={styles.input} value={values.birthDate} onChange={(isoDate) => setValues((c) => ({ ...c, birthDate: isoDate }))} />
+          </EditableField>
+          <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+          <EditableField
+            label={t("profile.sex")}
+            displayValue={t(SEX_OPTIONS.find((o) => o.value === values.sex)?.labelKey ?? "profile.sexUnspecified")}
+            isEditing={editingField === "sex"}
+            onStartEdit={() => startEdit("sex")}
+            onConfirm={save}
+            onCancel={cancelEdit}>
+            <SegmentedControl
+              options={SEX_OPTIONS.map((o) => ({ value: String(o.value), label: t(o.labelKey) }))}
+              value={String(values.sex)}
+              onChange={(v) => setValues((c) => ({ ...c, sex: v === "null" ? null : (v as Sex) }))}
+            />
+          </EditableField>
+          <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+          <EditableField
+            label={t("profile.displayName")}
+            displayValue={values.displayName || t("profile.notSpecified")}
+            isEditing={editingField === "displayName"}
+            onStartEdit={() => startEdit("displayName")}
+            onConfirm={save}
+            onCancel={cancelEdit}>
+            <TextInput
+              style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
+              value={values.displayName}
+              onChangeText={(v) => setValues((c) => ({ ...c, displayName: v }))}
+              autoFocus
+            />
+          </EditableField>
+        </View>
+      </FadeSlideIn>
+
+      <FadeSlideIn index={2}>
+        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionPreferences")}</Text>
+        <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
+          <View style={styles.staticRow}>
+            <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.preferencesLanguage")}</Text>
+            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>{t("profile.preferencesLanguageValue")}</Text>
+          </View>
+          <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+          <View style={styles.staticRow}>
+            <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.preferencesUnits")}</Text>
+            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>{t("profile.preferencesUnitsValue")}</Text>
+          </View>
+        </View>
+      </FadeSlideIn>
+
+      <FadeSlideIn index={3}>
+        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionPersonalPreferences")}</Text>
+        <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
+          <EditableField
+            label={t("profile.declaredLevel")}
+            displayValue={t(LEVEL_OPTIONS.find((o) => o.value === values.declaredLevel)?.labelKey ?? "profile.levelUnspecified")}
+            isEditing={editingField === "declaredLevel"}
+            onStartEdit={() => startEdit("declaredLevel")}
+            onConfirm={save}
+            onCancel={cancelEdit}>
+            <View style={styles.chipRow}>
+              {LEVEL_OPTIONS.map((option) => (
+                <Chip
+                  key={String(option.value)}
+                  label={t(option.labelKey)}
+                  selected={values.declaredLevel === option.value}
+                  onPress={() => setValues((c) => ({ ...c, declaredLevel: option.value }))}
+                />
+              ))}
+            </View>
+          </EditableField>
+        </View>
+      </FadeSlideIn>
+
+      <FadeSlideIn index={4}>
+        <Button label={t("profile.identityUpdateAction")} onPress={save} disabled={updateMutation.isPending} style={styles.saveButton} />
+      </FadeSlideIn>
+
+      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: spacing.lg },
+  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
+  introDescription: { fontSize: 13, lineHeight: 18 },
+  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm, textTransform: "uppercase" },
+  card: { borderRadius: PROFILE_CARD_RADIUS },
+  input: { fontSize: 16, borderWidth: 1, borderRadius: 8, padding: spacing.sm },
+  divider: { height: 1 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: 14 },
+  saveButton: {},
+});
