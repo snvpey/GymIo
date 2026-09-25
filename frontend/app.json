@@ -23,7 +23,8 @@
           "photosPermission": "GymIo a besoin d'accéder à vos photos pour choisir une image ou une vidéo.",
           "cameraPermission": "GymIo a besoin d'accéder à l'appareil photo pour prendre une photo."
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }
