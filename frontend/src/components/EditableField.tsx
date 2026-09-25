@@ -6,7 +6,7 @@ import { spacing, typography } from "@/theme/tokens";
 import { IconButton } from "@/components/Button";
 
 // Matches the Figma profile mockup's field-row label style (uppercase, tracked, semibold) -
-// only used by ProfileIdentityScreen, so this is safe to specialize without a prop.
+// only used by the Profile tabs (IdentityTab and friends), so this is safe to specialize without a prop.
 const LABEL_LETTER_SPACING = 0.6;
 
 /**
