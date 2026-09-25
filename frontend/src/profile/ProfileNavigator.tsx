@@ -8,7 +8,6 @@ import { ProfileMeasurementsScreen } from "./ProfileMeasurementsScreen";
 import { ProfileAppearanceScreen } from "./ProfileAppearanceScreen";
 import { ProfileAccountScreen } from "./ProfileAccountScreen";
 import { ProfilePrivacyScreen } from "./ProfilePrivacyScreen";
-import { ProfileSubscriptionScreen } from "./ProfileSubscriptionScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -69,11 +68,6 @@ export function ProfileNavigator() {
         name="ProfilePrivacy"
         component={ProfilePrivacyScreen}
         options={{ title: t("profile.menuPrivacy"), headerShown: false }}
-      />
-      <Stack.Screen
-        name="ProfileSubscription"
-        component={ProfileSubscriptionScreen}
-        options={{ title: t("profile.menuSubscription"), headerShown: false }}
       />
     </Stack.Navigator>
   );

@@ -6,8 +6,6 @@ import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
-import com.gymio.user.dto.UpdateUserPreferenceRequest;
-import com.gymio.user.dto.UserPreferenceResponse;
 import com.gymio.user.dto.UserProfileResponse;
 import java.time.Instant;
 import java.util.UUID;
@@ -21,35 +19,10 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final BodyMeasurementRepository bodyMeasurementRepository;
-    private final UserPreferenceRepository userPreferenceRepository;
 
-    public UserService(
-            UserRepository userRepository,
-            BodyMeasurementRepository bodyMeasurementRepository,
-            UserPreferenceRepository userPreferenceRepository) {
+    public UserService(UserRepository userRepository, BodyMeasurementRepository bodyMeasurementRepository) {
         this.userRepository = userRepository;
         this.bodyMeasurementRepository = bodyMeasurementRepository;
-        this.userPreferenceRepository = userPreferenceRepository;
-    }
-
-    @Transactional
-    public UserPreferenceResponse getPreferences(UUID userId) {
-        return new UserPreferenceResponse(requirePreferences(userId).isBetaFeaturesEnabled());
-    }
-
-    @Transactional
-    public UserPreferenceResponse updatePreferences(UUID userId, UpdateUserPreferenceRequest request) {
-        UserPreference preference = requirePreferences(userId);
-        preference.setBetaFeaturesEnabled(request.betaFeaturesEnabled());
-        return new UserPreferenceResponse(userPreferenceRepository.save(preference).isBetaFeaturesEnabled());
-    }
-
-    private UserPreference requirePreferences(UUID userId) {
-        return userPreferenceRepository.findByUserId(userId).orElseGet(() -> {
-            UserPreference created = new UserPreference();
-            created.setUser(requireUser(userId));
-            return userPreferenceRepository.save(created);
-        });
     }
 
     @Transactional(readOnly = true)

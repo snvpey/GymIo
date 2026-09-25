@@ -47,9 +47,6 @@ interface Page<T> {
   content: T[];
 }
 
-export interface UserPreferences {
-  betaFeaturesEnabled: boolean;
-}
 
 export const userService = {
   getProfile: () => apiClient.get<UserProfile>("/users/me"),
@@ -60,8 +57,6 @@ export const userService = {
   // history used for the profile's weight-progression chart the same way exerciseService.search()
   // used to truncate the exercise catalog before that was fixed.
   getBodyMeasurementHistory: () => apiClient.get<Page<BodyMeasurement>>("/users/me/body-measurements?size=200"),
-  getPreferences: () => apiClient.get<UserPreferences>("/users/me/preferences"),
-  updatePreferences: (input: UserPreferences) => apiClient.put<UserPreferences>("/users/me/preferences", input),
   // avatarUrl: null clears the avatar (reverts to the default placeholder).
   updateAvatar: (avatarUrl: string | null) => apiClient.put<UserProfile>("/users/me/avatar", { avatarUrl }),
 };

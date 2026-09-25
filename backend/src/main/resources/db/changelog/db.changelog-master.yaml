@@ -2,8 +2,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/modules/001-user.yaml
   - include:
-      file: db/changelog/modules/002-subscription.yaml
-  - include:
       file: db/changelog/modules/003-muscle.yaml
   - include:
       file: db/changelog/modules/004-exercise.yaml
@@ -14,8 +12,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/modules/007-body-measurement.yaml
   - include:
-      file: db/changelog/modules/008-user-preference.yaml
-  - include:
       file: db/changelog/modules/009-consent.yaml
   - include:
       file: db/changelog/modules/010-muscle-seed.yaml
@@ -25,8 +21,6 @@ databaseChangeLog:
       file: db/changelog/modules/012-demo-account-seed.yaml
   - include:
       file: db/changelog/modules/013-body-map-muscles.yaml
-  - include:
-      file: db/changelog/modules/014-beta-toggle.yaml
   - include:
       file: db/changelog/modules/015-user-identity.yaml
   - include:

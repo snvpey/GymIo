@@ -29,15 +29,12 @@ class UserServiceTest {
     @Mock
     private BodyMeasurementRepository bodyMeasurementRepository;
 
-    @Mock
-    private UserPreferenceRepository userPreferenceRepository;
-
     private UserService userService;
     private User user;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, bodyMeasurementRepository, userPreferenceRepository);
+        userService = new UserService(userRepository, bodyMeasurementRepository);
         user = new User();
         user.setEmail("alice@example.com");
         user.setDisplayName("Alice");

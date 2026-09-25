@@ -17,8 +17,6 @@ import { LineChart } from "@/components/LineChart";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton } from "@/components/ProfileHeaderButton";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { userService } from "@/services/userService";
-import { betaService } from "@/services/betaService";
-import { BetaBadge } from "@/components/BetaBadge";
 import { exerciseService } from "@/services/exerciseService";
 import { ProgressionMetric, performanceService } from "@/services/performanceService";
 import { statisticsService } from "@/services/statisticsService";
@@ -608,122 +606,7 @@ function EvolutionTab({
         </Card>
       </FadeSlideIn>
 
-      {selectedExerciseId && <BetaAnalysisSection exerciseId={selectedExerciseId} exerciseName={selectedExerciseName} />}
     </>
-  );
-}
-
-function BetaAnalysisSection({ exerciseId, exerciseName }: { exerciseId: string; exerciseName: string }) {
-  const { t } = useTranslation();
-  const { tokens } = useTheme();
-  const [targetPickerOpen, setTargetPickerOpen] = useState(false);
-  const [targetSearchText, setTargetSearchText] = useState("");
-  const [targetExerciseId, setTargetExerciseId] = useState<string | null>(null);
-  const [targetExerciseName, setTargetExerciseName] = useState("");
-
-  const preferencesQuery = useQuery({ queryKey: ["preferences"], queryFn: userService.getPreferences });
-  const betaEnabled = preferencesQuery.data?.betaFeaturesEnabled ?? false;
-
-  const comparisonQuery = useQuery({
-    queryKey: ["beta-comparison", exerciseId],
-    queryFn: () => betaService.compare(exerciseId),
-    enabled: betaEnabled,
-  });
-  const targetExercisesQuery = useQuery({
-    queryKey: ["exercises-estimation-target", targetSearchText],
-    queryFn: () => exerciseService.search({ q: targetSearchText || null }),
-    enabled: targetPickerOpen,
-  });
-  const estimationQuery = useQuery({
-    queryKey: ["beta-estimation", targetExerciseId],
-    queryFn: () => betaService.estimate(targetExerciseId as string),
-    enabled: betaEnabled && !!targetExerciseId,
-  });
-
-  if (!betaEnabled) {
-    return null;
-  }
-
-  return (
-    <FadeSlideIn index={3}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginTop: 0 }]}>{t("beta.comparisonTitle")}</Text>
-        <BetaBadge />
-      </View>
-      <Card>
-        <Text style={{ color: tokens.textSecondary, marginBottom: spacing.sm }}>{exerciseName}</Text>
-        {comparisonQuery.data?.sufficientData ? (
-          <>
-            <View style={styles.row}>
-              <Text style={{ color: tokens.textSecondary }}>{t("beta.yourValue")}</Text>
-              <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>{comparisonQuery.data.yourValueKg} kg</Text>
-            </View>
-            <View style={styles.row}>
-              <Text style={{ color: tokens.textSecondary }}>
-                {comparisonQuery.data.segmentedBySex ? t("beta.averageSameSex") : t("beta.averageAllUsers")}
-              </Text>
-              <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>
-                {comparisonQuery.data.averageValueKg} kg ({comparisonQuery.data.sampleSize})
-              </Text>
-            </View>
-          </>
-        ) : (
-          <Text style={{ color: tokens.textSecondary }}>{t("beta.insufficientData")}</Text>
-        )}
-        <Text style={{ color: tokens.textTertiary, ...typography.caption, marginTop: spacing.sm }}>{t("beta.comparisonDisclaimer")}</Text>
-      </Card>
-
-      <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginTop: spacing.lg }]}>{t("beta.estimationTitle")}</Text>
-      <Card>
-        <Pressable
-          onPress={() => setTargetPickerOpen((open) => !open)}
-          style={[styles.selectorField, { backgroundColor: tokens.groupedBackground, borderColor: tokens.separator }]}>
-          <Text style={{ color: tokens.textPrimary, ...typography.body, flexShrink: 1 }} numberOfLines={1}>
-            {targetExerciseName || t("beta.selectTargetExercise")}
-          </Text>
-          <Ionicons name={targetPickerOpen ? "chevron-up" : "chevron-down"} size={16} color={tokens.textSecondary} />
-        </Pressable>
-
-        {targetPickerOpen && (
-          <View style={[styles.pickerPanel, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-            <TextInput
-              style={[styles.pickerSearchInput, { color: tokens.textPrimary, borderColor: tokens.separator }]}
-              placeholder={t("performance.evolutionSelectExercise")}
-              placeholderTextColor={tokens.textTertiary}
-              value={targetSearchText}
-              onChangeText={setTargetSearchText}
-              autoFocus
-            />
-            {targetExercisesQuery.data?.content.map((exercise) => (
-              <Pressable
-                key={exercise.id}
-                onPress={() => {
-                  setTargetExerciseId(exercise.id);
-                  setTargetExerciseName(exercise.name);
-                  setTargetSearchText("");
-                  setTargetPickerOpen(false);
-                }}
-                style={styles.pickerRow}>
-                <Text style={{ color: tokens.textPrimary }}>{exercise.name}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-
-        {targetExerciseId && (
-          <View style={{ marginTop: spacing.sm }}>
-            {estimationQuery.data?.sufficientData ? (
-              <Text style={{ color: tokens.textPrimary }}>
-                {t("beta.estimationResult", { value: estimationQuery.data.estimatedOneRepMaxKg })}
-              </Text>
-            ) : (
-              <Text style={{ color: tokens.textSecondary }}>{t("beta.insufficientData")}</Text>
-            )}
-          </View>
-        )}
-        <Text style={{ color: tokens.textTertiary, ...typography.caption, marginTop: spacing.sm }}>{t("beta.estimationDisclaimer")}</Text>
-      </Card>
-    </FadeSlideIn>
   );
 }
 

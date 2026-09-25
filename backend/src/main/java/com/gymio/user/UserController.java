@@ -5,8 +5,6 @@ import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
-import com.gymio.user.dto.UpdateUserPreferenceRequest;
-import com.gymio.user.dto.UserPreferenceResponse;
 import com.gymio.user.dto.UserProfileResponse;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -61,16 +59,5 @@ public class UserController {
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PageableDefault(size = 20) Pageable pageable) {
         return userService.getBodyMeasurementHistory(authenticatedUser.id(), pageable);
-    }
-
-    @GetMapping("/preferences")
-    public UserPreferenceResponse getPreferences(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-        return userService.getPreferences(authenticatedUser.id());
-    }
-
-    @PutMapping("/preferences")
-    public UserPreferenceResponse updatePreferences(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @RequestBody UpdateUserPreferenceRequest request) {
-        return userService.updatePreferences(authenticatedUser.id(), request);
     }
 }
