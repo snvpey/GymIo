@@ -1,8 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -10,6 +22,7 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
+import { RibbonLoader } from "@/components/RibbonLoader";
 import { ExerciseCardSkeletonGrid, ExerciseRowSkeletonList } from "./ExerciseSkeletons";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Card } from "@/components/Card";
@@ -23,6 +36,7 @@ import {
   ExerciseDetail,
   ExerciseSummary,
   MuscleSearchResult,
+  EXERCISE_PAGE_SIZE,
   exerciseService,
 } from "@/services/exerciseService";
 import { navigateToExercisePerformance } from "@/navigation/navigationRef";
@@ -103,13 +117,32 @@ export function ExercisesScreen() {
     enabled: hasSelection,
   });
 
-  // Figma "Exercices - liste" (19:250) browses every exercise as a photo grid by default —
-  // only switches to the muscle-tier results above once the body map has an active selection.
-  const allExercisesQuery = useQuery({
+  // Figma "Exercices - liste" (19:250) browses every exercise as a photo list by default — only
+  // switches to the muscle-tier results above once the body map has an active selection. The
+  // catalog is 1300+ exercises, so this pages 10 at a time instead of fetching it all at once —
+  // fetchNextPage is triggered from the ScrollView's onScroll handler below once the user nears
+  // the bottom of what's currently loaded.
+  const allExercisesQuery = useInfiniteQuery({
     queryKey: ["exercises-all"],
-    queryFn: () => exerciseService.search({}),
+    queryFn: ({ pageParam }) => exerciseService.search({}, pageParam, EXERCISE_PAGE_SIZE),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.last ? undefined : lastPage.number + 1),
     enabled: !hasSelection,
   });
+  const allExercises = useMemo(
+    () => allExercisesQuery.data?.pages.flatMap((page) => page.content) ?? [],
+    [allExercisesQuery.data],
+  );
+
+  const SCROLL_END_THRESHOLD = 240;
+  const onExercisesScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (hasSelection || !allExercisesQuery.hasNextPage || allExercisesQuery.isFetchingNextPage) return;
+    const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+    const distanceToBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+    if (distanceToBottom < SCROLL_END_THRESHOLD) {
+      allExercisesQuery.fetchNextPage();
+    }
+  };
 
   const toggleMuscle = (code: string) => {
     setSelection((current) => {
@@ -195,7 +228,10 @@ export function ExercisesScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}>
+      <ScrollView
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
+        onScroll={onExercisesScroll}
+        scrollEventThrottle={200}>
         <BodyMap muscles={muscleLeaves} selection={selection} onToggle={toggleMuscle} view={bodyMapView} onViewChange={setBodyMapView} />
 
         <Button label={t("exercises.createCustom")} onPress={() => setMode("create")} style={styles.createButton} />
@@ -210,10 +246,10 @@ export function ExercisesScreen() {
             {muscleSearchQuery.data && muscleSearchQuery.data.length === 0 && (
               <EmptyState icon="search-outline" message={t("exercises.noResults")} />
             )}
-            <View style={styles.exoGrid}>
+            <View style={styles.exoList}>
               {muscleSearchQuery.data?.map((result, index) => (
-                <FadeSlideIn key={result.exercise.id} index={index} style={styles.exoCardWrap}>
-                  <ExoCard exercise={result.exercise} muscleName={muscleName} onPress={() => openDetail(result.exercise)} />
+                <FadeSlideIn key={result.exercise.id} index={index}>
+                  <ExoCard exercise={result.exercise} onPress={() => openDetail(result.exercise)} />
                 </FadeSlideIn>
               ))}
             </View>
@@ -221,16 +257,21 @@ export function ExercisesScreen() {
         ) : (
           <>
             {allExercisesQuery.isLoading && <ExerciseCardSkeletonGrid />}
-            {allExercisesQuery.data && allExercisesQuery.data.content.length === 0 && (
+            {allExercisesQuery.data && allExercises.length === 0 && (
               <EmptyState icon="search-outline" message={t("exercises.noResults")} />
             )}
-            <View style={styles.exoGrid}>
-              {allExercisesQuery.data?.content.map((exercise, index) => (
-                <FadeSlideIn key={exercise.id} index={index} style={styles.exoCardWrap}>
-                  <ExoCard exercise={exercise} muscleName={muscleName} onPress={() => openDetail(exercise)} />
+            <View style={styles.exoList}>
+              {allExercises.map((exercise, index) => (
+                <FadeSlideIn key={exercise.id} index={index % EXERCISE_PAGE_SIZE}>
+                  <ExoCard exercise={exercise} onPress={() => openDetail(exercise)} />
                 </FadeSlideIn>
               ))}
             </View>
+            {allExercisesQuery.isFetchingNextPage && (
+              <View style={styles.loadMoreRow}>
+                <RibbonLoader size={32} />
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -257,50 +298,31 @@ export function ExercisesScreen() {
 }
 
 /**
- * Figma "ExoCard" (75:38 et al., node 19:250) — 2-column photo card used everywhere the
- * exercise list is browsed (default "Tous les exercices" grid and muscle-filtered results
- * alike). Third-party media (Gym visual, via hasaneyldrm/exercises-dataset) is shown at its
- * original 180x180-ish resolution; a play badge overlays the thumbnail when a video (animated
- * GIF) is also available, matching Figma's "video-badge". Exercises without media (hand-seeded
- * or user-created) fall back to a plain placeholder tile instead of leaving a blank photo slot.
+ * Horizontal bar used everywhere the exercise list is browsed (default "Tous les exercices" list
+ * and muscle-filtered results alike) — two parts: a square photo thumbnail, then the exercise
+ * name. Third-party media (Gym visual, via hasaneyldrm/exercises-dataset) falls back to a plain
+ * placeholder tile for exercises without one (hand-seeded or user-created) instead of leaving a
+ * blank photo slot.
  */
-function ExoCard({
-  exercise,
-  muscleName,
-  onPress,
-}: {
-  exercise: ExerciseSummary;
-  muscleName: (code: string) => string;
-  onPress: () => void;
-}) {
+function ExoCard({ exercise, onPress }: { exercise: ExerciseSummary; onPress: () => void }) {
   const { tokens } = useTheme();
-  const primaryMuscles = exercise.muscles.filter((m) => m.role === "PRIMARY");
-  const shownMuscles = (primaryMuscles.length > 0 ? primaryMuscles : exercise.muscles).map((m) => muscleName(m.muscleCode));
-  const muscleSummary = shownMuscles.slice(0, 2).join(" · ");
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.exoCard, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
-      <View style={styles.exoCardPhoto}>
+      style={({ pressed }) => [styles.exoRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+      <View style={styles.exoRowPhoto}>
         {exercise.photoUrl ? (
-          <Image source={{ uri: exercise.photoUrl }} style={styles.exoCardImage} resizeMode="cover" />
+          <Image source={{ uri: exercise.photoUrl }} style={styles.exoRowImage} resizeMode="cover" />
         ) : (
-          <View style={[styles.exoCardImage, styles.exoCardPlaceholder, { backgroundColor: tokens.surfaceSecondary }]}>
-            <Ionicons name="barbell-outline" size={26} color={tokens.textTertiary} />
+          <View style={[styles.exoRowImage, styles.exoCardPlaceholder, { backgroundColor: tokens.surfaceSecondary }]}>
+            <Ionicons name="barbell-outline" size={22} color={tokens.textTertiary} />
           </View>
         )}
       </View>
-      <View style={styles.exoCardInfo}>
-        <Text numberOfLines={1} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-          {exercise.name}
-        </Text>
-        {muscleSummary !== "" && (
-          <Text numberOfLines={1} style={{ color: tokens.textSecondary, fontSize: 12 }}>
-            {muscleSummary}
-          </Text>
-        )}
-      </View>
+      <Text numberOfLines={1} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", flex: 1 }}>
+        {exercise.name}
+      </Text>
     </Pressable>
   );
 }
@@ -734,13 +756,12 @@ function CreateExerciseForm({
 const styles = StyleSheet.create({
   mediaBlock: { alignItems: "center", marginTop: spacing.md },
   mediaHeroImage: { width: 220, height: 220, borderRadius: radius.md },
-  exoGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, marginTop: spacing.sm },
-  exoCardWrap: { width: "47%" },
-  exoCard: { width: "100%", borderRadius: radius.lg, overflow: "hidden" },
-  exoCardPhoto: { width: "100%", aspectRatio: 167 / 110, position: "relative" },
-  exoCardImage: { width: "100%", height: "100%" },
+  exoList: { gap: spacing.sm, marginTop: spacing.sm },
+  exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },
+  exoRowPhoto: { width: 56, height: 56, borderRadius: radius.md, overflow: "hidden" },
+  exoRowImage: { width: "100%", height: "100%" },
   exoCardPlaceholder: { alignItems: "center", justifyContent: "center" },
-  exoCardInfo: { padding: 10, gap: 4, width: "100%" },
+  loadMoreRow: { alignItems: "center", paddingVertical: spacing.lg },
   container: { flex: 1, padding: spacing.lg },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl },
   bottomBar: { flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderTopWidth: 1 },
