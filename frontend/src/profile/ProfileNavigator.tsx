@@ -8,6 +8,7 @@ import { ProfileMeasurementsScreen } from "./ProfileMeasurementsScreen";
 import { ProfileAppearanceScreen } from "./ProfileAppearanceScreen";
 import { ProfileAccountScreen } from "./ProfileAccountScreen";
 import { ProfilePrivacyScreen } from "./ProfilePrivacyScreen";
+import { ProfileHealthScreen } from "./ProfileHealthScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -68,6 +69,11 @@ export function ProfileNavigator() {
         name="ProfilePrivacy"
         component={ProfilePrivacyScreen}
         options={{ title: t("profile.menuPrivacy"), headerShown: false }}
+      />
+      <Stack.Screen
+        name="ProfileHealth"
+        component={ProfileHealthScreen}
+        options={{ title: t("health.title"), headerShown: false }}
       />
     </Stack.Navigator>
   );

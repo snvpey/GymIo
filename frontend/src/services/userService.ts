@@ -41,6 +41,10 @@ export interface BodyMeasurementInput {
   heightCm?: number | null;
   armCircumferenceCm?: number | null;
   waistCircumferenceCm?: number | null;
+  // Optional real sample date - lets an Apple Health import (see healthKitService.ts) carry its
+  // actual measurement date instead of being recorded as "now". Backend already accepted this
+  // (BodyMeasurementRequest.measuredAt) before the frontend had any use for it.
+  measuredAt?: string | null;
 }
 
 interface Page<T> {

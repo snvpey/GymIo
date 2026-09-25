@@ -129,10 +129,12 @@ export function ProfileHomeScreen() {
             </Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("profile.statsStreak")}</Text>
           </View>
-          {/* UI only - Apple Health needs a native HealthKit module that Expo Go cannot load, so
-              this tile is an inert entry point rather than a fake step count (implémenté plus tard,
-              même convention que les boutons Apple/Google sur l'écran de connexion). */}
-          <Pressable style={[styles.statTile, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+          {/* Real entry point to ProfileHealthScreen (Apple Health / HealthKit) - no fake step
+              count here: HealthKit needs a native module Expo Go can't load and an explicit user
+              authorization, both handled on that screen, so this tile only ever navigates. */}
+          <Pressable
+            style={[styles.statTile, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}
+            onPress={() => navigation.navigate("ProfileHealth" as never)}>
             <Ionicons name="walk-outline" size={20} color={tokens.textPrimary} />
             <Text style={{ color: tokens.textSecondary, ...typography.caption, textAlign: "center" }}>
               {t("profile.statsHealthLink")}

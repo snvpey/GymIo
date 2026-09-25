@@ -9,9 +9,11 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.gymio.app"
     },
     "android": {
+      "package": "com.gymio.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF"
       }
@@ -22,6 +24,14 @@
         {
           "photosPermission": "GymIo a besoin d'accéder à vos photos pour choisir une image ou une vidéo.",
           "cameraPermission": "GymIo a besoin d'accéder à l'appareil photo pour prendre une photo."
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "GymIo lit votre nombre de pas et votre poids dans Apple Santé pour compléter votre profil et vos statistiques.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
         }
       ]
     ]

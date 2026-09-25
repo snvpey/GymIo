@@ -956,3 +956,110 @@ l'étape 16, déjà terminée).
   constructeur) pour réutiliser `recordBodyMeasurement` telle quelle après
   l'inscription si `weightKg`/`heightCm` sont fournis — pas de duplication
   de la logique de mesure entre les deux services.
+
+## 24. Branche v2 (premium/beta/Stripe réel), refonte du corps 3D, Apple Santé
+
+Trois demandes utilisateur distinctes traitées dans la même session.
+
+### 24.1 Séparation branche `main` (livrée) / `v2` (premium+beta+Stripe)
+
+Dépôt initialisé cette session (`git init -b main`) — aucun historique
+git n'existait avant. Un seul commit initial (`bc1e7ec`) sert de racine
+commune à `main` et `v2`.
+
+- **`main`** = produit livré : toutes les fonctionnalités BETA (section
+  22 — `com.gymio.beta.*`, `ComparisonService`,
+  `InterExerciseEstimationService`, `BetaBadge`, l'onglet comparaison de
+  `PerformanceScreen`) et tout l'abonnement (section 15 —
+  `SubscriptionType`, `UserPreference`, `ProfileSubscriptionScreen`) sont
+  **supprimés**, pas seulement masqués derrière un flag : classes,
+  migrations (`002-subscription`, `008-user-preference`,
+  `014-beta-toggle`), écrans, services i18n retirés. Rien n'a été
+  fabriqué pour remplacer l'abonnement sur `main` : le produit livré n'a
+  simplement plus de notion payante.
+- **`v2`** = garde BETA intact et reçoit un **vrai** système de paiement
+  Stripe (il n'existait auparavant qu'un bouton local qui inversait un
+  booléen `SubscriptionType`, sans aucun paiement réel) : `stripe-java`
+  33.4.2, `StripeProperties`/`StripeConfig` (`gymio.stripe.*`, tout à
+  blanc par défaut donc le backend démarre sans Stripe configuré),
+  Stripe Checkout Session pour passer en PREMIUM, Stripe Billing Portal
+  pour gérer/annuler, et un webhook (`POST /api/webhooks/stripe`, corps
+  brut lu via `HttpServletRequest` — jamais `@RequestBody`, qui casserait
+  la vérification de signature) qui est la SEULE source de vérité pour
+  changer `Subscription` en base. Impossible d'obtenir PREMIUM sans
+  paiement Stripe réel confirmé.
+- Pour faire tourner `v2` telle quelle il faut : un compte Stripe, un
+  prix récurrent (`GYMIO_STRIPE_PREMIUM_PRICE_ID`), une clé secrète
+  (`GYMIO_STRIPE_SECRET_KEY`), un secret de webhook
+  (`GYMIO_STRIPE_WEBHOOK_SECRET`) et les URLs de succès/annulation — rien
+  de tout ça n'a de valeur par défaut fabriquée, le backend refuse
+  poliment (`stripe.not-configured`, HTTP 422) tant que ce n'est pas
+  renseigné.
+- `main` et `v2` seront à fusionner manuellement pour toute correction
+  commune (pas de process de merge automatique mis en place cette
+  session).
+
+### 24.2 Refonte du corps 3D (sélecteur musculaire)
+
+Remplace la silhouette dessinée à la main de la section 21 par de
+vraies données anatomiques (polygones SVG portés depuis le paquet npm
+open-source `react-body-highlighter`, licence MIT — le CDN d'assets
+Figma est bloqué dans cet environnement, donc impossible d'en extraire
+le tracé exact de la maquette ; ces polygones réels restent bien plus
+fidèles qu'un nouveau tracé approximatif à la main). Même `viewBox
+0 0 100 200` que les coordonnées `frontPositionX/Y`/`backPositionX/Y`
+déjà en base (section 21) — aucune migration nécessaire. Un algorithme
+de ray-casting (point-in-polygon, écrit pour ce projet) colore
+géométriquement chaque région à partir de l'état réel de sélection de
+muscles, sans rien inventer.
+
+### 24.3 Apple Santé (HealthKit)
+
+- **Package** `@kingstinct/react-native-healthkit` (MIT, TypeScript,
+  moteur Nitro Modules) + son plugin de config Expo — choisi plutôt que
+  l'alternative plus ancienne `react-native-health` car son plugin
+  s'intègre nativement à `app.json` (`ios.bundleIdentifier` +
+  entitlement `com.apple.developer.healthkit` posés automatiquement).
+  Toutes les fonctions HealthKit (`healthKitService.ts`) ne s'exécutent
+  que sur iOS (`Platform.OS === "ios"`) et via `import()` dynamique
+  seulement — jamais d'import statique — pour ne jamais toucher le
+  module natif sur Android.
+- **⚠️ Conséquence majeure pour la suite du développement** : dès
+  qu'un module natif hors du socle fixe d'Expo Go est ajouté au projet,
+  **toute l'app** doit désormais tourner via un dev client (`expo-dev-
+  client`, déjà ajouté aux dépendances) plutôt que dans l'app Expo Go —
+  pas seulement pour tester Apple Santé, pour tout développement futur.
+  `eas.json` (profils `development`/`preview`/`production`) a été créé
+  en conséquence.
+- **⚠️ Cette machine est sous Windows** : aucune compilation iOS locale
+  possible (pas de Xcode/macOS). Seul le service cloud EAS Build
+  (`eas build --platform ios`) peut produire un build iOS depuis cette
+  machine — nécessite un compte Expo (`eas login`) et un compte Apple
+  Developer Program (obligatoire pour l'entitlement HealthKit).
+- **⚠️ Données réelles = iPhone physique requis** : le simulateur iOS a
+  une appli Santé qui ne contient jamais de vraies données utilisateur.
+  Tester une vraie synchronisation nécessite un build installé sur un
+  iPhone physique.
+- **Lecture seule** : seuls le nombre de pas
+  (`HKQuantityTypeIdentifierStepCount`) et le poids
+  (`HKQuantityTypeIdentifierBodyMass`) sont lus ; l'app n'écrit jamais
+  dans Apple Santé (`NSHealthUpdateUsageDescription` volontairement
+  désactivée dans le plugin de config, `background: false` — pas de
+  livraison en arrière-plan, non utilisée).
+- **Import du poids** réutilise `BodyMeasurementRequest.measuredAt`
+  (`Instant` optionnel, déjà présent côté backend mais jamais exposé
+  côté frontend avant ce changement) pour enregistrer la vraie date de
+  la mesure Apple Santé plutôt que "maintenant".
+- **Consentement réutilisé, pas dupliqué** : le type de consentement
+  générique `HEALTH_DATA` existait déjà (`ProfilePrivacyScreen.tsx`,
+  textes i18n déjà présents avant cette session) sans jamais être
+  déclenché nulle part. Autoriser l'accès HealthKit sur le nouvel écran
+  `ProfileHealthScreen` enregistre aussi ce consentement — le retirer
+  reste possible uniquement depuis Profil > Confidentialité, pas de
+  deuxième bascule créée pour ce cas précis.
+- **Honnêteté sur la vie privée** : HealthKit ne permet jamais à une
+  application de savoir si l'accès en LECTURE a été accordé ou refusé,
+  seulement que la demande a été faite (`AuthorizationRequestStatus`).
+  `ProfileHealthScreen` le dit explicitement plutôt que d'afficher un
+  faux badge "connecté", et renvoie vers Réglages > Confidentialité et
+  sécurité > Santé si rien ne s'affiche.
