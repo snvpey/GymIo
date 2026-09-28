@@ -1,100 +1,53 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
+import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 
 const HEIGHT = 180;
 const PADDING = 16;
+const AXIS_LABEL_GUTTER = 34; // reserved left-hand width for the y-axis value labels
+const BOTTOM_AXIS_HEIGHT = 18; // reserved height under the plot for month labels
 
 export interface ChartPoint {
   value: number;
-  /** Shown under the x-axis for the first/last point only (e.g. a date) — omit for no x-axis labels. */
-  label?: string;
+  /** Real timestamp of this log - drives the time-accurate x position and the tap tooltip's date. */
+  date: Date;
 }
 
-/** Minimal hand-rolled SVG line chart — no zoom/pan/tooltips, a smoothed (Catmull-Rom) trend line. */
-export function LineChart({ points, unit }: { points: ChartPoint[]; unit?: string }) {
-  const { tokens } = useTheme();
-  const [width, setWidth] = useState(0);
+// Nice, human-friendly step sizes for the y-axis ("tous les 10 kilos, 25 kilos, 100 kilos etc.") -
+// tried in order per decade so gridlines land on round values instead of the raw min/max span.
+const NICE_STEP_FRACTIONS = [1, 2, 2.5, 5, 10];
+const TARGET_TICKS = 4;
 
-  const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+const FRENCH_MONTHS_SHORT = [
+  "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
+];
 
-  if (points.length < 2 || width === 0) {
-    return (
-      <View style={styles.container} onLayout={onLayout}>
-        {points.length < 2 && (
-          <Text style={{ color: tokens.textSecondary, ...typography.caption, padding: spacing.md }}>—</Text>
-        )}
-      </View>
-    );
-  }
+// react-native-svg (like web SVG's default `pointer-events: visiblePainted`) doesn't dispatch
+// onPress to a shape filled with the literal "transparent" - same gotcha documented in
+// BodyMap.tsx. A near-zero alpha fill keeps each point's tap target invisible but still tappable.
+const HIT_FILL = "rgba(0,0,0,0.01)";
 
-  const values = points.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-
-  const usableWidth = width - PADDING * 2;
-  const usableHeight = HEIGHT - PADDING * 2;
-
-  const coords = points.map((p, index) => {
-    const x = PADDING + (index / (points.length - 1)) * usableWidth;
-    const y = PADDING + usableHeight - ((p.value - min) / range) * usableHeight;
-    return { x, y };
-  });
-
-  const firstLabel = points[0].label;
-  const lastLabel = points[points.length - 1].label;
-
-  return (
-    <View style={styles.container} onLayout={onLayout}>
-      <View style={styles.labelRow}>
-        <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-          {formatValue(max)}
-          {unit ?? ""}
-        </Text>
-      </View>
-      <Svg width={width} height={HEIGHT}>
-        {/* Three evenly-spaced gridlines, matching the Figma reference (33:3524) exactly. */}
-        {[0.25, 0.5, 0.75].map((fraction) => (
-          <Line
-            key={fraction}
-            x1={PADDING}
-            y1={PADDING + usableHeight * fraction}
-            x2={width - PADDING}
-            y2={PADDING + usableHeight * fraction}
-            stroke={tokens.separator}
-            strokeWidth={1}
-          />
-        ))}
-        <Path d={toSmoothPath(coords)} fill="none" stroke={tokens.accent} strokeWidth={2} />
-        {/* Only the current (last) point gets a marker — one dot, not one per sample — so the
-            smooth line reads cleanly instead of being broken up by a circle at every step. */}
-        <Circle
-          cx={coords[coords.length - 1].x}
-          cy={coords[coords.length - 1].y}
-          r={4}
-          fill={tokens.accent}
-          stroke={tokens.surface}
-          strokeWidth={2}
-        />
-      </Svg>
-      {(firstLabel || lastLabel) && (
-        <View style={styles.xAxisRow}>
-          <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{firstLabel ?? ""}</Text>
-          <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{lastLabel ?? ""}</Text>
-        </View>
-      )}
-    </View>
-  );
+function niceStep(range: number, targetTicks: number): number {
+  if (range <= 0) return 1;
+  const rawStep = range / targetTicks;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const residual = rawStep / magnitude;
+  const fraction = NICE_STEP_FRACTIONS.find((f) => f >= residual) ?? 10;
+  return fraction * magnitude;
 }
 
 function formatValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-/** Catmull-Rom-style cubic Bezier smoothing (tension 1/6) — avoids sharp linear segments between points. */
+function formatBubbleDate(date: Date, includeYear: boolean): string {
+  const base = `${date.getDate()} ${FRENCH_MONTHS_SHORT[date.getMonth()]}`;
+  return includeYear ? `${base} ${date.getFullYear()}` : base;
+}
+
+/** Catmull-Rom-style cubic Bezier smoothing (tension 1/6) - avoids sharp linear segments between points. */
 function toSmoothPath(coords: { x: number; y: number }[]): string {
   let path = `M ${coords[0].x},${coords[0].y}`;
   for (let i = 0; i < coords.length - 1; i++) {
@@ -111,8 +64,260 @@ function toSmoothPath(coords: { x: number; y: number }[]): string {
   return path;
 }
 
+/**
+ * Minimal hand-rolled SVG line chart - smoothed (Catmull-Rom) trend line, a regularly-stepped
+ * value axis (evenly-spaced round numbers, not just the raw min/max), a time-accurate x-axis with
+ * a label at every month start it actually spans, and a small marker at every logged point that
+ * reveals a date/value speech-bubble tooltip on tap.
+ */
+export function LineChart({ points, unit }: { points: ChartPoint[]; unit?: string }) {
+  const { tokens } = useTheme();
+  const [width, setWidth] = useState(0);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+
+  // Defensive: render in chronological order regardless of the order the caller fetched it in,
+  // since the x-axis below is now a real time scale, not just "one slot per array index".
+  const sorted = useMemo(() => [...points].sort((a, b) => a.date.getTime() - b.date.getTime()), [points]);
+
+  if (sorted.length < 2 || width === 0) {
+    return (
+      <View style={styles.container} onLayout={onLayout}>
+        {sorted.length < 2 && (
+          <Text style={{ color: tokens.textSecondary, ...typography.caption, padding: spacing.md }}>—</Text>
+        )}
+      </View>
+    );
+  }
+
+  const values = sorted.map((p) => p.value);
+  const rawMin = Math.min(...values);
+  const rawMax = Math.max(...values);
+  const step = niceStep(rawMax - rawMin, TARGET_TICKS);
+  const axisMin = Math.floor(rawMin / step) * step;
+  const axisMax = Math.max(axisMin + step, Math.ceil(rawMax / step) * step);
+  const valueRange = axisMax - axisMin || 1;
+  const ticks: number[] = [];
+  for (let v = axisMin; v <= axisMax + step / 2; v += step) {
+    ticks.push(Math.round(v * 100) / 100);
+  }
+
+  const plotLeft = PADDING + AXIS_LABEL_GUTTER;
+  const plotRight = width - PADDING;
+  const usableWidth = Math.max(plotRight - plotLeft, 1);
+  const usableHeight = HEIGHT - PADDING * 2 - BOTTOM_AXIS_HEIGHT;
+
+  const firstTime = sorted[0].date.getTime();
+  const lastTime = sorted[sorted.length - 1].date.getTime();
+  const timeRange = lastTime - firstTime;
+
+  const xForTime = (time: number) => plotLeft + (timeRange > 0 ? (time - firstTime) / timeRange : 0) * usableWidth;
+  const yForValue = (value: number) => PADDING + usableHeight - ((value - axisMin) / valueRange) * usableHeight;
+
+  const coords = sorted.map((p, index) => ({
+    // Every log shared (near enough) the same timestamp would otherwise stack on top of each
+    // other on a pure time scale - fall back to even index spacing only in that degenerate case.
+    x: timeRange > 0 ? xForTime(p.date.getTime()) : plotLeft + (index / (sorted.length - 1)) * usableWidth,
+    y: yForValue(p.value),
+  }));
+
+  // Month-start markers ("chaque début de mois") - only the boundaries that actually fall inside
+  // the plotted range. Falls back to plain first/last date labels when the whole chart spans less
+  // than a month, so a short range never ends up with a blank x-axis.
+  const monthTicks: { x: number; label: string }[] = [];
+  if (timeRange > 0) {
+    const cursor = new Date(sorted[0].date.getFullYear(), sorted[0].date.getMonth(), 1);
+    if (cursor.getTime() < firstTime) cursor.setMonth(cursor.getMonth() + 1);
+    while (cursor.getTime() <= lastTime) {
+      monthTicks.push({ x: xForTime(cursor.getTime()), label: FRENCH_MONTHS_SHORT[cursor.getMonth()] });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+  }
+  const spansMultipleYears = sorted[0].date.getFullYear() !== sorted[sorted.length - 1].date.getFullYear();
+
+  const active = activeIndex != null ? sorted[activeIndex] : null;
+  const activeCoord = activeIndex != null ? coords[activeIndex] : null;
+
+  return (
+    <View style={styles.container} onLayout={onLayout}>
+      <Svg width={width} height={HEIGHT}>
+        {ticks.map((tick) => {
+          const y = yForValue(tick);
+          return (
+            <React.Fragment key={tick}>
+              <Line x1={plotLeft} y1={y} x2={plotRight} y2={y} stroke={tokens.separator} strokeWidth={1} />
+              <SvgText x={plotLeft - 6} y={y + 4} fontSize={11} fill={tokens.textTertiary} textAnchor="end">
+                {formatValue(tick)}
+              </SvgText>
+            </React.Fragment>
+          );
+        })}
+        {monthTicks.length > 0 &&
+          monthTicks.map((tick, index) => (
+            <React.Fragment key={index}>
+              <Line
+                x1={tick.x}
+                y1={PADDING}
+                x2={tick.x}
+                y2={PADDING + usableHeight}
+                stroke={tokens.separator}
+                strokeWidth={1}
+                strokeDasharray="2,3"
+              />
+              <SvgText x={tick.x} y={HEIGHT - 4} fontSize={11} fill={tokens.textTertiary} textAnchor="middle">
+                {tick.label}
+              </SvgText>
+            </React.Fragment>
+          ))}
+        {monthTicks.length === 0 && (
+          <>
+            <SvgText x={coords[0].x} y={HEIGHT - 4} fontSize={11} fill={tokens.textTertiary} textAnchor="start">
+              {formatBubbleDate(sorted[0].date, spansMultipleYears)}
+            </SvgText>
+            <SvgText x={coords[coords.length - 1].x} y={HEIGHT - 4} fontSize={11} fill={tokens.textTertiary} textAnchor="end">
+              {formatBubbleDate(sorted[sorted.length - 1].date, spansMultipleYears)}
+            </SvgText>
+          </>
+        )}
+        <Path d={toSmoothPath(coords)} fill="none" stroke={tokens.accent} strokeWidth={2} />
+        {/* A subtly-visible marker per logged point ("un point que on voit legerement sur la
+            courbe pour chaque log") plus its own larger, invisible tap target underneath. */}
+        {coords.map((coord, index) => {
+          const isActive = index === activeIndex;
+          return (
+            <React.Fragment key={index}>
+              <Circle
+                cx={coord.x}
+                cy={coord.y}
+                r={isActive ? 4.5 : 2.5}
+                fill={isActive ? tokens.accent : tokens.textTertiary}
+                stroke={tokens.surface}
+                strokeWidth={isActive ? 2 : 1}
+              />
+              <Circle
+                cx={coord.x}
+                cy={coord.y}
+                r={9}
+                fill={HIT_FILL}
+                onPress={() => setActiveIndex((current) => (current === index ? null : index))}
+              />
+            </React.Fragment>
+          );
+        })}
+      </Svg>
+      {active && activeCoord && (
+        <SpeechBubble
+          date={active.date}
+          value={active.value}
+          unit={unit}
+          x={activeCoord.x}
+          y={activeCoord.y}
+          containerWidth={width}
+          includeYear={spansMultipleYears}
+        />
+      )}
+    </View>
+  );
+}
+
+const BUBBLE_WIDTH = 108;
+const BUBBLE_HEIGHT = 44;
+const BUBBLE_TAIL_SIZE = 6;
+const BUBBLE_GAP = 4; // clearance between the point marker and the bubble/tail
+
+/** Comic-book-style speech bubble anchored to a tapped point - flips below the point instead of
+ * above when there isn't enough room above it (near the top of the chart). */
+function SpeechBubble({
+  date,
+  value,
+  unit,
+  x,
+  y,
+  containerWidth,
+  includeYear,
+}: {
+  date: Date;
+  value: number;
+  unit?: string;
+  x: number;
+  y: number;
+  containerWidth: number;
+  includeYear: boolean;
+}) {
+  const { tokens } = useTheme();
+  const totalHeight = BUBBLE_HEIGHT + BUBBLE_TAIL_SIZE + BUBBLE_GAP;
+  const showBelow = y - totalHeight < 0;
+
+  const left = Math.min(Math.max(x - BUBBLE_WIDTH / 2, 4), containerWidth - BUBBLE_WIDTH - 4);
+  const tailLeft = Math.min(Math.max(x - left - BUBBLE_TAIL_SIZE, 6), BUBBLE_WIDTH - BUBBLE_TAIL_SIZE * 2 - 6);
+
+  const top = showBelow ? y + BUBBLE_GAP + BUBBLE_TAIL_SIZE : y - totalHeight;
+
+  return (
+    <View style={[styles.bubbleWrapper, { left, top }]} pointerEvents="none">
+      {showBelow && (
+        <View
+          style={[
+            styles.bubbleTailUp,
+            { left: tailLeft, borderBottomColor: tokens.surface },
+          ]}
+        />
+      )}
+      <View style={[styles.bubbleCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+        <Text style={{ color: tokens.textPrimary, ...typography.caption, fontWeight: "600" }}>
+          {formatBubbleDate(date, includeYear)}
+        </Text>
+        <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+          {formatValue(value)}
+          {unit ?? ""}
+        </Text>
+      </View>
+      {!showBelow && (
+        <View
+          style={[
+            styles.bubbleTailDown,
+            { left: tailLeft, borderTopColor: tokens.surface },
+          ]}
+        />
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { width: "100%" },
-  labelRow: { flexDirection: "row", justifyContent: "flex-end" },
-  xAxisRow: { flexDirection: "row", justifyContent: "space-between" },
+  bubbleWrapper: { position: "absolute", width: BUBBLE_WIDTH, alignItems: "flex-start" },
+  bubbleCard: {
+    width: BUBBLE_WIDTH,
+    height: BUBBLE_HEIGHT,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  bubbleTailDown: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: BUBBLE_TAIL_SIZE,
+    borderRightWidth: BUBBLE_TAIL_SIZE,
+    borderTopWidth: BUBBLE_TAIL_SIZE + 2,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+  },
+  bubbleTailUp: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: BUBBLE_TAIL_SIZE,
+    borderRightWidth: BUBBLE_TAIL_SIZE,
+    borderBottomWidth: BUBBLE_TAIL_SIZE + 2,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+  },
 });

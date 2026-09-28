@@ -10,6 +10,7 @@ import com.gymio.session.dto.AddSessionExerciseRequest;
 import com.gymio.session.dto.CalendarSummaryResponse;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SessionExerciseResponse;
+import com.gymio.session.dto.SessionFrequencyResponse;
 import com.gymio.session.dto.SessionSummaryResponse;
 import com.gymio.session.dto.SetResponse;
 import com.gymio.session.dto.StartSessionRequest;
@@ -25,8 +26,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.WeekFields;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -130,6 +133,32 @@ public class WorkoutSessionService {
     }
 
     /**
+     * Completed sessions for one specific calendar day, sorted earliest-first - lets the
+     * Performance - Activité calendar answer "which workout(s) did I do that day" when the user
+     * taps a day (item 12/13 of the feature request). Bucketed with the same UTC day boundaries
+     * as {@link #getCalendarDays}, so a day the calendar marks as trained always has a matching,
+     * non-empty result here.
+     */
+    @Transactional(readOnly = true)
+    public List<SessionSummaryResponse> getSessionsForDay(UUID userId, LocalDate date) {
+        Instant from = date.atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant to = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+
+        return workoutSessionRepository
+                .findByUserIdAndStatusAndStartedAtBetween(userId, SessionStatus.COMPLETED, from, to)
+                .stream()
+                .sorted(Comparator.comparing(WorkoutSession::getStartedAt))
+                .map(session -> new SessionSummaryResponse(
+                        session.getId(),
+                        session.getWorkout().getId(),
+                        session.getWorkout().getName(),
+                        session.getStatus(),
+                        session.getStartedAt(),
+                        session.getEndedAt()))
+                .toList();
+    }
+
+    /**
      * "Ce mois-ci" summary for the Performance — Activité screen: real completed-session counts
      * and durations for {@code year}/{@code month}, no fabricated figures. Reuses the same
      * COMPLETED + date-range query as {@link #getCalendarDays}.
@@ -155,6 +184,51 @@ public class WorkoutSessionService {
                 .count();
 
         return new CalendarSummaryResponse(sessions.size(), totalDurationMinutes, activeWeeksCount);
+    }
+
+    /**
+     * Real training-frequency counts for the Performance — Activité rotating stat badge (item
+     * 14): sessions in the current ISO week / calendar month / calendar year, plus a lifetime
+     * average per week. The average is total completed sessions divided by the number of weeks
+     * elapsed since the earliest one (inclusive) - never a fabricated or rounded-up figure, and
+     * 0 for a user with no completed sessions yet rather than a division by zero.
+     */
+    @Transactional(readOnly = true)
+    public SessionFrequencyResponse getFrequency(UUID userId) {
+        List<WorkoutSession> completedSessions = workoutSessionRepository.findByUserIdAndStatus(userId, SessionStatus.COMPLETED);
+        if (completedSessions.isEmpty()) {
+            return new SessionFrequencyResponse(0, 0, 0, 0.0);
+        }
+
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        WeekFields weekFields = WeekFields.of(Locale.FRANCE);
+        int currentWeek = today.get(weekFields.weekOfWeekBasedYear());
+        int currentWeekBasedYear = today.get(weekFields.weekBasedYear());
+
+        int thisWeekCount = 0;
+        int thisMonthCount = 0;
+        int thisYearCount = 0;
+        LocalDate earliestDay = today;
+        for (WorkoutSession session : completedSessions) {
+            LocalDate day = session.getStartedAt().atZone(ZoneOffset.UTC).toLocalDate();
+            if (day.isBefore(earliestDay)) {
+                earliestDay = day;
+            }
+            if (day.getYear() == today.getYear()) {
+                thisYearCount++;
+                if (day.getMonthValue() == today.getMonthValue()) {
+                    thisMonthCount++;
+                }
+            }
+            if (day.get(weekFields.weekBasedYear()) == currentWeekBasedYear && day.get(weekFields.weekOfWeekBasedYear()) == currentWeek) {
+                thisWeekCount++;
+            }
+        }
+
+        long weeksElapsed = Math.max(1, ChronoUnit.WEEKS.between(earliestDay, today) + 1);
+        double averagePerWeek = Math.round((completedSessions.size() / (double) weeksElapsed) * 10) / 10.0;
+
+        return new SessionFrequencyResponse(thisWeekCount, thisMonthCount, thisYearCount, averagePerWeek);
     }
 
     /**
@@ -277,6 +351,27 @@ public class WorkoutSessionService {
         WorkoutSession session = requireInProgressSession(userId, sessionId);
         session.setStatus(SessionStatus.CANCELLED);
         session.setEndedAt(Instant.now());
+        return toDetail(workoutSessionRepository.save(session));
+    }
+
+    /**
+     * "Exclure des statistiques" from a Performance - Activité day-detail card: the session and
+     * its sets stay in the database (unlike {@link #delete}), but flipping its status to
+     * CANCELLED is enough to drop it out of every COMPLETED-only aggregate above (calendar days,
+     * calendar summary, frequency, streaks) - all of them already filter on
+     * {@code SessionStatus.COMPLETED}, so no separate "excluded" flag or extra filtering is
+     * needed anywhere else. Deliberately a different entry point from {@link #cancel}, which is
+     * only for abandoning a session that's still IN_PROGRESS - this one only accepts an already
+     * COMPLETED session, since excluding an in-progress or already-cancelled one makes no sense.
+     */
+    @Transactional
+    public SessionDetailResponse excludeFromStats(UUID userId, UUID sessionId) {
+        WorkoutSession session = requireOwnedSession(userId, sessionId);
+        if (session.getStatus() != SessionStatus.COMPLETED) {
+            throw new BusinessRuleException(
+                    "session.not-completed", "Only a completed session can be excluded from stats");
+        }
+        session.setStatus(SessionStatus.CANCELLED);
         return toDetail(workoutSessionRepository.save(session));
     }
 

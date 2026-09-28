@@ -17,6 +17,31 @@ export type BodyMapView = "front" | "back";
 const MAIN_COLOR = "#FF3B30";
 const SUB_COLOR = "#FF9500";
 
+// MuscleWiki-inspired line-art palette (fr.musclewiki.com reference — "refait le personnage 2d
+// comme sur musclewiki"): a thin navy/blue-gray outline around every region plus a pale
+// blue-gray fill for unselected muscles, matching their clean flat-illustration look, instead of
+// the previous approach of matching the stroke to the card background (which read as gaps between
+// shapes rather than deliberately drawn line art). Lightened for dark mode so the linework still
+// reads against the near-black card rather than a literal navy that would disappear there.
+const OUTLINE_COLOR: Record<"light" | "dark", string> = { light: "#2E3A59", dark: "#8E97B0" };
+const UNSELECTED_FILL: Record<"light" | "dark", string> = { light: "#E8EBEE", dark: "#2A2E3D" };
+
+// react-native-svg (like web SVG's default `pointer-events: visiblePainted`) does not dispatch
+// onPress to a shape filled with the literal "transparent" - it's treated as unpainted, so it
+// never receives touches. That silently broke every "invisible hit target" circle here: the main
+// interactive BodyMap's never-yet-selected ("none" state) muscles couldn't be tapped at all (only
+// an already-colored, re-tappable one could), and the read-only WorkoutMuscleVisualization's tap-
+// to-see-name circles (all "none"/invisible by design) never responded either - exactly the "les
+// muscles ne sont toujours pas cliquables" report. A near-zero alpha fill keeps the circle just as
+// visually invisible while still registering as "painted" for hit-testing.
+const INVISIBLE_HIT_FILL = "rgba(0,0,0,0.01)";
+
+// Tap-target radius for every muscle marker (viewBox units, on a 0-100 wide / 0-200 tall SVG) -
+// well above the ~2-3 unit visible dot, chosen so it's comfortably finger-sized on a real screen
+// width without overlapping a neighboring muscle's own hit circle (the closest two markers in the
+// muscle position data are ~16 viewBox units apart, so 7+7=14 still leaves a small gap).
+const HIT_RADIUS = 7;
+
 /**
  * Real anatomical body-region polygons, ported (point data only, MIT license) from the
  * `react-body-highlighter` npm package (github.com/GV79/react-body-highlighter) — same viewBox
@@ -71,8 +96,12 @@ const BACK_POLYGONS: string[] = [
   "71.0638298 37.0212766 78.2978723 39.5744681 82.5531915 44.6808511 81.7021277 53.6170213 74.893617 48.9361702 72.3404255 45.106383",
   "31.0638298 38.7234043 28.0851064 48.9361702 28.5106383 55.3191489 34.0425532 75.3191489 47.2340426 71.0638298 47.2340426 66.3829787 36.5957447 54.0425532 33.6170213 41.2765957",
   "68.9361702 38.7234043 71.9148936 49.3617021 71.4893617 56.1702128 65.9574468 75.3191489 52.7659574 71.0638298 52.7659574 66.3829787 63.4042553 54.4680851 66.3829787 41.7021277",
-  "26.8085106 49.787234 17.8723404 55.7446809 14.4680851 72.3404255 16.5957447 81.7021277 21.7021277 63.8297872 26.8085106 55.7446809",
-  "73.6170213 50.212766 82.1276596 55.7446809 85.9574468 73.1914894 83.4042553 82.1276596 77.8723404 62.9787234 73.1914894 55.7446809",
+  // Left/right triceps (upper) - split from the original fused arm shape below at y=65.
+  "26.8085106 49.787234 17.8723404 55.7446809 15.9738134 65 21.3677812 65 21.7021277 63.8297872 26.8085106 55.7446809",
+  "73.6170213 50.212766 82.1276596 55.7446809 84.159315 65 78.4562648 65 77.8723404 62.9787234 73.1914894 55.7446809",
+  // Left/right forearms (lower) - the other half of that same split.
+  "15.9738134 65 14.4680851 72.3404255 16.5957447 81.7021277 21.3677812 65",
+  "84.159315 65 85.9574468 73.1914894 83.4042553 82.1276596 78.4562648 65",
   "26.8085106 58.2978723 26.8085106 68.5106383 22.9787234 75.3191489 19.1489362 77.4468085 22.5531915 65.5319149",
   "72.7659574 58.2978723 77.0212766 64.6808511 80.4255319 77.4468085 76.5957447 75.3191489 72.7659574 68.9361702",
   "47.6595745 72.7659574 34.4680851 77.0212766 35.3191489 83.4042553 49.3617021 102.12766 46.8085106 82.9787234",
@@ -144,7 +173,7 @@ function BodySilhouette({
   onToggle: (code: string) => void;
   showDots: boolean;
 }) {
-  const { tokens } = useTheme();
+  const { tokens, mode } = useTheme();
   const regions = view === "front" ? FRONT_REGIONS : BACK_REGIONS;
 
   const points = muscles
@@ -158,11 +187,23 @@ function BodySilhouette({
   // Tint whichever anatomical region contains a selected muscle's real marker position — this is
   // a geometric match against this app's own backend coordinates, not an invented name mapping,
   // so it stays honest even though the illustration's regions are coarser than the muscle list.
+  //
+  // The backend only stores ONE (x, y) per muscle code per view, but almost every muscle is
+  // bilateral (left + right biceps, quads, lats, etc.) and this illustration has a separate
+  // polygon for each side. Verified against the actual point data below: the illustration is a
+  // precise left/right mirror across the vertical midline (e.g. the front-view right-bicep
+  // polygon and left-bicep polygon are exact x' = 100 - x reflections of each other), so also
+  // testing each point's mirrored x against every region tints BOTH sides instead of only
+  // whichever one geometrically contains the single stored coordinate — this is what fixes
+  // "biceps droit mais pas gauche" (right side highlighted, left side never was).
   const regionColors = regions.map((polygon) => {
     let color: string | null = null;
     for (const point of points) {
       if (point.state === "none") continue;
-      if (pointInPolygon({ x: point.x, y: point.y }, polygon)) {
+      const hit =
+        pointInPolygon({ x: point.x, y: point.y }, polygon) ||
+        pointInPolygon({ x: 100 - point.x, y: point.y }, polygon);
+      if (hit) {
         if (point.state === "main") return MAIN_COLOR; // main always wins outright
         color = SUB_COLOR;
       }
@@ -176,31 +217,31 @@ function BodySilhouette({
         <Polygon
           key={index}
           points={polygon.map((p) => `${p.x},${p.y}`).join(" ")}
-          fill={regionColors[index] ?? tokens.surfaceSecondary}
-          stroke={tokens.groupedBackground}
-          strokeWidth={0.4}
+          fill={regionColors[index] ?? UNSELECTED_FILL[mode]}
+          stroke={OUTLINE_COLOR[mode]}
+          strokeWidth={0.9}
+          strokeLinejoin="round"
         />
       ))}
       {showDots &&
         points.map(({ muscle, x, y, state }) => (
           <Circle
-            key={muscle.code}
+            key={`${muscle.code}-dot`}
             cx={x}
             cy={y}
             r={state === "none" ? 2.2 : 3}
-            fill={state === "none" ? "transparent" : state === "main" ? MAIN_COLOR : SUB_COLOR}
+            fill={state === "none" ? INVISIBLE_HIT_FILL : state === "main" ? MAIN_COLOR : SUB_COLOR}
             stroke={state === "none" ? "transparent" : tokens.groupedBackground}
             strokeWidth={1}
-            onPress={() => onToggle(muscle.code)}
           />
         ))}
-      {/* Invisible, larger hit targets — the polygons themselves aren't reliably tappable per
-          muscle (several muscles can share or straddle one region), so every muscle keeps its own
-          tap target regardless of `showDots`. */}
-      {!showDots &&
-        points.map(({ muscle, x, y }) => (
-          <Circle key={`${muscle.code}-hit`} cx={x} cy={y} r={5} fill="transparent" onPress={() => onToggle(muscle.code)} />
-        ))}
+      {/* Invisible, larger hit targets, always rendered on top regardless of `showDots` - the
+          polygons themselves aren't reliably tappable per muscle (several muscles can share or
+          straddle one region), and the visible dot above is too small on its own to tap
+          comfortably with a finger, so every muscle gets this much bigger dedicated tap zone. */}
+      {points.map(({ muscle, x, y }) => (
+        <Circle key={`${muscle.code}-hit`} cx={x} cy={y} r={HIT_RADIUS} fill={INVISIBLE_HIT_FILL} onPress={() => onToggle(muscle.code)} />
+      ))}
     </>
   );
 }

@@ -27,7 +27,7 @@ import { ExerciseCardSkeletonGrid, ExerciseRowSkeletonList } from "./ExerciseSke
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Card } from "@/components/Card";
 import { BodyMap, BodyMapView, BodySelectorThumbnail, MuscleSelectionState, WorkoutMuscleVisualization } from "@/components/BodyMap";
-import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton } from "@/components/ProfileHeaderButton";
+import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { Muscle, muscleService } from "@/services/muscleService";
@@ -134,8 +134,11 @@ export function ExercisesScreen() {
     [allExercisesQuery.data],
   );
 
+  const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
+
   const SCROLL_END_THRESHOLD = 240;
   const onExercisesScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onHeaderScroll(event);
     if (hasSelection || !allExercisesQuery.hasNextPage || allExercisesQuery.isFetchingNextPage) return;
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
     const distanceToBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
@@ -215,23 +218,23 @@ export function ExercisesScreen() {
           styles.listHeader,
           { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
         ]}>
-        <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
         <Pressable
           onPress={() => setShowNameSearch(true)}
           style={({ pressed }) => [
-            styles.searchPill,
+            styles.searchBarFull,
             { backgroundColor: tokens.surfaceSecondary },
             pressed && styles.pressed,
           ]}>
-          <Ionicons name="search" size={16} color={tokens.textPrimary} />
-          <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>{t("exercises.searchByName")}</Text>
+          <Ionicons name="search" size={16} color={tokens.textSecondary} />
+          <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("exercises.searchByName")}</Text>
         </Pressable>
+        <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
         onScroll={onExercisesScroll}
-        scrollEventThrottle={200}>
+        scrollEventThrottle={16}>
         <BodyMap muscles={muscleLeaves} selection={selection} onToggle={toggleMuscle} view={bodyMapView} onViewChange={setBodyMapView} />
 
         <Button label={t("exercises.createCustom")} onPress={() => setMode("create")} style={styles.createButton} />
@@ -292,7 +295,7 @@ export function ExercisesScreen() {
 
       {/* Rendered last so it paints above the header and scroll content instead of relying only
           on zIndex, which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton />
+      <ProfileHeaderButton hideProgress={hideProgress} />
     </View>
   );
 }
@@ -459,7 +462,9 @@ function ExerciseDetailView({
         <FadeSlideIn index={0}>
           <Text style={[styles.title, { color: tokens.textPrimary }]}>{detail.name}</Text>
           {detail.description && (
-            <Text style={{ color: tokens.textSecondary, marginTop: spacing.xs }}>{detail.description}</Text>
+            <Text style={{ color: tokens.textSecondary, ...typography.callout, marginTop: spacing.xs, lineHeight: 20 }}>
+              {detail.description}
+            </Text>
           )}
 
           {/* Third-party media (Gym visual, via hasaneyldrm/exercises-dataset), kept at its
@@ -468,9 +473,12 @@ function ExerciseDetailView({
               hero image whenever available; the still photo is only a fallback for exercises whose
               video didn't import. Its attribution caption moves to the very bottom of the page (see
               below) rather than sitting right under the media, per item 11 - but it's still always
-              shown somewhere, which the media's redistribution terms require (018-exercise-media.yaml). */}
+              shown somewhere, which the media's redistribution terms require (018-exercise-media.yaml).
+              Framed in its own card (was a bare floating image on the screen background) so it reads
+              as a distinct block instead of blending into the page - part of the "polish" pass on
+              this screen's spacing/hierarchy. */}
           {(detail.videoUrl || detail.photoUrl) && (
-            <View style={styles.mediaBlock}>
+            <View style={[styles.mediaBlock, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
               <Image source={{ uri: (detail.videoUrl ?? detail.photoUrl) as string }} style={styles.mediaHeroImage} resizeMode="contain" />
             </View>
           )}
@@ -492,21 +500,35 @@ function ExerciseDetailView({
           <Text style={{ color: tokens.textTertiary, ...typography.caption, marginTop: spacing.xs }}>
             {t("exercises.muscleVisualizationHint")}
           </Text>
-          <Card style={{ marginTop: spacing.sm }}>
-            {detail.muscles.map((m, index) => (
-              <View key={m.muscleCode}>
-                {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
-                <Text style={{ color: tokens.textPrimary, paddingVertical: spacing.xs }}>
-                  {muscleName(m.muscleCode)} — {m.role === "PRIMARY" ? t("exercises.primary") : t("exercises.secondary")}
-                </Text>
-              </View>
-            ))}
+          <Card style={{ marginTop: spacing.sm, gap: 0 }}>
+            {detail.muscles.map((m, index) => {
+              const isPrimary = m.role === "PRIMARY";
+              return (
+                <View key={m.muscleCode}>
+                  {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
+                  <View style={styles.muscleRoleRow}>
+                    <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: isPrimary ? "600" : "400", flex: 1 }}>
+                      {muscleName(m.muscleCode)}
+                    </Text>
+                    <View
+                      style={[
+                        styles.muscleRoleBadge,
+                        { backgroundColor: isPrimary ? tokens.accent : tokens.surfaceSecondary },
+                      ]}>
+                      <Text style={{ color: isPrimary ? tokens.onAccent : tokens.textSecondary, fontSize: 11, fontWeight: "600" }}>
+                        {isPrimary ? t("exercises.primary") : t("exercises.secondary")}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
           </Card>
 
           {detail.instructions && (
             <>
               <Text style={[styles.label, { color: tokens.textSecondary }]}>{t("exercises.description")}</Text>
-              <Text style={{ color: tokens.textPrimary }}>{detail.instructions}</Text>
+              <Text style={{ color: tokens.textPrimary, ...typography.callout, lineHeight: 21 }}>{detail.instructions}</Text>
             </>
           )}
 
@@ -733,7 +755,15 @@ function CreateExerciseForm({
             </Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("exercises.bodyweightToggleHint")}</Text>
           </View>
-          <Switch value={bodyweight} onValueChange={setBodyweight} trackColor={{ true: tokens.accent }} />
+          <Switch
+            value={bodyweight}
+            onValueChange={setBodyweight}
+            // Same fix as PrivacyTab's consent switches: an explicit thumbColor per state so the
+            // thumb never blends into a same-toned track (notably the near-white "on" track in
+            // dark mode against the OS-default light thumb).
+            trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
+            thumbColor={bodyweight ? tokens.onAccent : tokens.surface}
+          />
         </View>
 
         {error && <Text style={{ color: tokens.error, marginTop: spacing.sm }}>{error}</Text>}
@@ -757,8 +787,16 @@ function CreateExerciseForm({
 }
 
 const styles = StyleSheet.create({
-  mediaBlock: { alignItems: "center", marginTop: spacing.md },
+  mediaBlock: {
+    alignItems: "center",
+    marginTop: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    paddingVertical: spacing.lg,
+  },
   mediaHeroImage: { width: 220, height: 220, borderRadius: radius.md },
+  muscleRoleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
+  muscleRoleBadge: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
   exoList: { gap: spacing.sm, marginTop: spacing.sm },
   exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },
   exoRowPhoto: { width: 56, height: 56, borderRadius: radius.md, overflow: "hidden" },
@@ -774,19 +812,21 @@ const styles = StyleSheet.create({
   topButton: { marginTop: spacing.sm },
   createButton: { marginTop: spacing.md, marginBottom: spacing.md },
   pressed: { opacity: 0.7 },
+  // Was a small pill squeezed next to the title - moved to its own full-width row at the very
+  // top of the page, above the title, since it was easy to miss there.
   listHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "column",
+    gap: spacing.sm,
     borderBottomWidth: 1,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
-  searchPill: {
+  searchBarFull: {
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
     height: 40,
+    width: "100%",
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
   },
@@ -829,6 +869,8 @@ const styles = StyleSheet.create({
   title: { ...typography.title },
   label: {
     fontSize: typography.caption.fontSize,
+    fontWeight: "600",
+    letterSpacing: 0.4,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
     textTransform: "uppercase",

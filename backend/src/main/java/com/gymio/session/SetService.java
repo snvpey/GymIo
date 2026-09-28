@@ -44,7 +44,12 @@ public class SetService {
                 .stream()
                 .map(com.gymio.exercise.ExerciseMeasurementProfile::getProfile)
                 .collect(Collectors.toSet());
-        MeasurementProfile profile = inferProfile(request, allowedProfiles);
+        // A blank set - no reps, no duration, no load ("une série sans rep ni temps ni poids") -
+        // is now a valid, deliberate "logged but empty" entry that counts for zero, rather than a
+        // rejected request: the user can confirm a set they didn't actually perform values for
+        // (or cleared out to redo) without the checkmark refusing it. inferProfile still enforces
+        // "exactly one of reps/duration" for every NON-blank submission.
+        MeasurementProfile profile = isBlank(request) ? null : inferProfile(request, allowedProfiles);
 
         boolean bodyweightCapable = allowedProfiles.contains(MeasurementProfile.BODYWEIGHT_REPS);
         BigDecimal bodyWeightAtSet = bodyweightCapable
@@ -89,7 +94,9 @@ public class SetService {
                 .stream()
                 .map(com.gymio.exercise.ExerciseMeasurementProfile::getProfile)
                 .collect(Collectors.toSet());
-        MeasurementProfile profile = inferProfile(request, allowedProfiles);
+        // Same blank-set allowance as create() - re-validating a set the user cleared back to
+        // nothing should not fail just because it is now empty.
+        MeasurementProfile profile = isBlank(request) ? null : inferProfile(request, allowedProfiles);
 
         BigDecimal externalLoad =
                 profile == MeasurementProfile.TIME ? null : (request.externalLoadKg() != null ? request.externalLoadKg() : BigDecimal.ZERO);
@@ -112,6 +119,13 @@ public class SetService {
         com.gymio.session.Set set = requireOwnedSet(userId, setId);
         requireInProgress(set.getSessionExercise().getSession());
         setRepository.delete(set);
+    }
+
+    /** No reps, no duration and no (positive) load entered at all - a deliberately empty/zero set. */
+    private boolean isBlank(CreateSetRequest request) {
+        return request.repetitions() == null
+                && request.durationSeconds() == null
+                && (request.externalLoadKg() == null || request.externalLoadKg().signum() == 0);
     }
 
     private MeasurementProfile inferProfile(CreateSetRequest request, Set<MeasurementProfile> allowedProfiles) {

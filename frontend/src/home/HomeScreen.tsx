@@ -10,12 +10,14 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { Card } from "@/components/Card";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
-import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton } from "@/components/ProfileHeaderButton";
+import { TypewriterText } from "@/components/TypewriterText";
+import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { statisticsService } from "@/services/statisticsService";
 import { performanceService } from "@/services/performanceService";
+import { MUSCLE_GAUGE_COLORS, PROFILE_POSITIVE_DELTA_ON_DARK } from "@/profile/profileDesign";
 import { VaultScreen } from "./VaultScreen";
 
 const ACTIVITY_WEEKS = 7;
@@ -98,10 +100,13 @@ export function HomeScreen() {
   const topMuscleValue = topMuscles[0]?.weightedVolumeKg ?? 0;
 
   const topRecords = topRecordsQuery.data ?? [];
+  const { onScroll, hideProgress } = useHeaderScrollVisibility();
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
       <ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE,
           paddingHorizontal: spacing.lg,
@@ -111,17 +116,18 @@ export function HomeScreen() {
           <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>
             {now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" })}
           </Text>
-          <Text style={[styles.greeting, { color: tokens.textPrimary }]}>
-            {t("home.greeting")}
-            {profileQuery.data?.displayName ? `, ${profileQuery.data.displayName}` : ""}
-          </Text>
+          <TypewriterText
+            text={`${t("home.greeting")}${profileQuery.data?.displayName ? `, ${profileQuery.data.displayName}` : ""}`}
+            style={[styles.greeting, { color: tokens.textPrimary }]}
+            cursorColor={tokens.textPrimary}
+          />
         </FadeSlideIn>
 
         <FadeSlideIn index={1}>
           <Card>
             <View style={styles.streakHeaderRow}>
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
-              <Ionicons name="flame" size={22} color={tokens.textPrimary} />
+              <Ionicons name="flame" size={22} color={MUSCLE_GAUGE_COLORS[0]} />
             </View>
             <Text style={{ color: tokens.textPrimary, ...styles.streakNumber }}>
               {streakQuery.data?.currentStreakDays ?? 0}
@@ -198,7 +204,13 @@ export function HomeScreen() {
               <View style={styles.recordList}>
                 {topRecords.map((record, index) => (
                   <View key={record.exerciseId} style={styles.recordRow}>
-                    <Text style={[styles.recordRank, { color: tokens.textSecondary }]}>{String(index + 1).padStart(2, "0")}</Text>
+                    <View
+                      style={[
+                        styles.recordRankBadge,
+                        { backgroundColor: MUSCLE_GAUGE_COLORS[index] ?? MUSCLE_GAUGE_COLORS[MUSCLE_GAUGE_COLORS.length - 1] },
+                      ]}>
+                      <Text style={styles.recordRankText}>{String(index + 1).padStart(2, "0")}</Text>
+                    </View>
                     <View style={styles.recordExercise}>
                       <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{record.exerciseName}</Text>
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>
@@ -237,7 +249,7 @@ export function HomeScreen() {
                         key={barIndex}
                         style={[
                           styles.activityBar,
-                          { backgroundColor: barIndex < count ? tokens.textPrimary : tokens.surfaceSecondary },
+                          { backgroundColor: barIndex < count ? PROFILE_POSITIVE_DELTA_ON_DARK : tokens.surfaceSecondary },
                         ]}
                       />
                     ))}
@@ -251,7 +263,7 @@ export function HomeScreen() {
 
       {/* Rendered last so it paints above the scroll content instead of relying only on zIndex,
           which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton />
+      <ProfileHeaderButton hideProgress={hideProgress} />
     </View>
   );
 }
@@ -345,10 +357,17 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     width: "100%",
   },
-  recordRank: {
+  recordRankBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  recordRankText: {
+    color: "#FFFFFF",
     fontSize: 10,
     fontWeight: "800",
-    width: 20,
   },
   recordExercise: {
     flex: 1,

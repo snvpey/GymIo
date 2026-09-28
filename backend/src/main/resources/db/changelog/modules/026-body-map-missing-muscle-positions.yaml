@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: 026-body-map-missing-muscle-positions
+      author: gymio
+      comment: >
+        013-body-map-muscles.yaml gave every LEAF muscle a body-map coordinate (CHEST, BICEPS,
+        LATS, UPPER_BACK, LOWER_BACK, etc.) but deliberately left the generic BACK muscle without
+        one, to avoid changing the meaning of exercise_muscles rows already tagged with it - the
+        finer LATS/UPPER_BACK/LOWER_BACK codes were meant as the map-friendly alternative for new
+        rows. In practice the OpenGym import (017) still maps plain "back" vocabulary straight to
+        BACK for a large number of exercises, so any exercise whose only back-related tag is
+        generic BACK renders with no pin on either view at all - the "primaires sont defois pas
+        affichés" report. Same issue for CORE: it's ABS's parent and is still used directly as an
+        exercise_muscles target for the "core" vocabulary term (see MUSCLE_MAP in
+        017-import_map.py), separately from ABS/obliques, and also has no coordinate. This fills
+        both in, reusing the same coordinate space as 013 (0-100 x / 0-200 y) and staying close to
+        the real anatomical area each already represents on the illustration (BACK: broad
+        mid/upper back, same region as UPPER_BACK/LATS, back view only, since it has no front-view
+        presence; CORE: front-view trunk, next to ABS's own point so it tints the same abdominal
+        region rather than inventing a new one).
+
+        UPPER_BODY, LOWER_BODY and CARDIO are intentionally left alone here - they're the broad,
+        non-anatomical top-level categories documented in 016-add-cardio-muscle.yaml as not having
+        a body-map spot by design, not an oversight like BACK/CORE.
+      changes:
+        - sql:
+            sql: >
+              UPDATE muscles SET back_position_x = 50, back_position_y = 45
+              WHERE code = 'BACK';
+
+              UPDATE muscles SET front_position_x = 50, front_position_y = 68
+              WHERE code = 'CORE';

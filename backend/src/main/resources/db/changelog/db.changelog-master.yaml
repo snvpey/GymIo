@@ -43,3 +43,5 @@ databaseChangeLog:
       file: db/changelog/modules/024-user-avatar.yaml
   - include:
       file: db/changelog/modules/025-demo-account-progressive-sessions.yaml
+  - include:
+      file: db/changelog/modules/026-body-map-missing-muscle-positions.yaml

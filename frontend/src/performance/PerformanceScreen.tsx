@@ -1,26 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { FrequencyStat, FrequencyTicker } from "@/components/FrequencyTicker";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { LineChart } from "@/components/LineChart";
-import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton } from "@/components/ProfileHeaderButton";
+import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { userService } from "@/services/userService";
 import { ProgressionMetric, performanceService } from "@/services/performanceService";
 import { statisticsService } from "@/services/statisticsService";
 import { ACHIEVEMENT_CATEGORY_COLORS, ACHIEVEMENT_CATEGORY_LABEL_KEYS, achievementService } from "@/services/achievementService";
-import { sessionService } from "@/services/sessionService";
+import { SessionDetail, SessionSummary, sessionService } from "@/services/sessionService";
 import { AchievementsScreen } from "./AchievementsScreen";
 import { MUSCLE_GAUGE_COLORS } from "@/profile/profileDesign";
 
@@ -54,6 +55,7 @@ export function PerformanceScreen() {
   const [tab, setTab] = useState<PerformanceTab>("myData");
   const [showAchievements, setShowAchievements] = useState(false);
   const [openExercise, setOpenExercise] = useState<{ id: string; name: string } | null>(null);
+  const { onScroll, hideProgress } = useHeaderScrollVisibility();
 
   // Landed here from the exercise detail view's "Voir mes performances" button (item 10, see
   // navigateToExercisePerformance) - jump straight to the Évolution sub-tab pre-loaded for that
@@ -76,6 +78,8 @@ export function PerformanceScreen() {
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
       <ScrollView
         style={styles.container}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE, paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}>
         <FadeSlideIn index={0}>
           <Text style={{ color: tokens.textPrimary, ...typography.largeTitle, marginBottom: spacing.lg }}>
@@ -103,7 +107,7 @@ export function PerformanceScreen() {
 
       {/* Rendered last so it paints above the scroll content instead of relying only on zIndex,
           which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton />
+      <ProfileHeaderButton hideProgress={hideProgress} />
     </View>
   );
 }
@@ -248,7 +252,12 @@ function todayKey(): string {
 function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => void }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const queryClient = useQueryClient();
   const [monthOffset, setMonthOffset] = useState(0);
+  // The day the user tapped in the calendar (item 12/13) - null means no day selected, so the
+  // detail list below the calendar stays hidden. Cleared whenever the visible month changes so a
+  // stale selection from a previous month can't linger.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const summaryQuery = useQuery({ queryKey: ["achievements-summary"], queryFn: achievementService.getSummary });
 
   const now = new Date();
@@ -264,6 +273,82 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     queryKey: ["session-calendar-summary", year, month],
     queryFn: () => sessionService.getCalendarSummary(year, month),
   });
+  const dayQuery = useQuery({
+    queryKey: ["session-day", selectedDate],
+    queryFn: () => sessionService.getSessionsForDay(selectedDate as string),
+    enabled: !!selectedDate,
+  });
+  const selectedDateLabel = selectedDate
+    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
+    : "";
+  // Item 15: from the day-detail list, view a session's full detail, permanently delete it, or
+  // exclude it from the calendar/frequency/stats without deleting it (reuses the CANCELLED
+  // session status - see WorkoutSessionService.excludeFromStats on the backend - so the row and
+  // its sets stay in the database, just out of every COMPLETED-only aggregate).
+  const [detailSessionId, setDetailSessionId] = useState<string | null>(null);
+
+  const invalidateAfterSessionChange = () => {
+    queryClient.invalidateQueries({ queryKey: ["session-day"] });
+    queryClient.invalidateQueries({ queryKey: ["session-calendar"] });
+    queryClient.invalidateQueries({ queryKey: ["session-calendar-summary"] });
+    queryClient.invalidateQueries({ queryKey: ["session-frequency"] });
+  };
+  const deleteSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => sessionService.remove(sessionId),
+    onSuccess: invalidateAfterSessionChange,
+  });
+  const excludeSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => sessionService.excludeFromStats(sessionId),
+    onSuccess: invalidateAfterSessionChange,
+  });
+
+  const confirmSessionAction = (session: SessionSummary) => {
+    Alert.alert(session.workoutName, t("performance.activityDayMenuMessage"), [
+      { text: t("workouts.back"), style: "cancel" },
+      { text: t("performance.activityDayMenuView"), onPress: () => setDetailSessionId(session.id) },
+      {
+        text: t("performance.activityDayMenuExclude"),
+        onPress: () =>
+          Alert.alert(
+            t("performance.activityDayExcludeConfirmTitle"),
+            t("performance.activityDayExcludeConfirmMessage"),
+            [
+              { text: t("workouts.back"), style: "cancel" },
+              {
+                text: t("performance.activityDayExcludeConfirmAction"),
+                onPress: () => excludeSessionMutation.mutate(session.id),
+              },
+            ],
+          ),
+      },
+      {
+        text: t("performance.activityDayMenuDelete"),
+        style: "destructive",
+        onPress: () =>
+          Alert.alert(
+            t("performance.activityDayDeleteConfirmTitle"),
+            t("performance.activityDayDeleteConfirmMessage"),
+            [
+              { text: t("workouts.back"), style: "cancel" },
+              {
+                text: t("performance.activityDayDeleteConfirmAction"),
+                style: "destructive",
+                onPress: () => deleteSessionMutation.mutate(session.id),
+              },
+            ],
+          ),
+      },
+    ]);
+  };
+  const frequencyQuery = useQuery({ queryKey: ["session-frequency"], queryFn: sessionService.getFrequency });
+  const frequencyStats: FrequencyStat[] = frequencyQuery.data
+    ? [
+        { label: t("performance.frequencyWeek"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisWeekCount }) },
+        { label: t("performance.frequencyMonth"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisMonthCount }) },
+        { label: t("performance.frequencyYear"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisYearCount }) },
+        { label: t("performance.frequencyAveragePerWeek"), value: frequencyQuery.data.averagePerWeek.toFixed(1).replace(".", ",") },
+      ]
+    : [];
 
   return (
     <>
@@ -288,12 +373,65 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
           year={year}
           month={month}
           daysWithSession={new Set(calendarQuery.data ?? [])}
-          onPrevMonth={() => setMonthOffset((o) => o - 1)}
-          onNextMonth={() => setMonthOffset((o) => o + 1)}
+          selectedDate={selectedDate}
+          onSelectDay={(dateKey) => setSelectedDate((current) => (current === dateKey ? null : dateKey))}
+          onPrevMonth={() => {
+            setMonthOffset((o) => o - 1);
+            setSelectedDate(null);
+          }}
+          onNextMonth={() => {
+            setMonthOffset((o) => o + 1);
+            setSelectedDate(null);
+          }}
         />
       </FadeSlideIn>
-      <FadeSlideIn index={2}>
-        <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginBottom: spacing.sm }]}>
+
+      {selectedDate && (
+        <FadeSlideIn index={2}>
+          <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginBottom: spacing.sm, textTransform: "capitalize" }]}>
+            {t("performance.activityDayTitle", { date: selectedDateLabel })}
+          </Text>
+          {dayQuery.isLoading ? (
+            <LoadingState />
+          ) : (dayQuery.data ?? []).length === 0 ? (
+            <EmptyState message={t("performance.activityDayEmpty")} />
+          ) : (
+            (dayQuery.data ?? []).map((session) => {
+              const durationMinutes =
+                session.endedAt != null
+                  ? Math.max(0, Math.round((new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60000))
+                  : null;
+              return (
+                <Card key={session.id} onPress={() => setDetailSessionId(session.id)} style={styles.dayCard}>
+                  <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 36, height: 36, borderRadius: 18 }]}>
+                    <Ionicons name="barbell-outline" size={18} color={tokens.textPrimary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{session.workoutName}</Text>
+                    <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                      {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                      {durationMinutes != null ? ` · ${formatDuration(durationMinutes)}` : ""}
+                    </Text>
+                  </View>
+                  {/* "consulter/exclure/supprimer" (item 15) - same ellipsis-menu pattern as the
+                      session-exercise card's own "..." button, nested inside the card's own
+                      onPress Pressable so tapping it doesn't also open the detail view. */}
+                  <Pressable onPress={() => confirmSessionAction(session)} hitSlop={8} style={styles.dayCardMenuButton}>
+                    <Ionicons name="ellipsis-horizontal" size={18} color={tokens.textSecondary} />
+                  </Pressable>
+                </Card>
+              );
+            })
+          )}
+        </FadeSlideIn>
+      )}
+
+      <FadeSlideIn index={3}>
+        <FrequencyTicker stats={frequencyStats} />
+      </FadeSlideIn>
+
+      <FadeSlideIn index={4}>
+        <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginBottom: spacing.sm, marginTop: spacing.lg }]}>
           {t("performance.calendarThisMonth")}
         </Text>
         <View style={styles.statsColumn}>
@@ -313,20 +451,94 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
           </View>
         </View>
       </FadeSlideIn>
+
+      <SessionDetailModal sessionId={detailSessionId} onClose={() => setDetailSessionId(null)} />
     </>
   );
+}
+
+/** Read-only "consulter le workout" view for one past session - every exercise and its logged
+ * sets, opened from a day-detail card (item 15). No editing here; delete/exclude live in the
+ * card's own "..." menu so this stays purely a viewer. */
+function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+
+  const detailQuery = useQuery({
+    queryKey: ["session-detail", sessionId],
+    queryFn: () => sessionService.getDetail(sessionId as string),
+    enabled: !!sessionId,
+  });
+  const session: SessionDetail | undefined = detailQuery.data;
+
+  return (
+    <Modal visible={!!sessionId} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.modalCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+          <View style={styles.modalHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: tokens.textPrimary, flex: 1 }]} numberOfLines={1}>
+              {session?.workoutName ?? ""}
+            </Text>
+            <Pressable onPress={onClose} hitSlop={8} style={[styles.closeButton, { backgroundColor: tokens.surfaceSecondary }]}>
+              <Ionicons name="close" size={16} color={tokens.textPrimary} />
+            </Pressable>
+          </View>
+
+          {session && (
+            <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.sm }}>
+              {new Date(session.startedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+              {" · "}
+              {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            </Text>
+          )}
+
+          <ScrollView style={styles.modalResults}>
+            {detailQuery.isLoading && <LoadingState />}
+            {session && session.exercises.length === 0 && <EmptyState message={t("performance.activityDayDetailEmpty")} />}
+            {session?.exercises.map((exercise) => (
+              <View key={exercise.sessionExerciseId} style={styles.detailExerciseBlock}>
+                <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{exercise.exerciseName}</Text>
+                {exercise.sets.map((set, index) => (
+                  <Text key={set.id} style={{ color: tokens.textSecondary, ...typography.caption, marginTop: 2 }}>
+                    {t("performance.activityDaySetIndex", { index: index + 1 })} · {formatSetSummary(set, t)}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function formatSetSummary(set: SessionDetail["exercises"][number]["sets"][number], t: (key: string, options?: Record<string, unknown>) => string): string {
+  const parts: string[] = [];
+  if (set.externalLoadKg != null) parts.push(`${formatSetNumber(set.externalLoadKg)} kg`);
+  if (set.repetitions != null) parts.push(t("performance.activityDaySetReps", { count: set.repetitions }));
+  else if (set.durationSeconds != null) parts.push(t("performance.activityDaySetDuration", { seconds: set.durationSeconds }));
+  return parts.length > 0 ? parts.join(" · ") : t("performance.activityDaySetEmpty");
+}
+
+function formatSetNumber(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
 function CalendarGrid({
   year,
   month,
   daysWithSession,
+  selectedDate,
+  onSelectDay,
   onPrevMonth,
   onNextMonth,
 }: {
   year: number;
   month: number;
   daysWithSession: Set<string>;
+  selectedDate: string | null;
+  onSelectDay: (dateKey: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
 }) {
@@ -359,17 +571,22 @@ function CalendarGrid({
           const dateKey = day != null ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` : null;
           const hasSession = dateKey != null && daysWithSession.has(dateKey);
           const isToday = dateKey === today;
+          const isSelected = dateKey != null && dateKey === selectedDate;
           return (
             <View key={index} style={styles.calendarCell}>
               {day != null && (
-                <View
+                <Pressable
+                  onPress={() => onSelectDay(dateKey as string)}
+                  hitSlop={4}
                   style={[
                     styles.calendarDay,
                     isToday && { backgroundColor: tokens.accent },
                     hasSession && !isToday && { borderWidth: 1.5, borderColor: TRAINED_DAY_COLOR },
+                    isSelected && !isToday && { backgroundColor: tokens.surfaceSecondary },
+                    isSelected && { borderWidth: 1.5, borderColor: tokens.textPrimary },
                   ]}>
                   <Text style={{ color: isToday ? tokens.onAccent : tokens.textPrimary, fontSize: 13 }}>{day}</Text>
-                </View>
+                </Pressable>
               )}
             </View>
           );
@@ -437,13 +654,13 @@ function EvolutionTab({
   const chartPoints = selectedExerciseId
     ? (progressionQuery.data ?? []).map((p) => ({
         value: p.value,
-        label: new Date(p.sessionStartedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }),
+        date: new Date(p.sessionStartedAt),
       }))
     : (bodyHistoryQuery.data?.content ?? [])
         .filter((m) => m.weightKg != null)
         .map((m) => ({
           value: m.weightKg as number,
-          label: new Date(m.measuredAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }),
+          date: new Date(m.measuredAt),
         }))
         .reverse();
 
@@ -659,6 +876,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   achievementsAccessCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  dayCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  dayCardMenuButton: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center" },
+  modalCard: { width: "88%", maxHeight: "75%", borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
+  modalHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs },
+  closeButton: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  modalResults: { marginBottom: spacing.sm },
+  detailExerciseBlock: { marginBottom: spacing.md },
   metricsRow: { flexDirection: "row", gap: spacing.sm },
   metricCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md },
   statsColumn: { gap: spacing.sm },

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
@@ -11,9 +12,10 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { Card } from "@/components/Card";
 import { TagRow } from "@/components/TagRow";
-import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton } from "@/components/ProfileHeaderButton";
+import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button, IconButton } from "@/components/Button";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
@@ -41,10 +43,17 @@ export function WorkoutsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<any>();
+  // Same "called unconditionally before the early returns" reasoning as insets above.
+  const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
   const [mode, setMode] = useState<"list" | "detail" | "edit" | "session" | "builder">("list");
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // Visual + haptic confirmation that a session actually just started ("je démarre le workout je
+  // veux une animation ... suivi de vibration") - only ever set from startSessionMutation's own
+  // onSuccess (a genuinely fresh start), never from resumeSession's other callers (returning to
+  // an already-running session via the banner, or the already-in-progress fallback in onError).
+  const [startAnimationVisible, setStartAnimationVisible] = useState(false);
 
   // The floating pill nav only fits the browsing list — every other mode (detail, edit, a live
   // session, the builder) has its own full-width bottom bar or needs the space, so hide it there.
@@ -99,7 +108,11 @@ export function WorkoutsScreen() {
 
   const startSessionMutation = useMutation({
     mutationFn: (workoutId: string) => sessionService.start(workoutId),
-    onSuccess: (session) => resumeSession(session),
+    onSuccess: (session) => {
+      setStartAnimationVisible(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      resumeSession(session);
+    },
     onError: async (e) => {
       const alreadyInProgress = e instanceof ApiError && e.problem.errorCode === "session.already-in-progress";
 
@@ -152,12 +165,20 @@ export function WorkoutsScreen() {
 
   if (mode === "session" && activeSessionId) {
     return (
-      <SessionScreen
-        sessionId={activeSessionId}
-        onBack={returnToList}
-        onComplete={finishSessionAndReturn}
-        onCancel={finishSessionAndReturn}
-      />
+      <View style={{ flex: 1 }}>
+        <SessionScreen
+          sessionId={activeSessionId}
+          onBack={returnToList}
+          onComplete={finishSessionAndReturn}
+          onCancel={finishSessionAndReturn}
+        />
+        <SuccessOverlay
+          visible={startAnimationVisible}
+          icon="play"
+          color={tokens.accent}
+          onDone={() => setStartAnimationVisible(false)}
+        />
+      </View>
     );
   }
 
@@ -246,6 +267,8 @@ export function WorkoutsScreen() {
       <FlatList
         data={workoutsQuery.data?.content ?? []}
         keyExtractor={(item) => item.id}
+        onScroll={onHeaderScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
         renderItem={({ item, index }: { item: WorkoutSummary; index: number }) => (
           <FadeSlideIn index={index}>
@@ -267,7 +290,7 @@ export function WorkoutsScreen() {
 
       {/* Rendered last so it paints above the header and list content instead of relying only on
           zIndex, which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton />
+      <ProfileHeaderButton hideProgress={hideProgress} />
     </View>
   );
 }

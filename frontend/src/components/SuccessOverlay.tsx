@@ -4,8 +4,25 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 
-/** Centered animated checkmark, replacing plain "saved successfully" text. Auto-dismisses. */
-export function SuccessOverlay({ visible, onDone }: { visible: boolean; onDone: () => void }) {
+type IoniconName = keyof typeof Ionicons.glyphMap;
+
+/**
+ * Centered animated badge, replacing plain confirmation text - originally just "saved
+ * successfully" (checkmark), now also reused for "workout démarré" (play icon) so starting a
+ * session gets the same clear, brief visual confirmation instead of no feedback at all.
+ * Auto-dismisses.
+ */
+export function SuccessOverlay({
+  visible,
+  onDone,
+  icon = "checkmark",
+  color,
+}: {
+  visible: boolean;
+  onDone: () => void;
+  icon?: IoniconName;
+  color?: string;
+}) {
   const { tokens } = useTheme();
   const scale = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
@@ -33,8 +50,8 @@ export function SuccessOverlay({ visible, onDone }: { visible: boolean; onDone: 
 
   return (
     <Animated.View style={[styles.backdrop, { opacity }]} pointerEvents="none">
-      <Animated.View style={[styles.badge, { backgroundColor: tokens.success, transform: [{ scale }] }]}>
-        <Ionicons name="checkmark" size={40} color={tokens.onAccent} />
+      <Animated.View style={[styles.badge, { backgroundColor: color ?? tokens.success, transform: [{ scale }] }]}>
+        <Ionicons name={icon} size={40} color={tokens.onAccent} />
       </Animated.View>
     </Animated.View>
   );

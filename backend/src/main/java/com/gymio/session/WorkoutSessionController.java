@@ -4,6 +4,7 @@ import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.session.dto.CalendarSummaryResponse;
 import com.gymio.session.dto.AddSessionExerciseRequest;
 import com.gymio.session.dto.SessionDetailResponse;
+import com.gymio.session.dto.SessionFrequencyResponse;
 import com.gymio.session.dto.SessionSummaryResponse;
 import com.gymio.session.dto.StartSessionRequest;
 import com.gymio.session.dto.StreakResponse;
@@ -63,9 +64,20 @@ public class WorkoutSessionController {
         return workoutSessionService.getCalendarSummary(authenticatedUser.id(), year, month);
     }
 
+    @GetMapping("/calendar/day")
+    public List<SessionSummaryResponse> getSessionsForDay(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @RequestParam LocalDate date) {
+        return workoutSessionService.getSessionsForDay(authenticatedUser.id(), date);
+    }
+
     @GetMapping("/streak")
     public StreakResponse getStreak(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         return workoutSessionService.getStreaks(authenticatedUser.id());
+    }
+
+    @GetMapping("/frequency")
+    public SessionFrequencyResponse getFrequency(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return workoutSessionService.getFrequency(authenticatedUser.id());
     }
 
     /**
@@ -94,6 +106,11 @@ public class WorkoutSessionController {
     @PutMapping("/{id}/cancel")
     public SessionDetailResponse cancel(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
         return workoutSessionService.cancel(authenticatedUser.id(), id);
+    }
+
+    @PutMapping("/{id}/exclude")
+    public SessionDetailResponse exclude(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
+        return workoutSessionService.excludeFromStats(authenticatedUser.id(), id);
     }
 
     @DeleteMapping("/{id}")

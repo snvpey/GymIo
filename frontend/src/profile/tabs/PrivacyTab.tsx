@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Alert, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
@@ -115,7 +115,13 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                 <Switch
                   value={grantedByType.get(consent.type) ?? false}
                   onValueChange={(granted) => updateConsentMutation.mutate({ type: consent.type, granted })}
-                  trackColor={{ true: tokens.accent }}
+                  // Only the "on" track color was ever set, leaving the thumb at its OS default -
+                  // on the dark theme, that default light thumb sits on the near-white "on" track
+                  // (tokens.accent) with almost no contrast ("noir et blanc on voit pas bien").
+                  // onAccent is already the app's "readable against accent" token pair, so it's
+                  // the right thumb color whenever the track is the accent color, in either theme.
+                  trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
+                  thumbColor={(grantedByType.get(consent.type) ?? false) ? tokens.onAccent : tokens.surface}
                 />
               </View>
             </View>
@@ -162,13 +168,32 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
               <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("privacy.exportTitle")}</Text>
               <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("privacy.exportDescription")}</Text>
             </View>
-            <Button
-              label={t("privacy.exportAction")}
+            {/* Was the shared Button component (17px bold label, generous padding) - fine for a
+                full-width primary action, but here it made "Exporter mes données" wrap onto two
+                cramped lines while the button itself stretched too tall ("le texte est tout
+                compacté et le bouton trop grand"). A small icon+label pill, like the app's other
+                compact inline actions, fits this "secondary action next to a two-line
+                description" row much better - the label is shortened to "Exporter" since "mes
+                données" is already said just above, in exportDescription. */}
+            <Pressable
               onPress={() => exportMutation.mutate()}
-              variant="secondary"
               disabled={exportMutation.isPending}
-              style={styles.inlineButton}
-            />
+              style={({ pressed }) => [
+                styles.exportButton,
+                { backgroundColor: tokens.surfaceSecondary },
+                (pressed || exportMutation.isPending) && { opacity: 0.6 },
+              ]}>
+              {exportMutation.isPending ? (
+                <ActivityIndicator size="small" color={tokens.textPrimary} />
+              ) : (
+                <>
+                  <Ionicons name="download-outline" size={14} color={tokens.textPrimary} />
+                  <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }}>
+                    {t("privacy.exportAction")}
+                  </Text>
+                </>
+              )}
+            </Pressable>
           </View>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <View style={styles.dataRow}>
@@ -271,6 +296,14 @@ const styles = StyleSheet.create({
   benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
   dataRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   inlineButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  exportButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+  },
   historyList: { gap: spacing.sm, marginTop: spacing.xs },
   historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   deleteButton: {},

@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
@@ -17,14 +16,18 @@ const TERMS_CONSENT_TYPE = "TERMS_AND_CONDITIONS";
 
 /**
  * Gates the authenticated app (item 8): a user cannot reach the main tabs until they accept the
- * terms - this is mandatory and re-shown on every login until accepted. Camera/photo-library
- * consent is requested right after, as a second, refusable step (declining just moves on -
- * expo-image-picker will ask again itself the moment a picker feature is actually used).
+ * terms - this is mandatory and re-shown on every login until accepted.
+ *
+ * Used to also force a camera/photo-library permissions step right after the terms, on every
+ * login - removed ("les autorisations de l'appli sont juste demandées à l'installation/première
+ * connexion"): asking upfront, before the person has even seen a feature that needs them, is
+ * exactly the pattern to avoid. expo-image-picker already requests each permission itself, right
+ * when it's actually needed (see mediaPicker.ts's ensureLibraryPermission, called from the avatar
+ * picker and the exercise photo/video pickers) - nothing else needs to pre-request it.
  */
 export function TermsGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const consentsQuery = useQuery({ queryKey: ["consents"], queryFn: privacyService.getConsents });
-  const [permissionsStepDone, setPermissionsStepDone] = useState(false);
 
   if (consentsQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
@@ -34,10 +37,6 @@ export function TermsGate({ children }: { children: React.ReactNode }) {
 
   if (!termsAccepted) {
     return <TermsStep />;
-  }
-
-  if (!permissionsStepDone) {
-    return <PermissionsStep onDone={() => setPermissionsStepDone(true)} />;
   }
 
   return <>{children}</>;
@@ -103,74 +102,6 @@ function TermsStep() {
   );
 }
 
-function PermissionsStep({ onDone }: { onDone: () => void }) {
-  const { t } = useTranslation();
-  const { tokens } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [cameraGranted, setCameraGranted] = useState(false);
-  const [photosGranted, setPhotosGranted] = useState(false);
-
-  const requestCamera = async () => {
-    const result = await ImagePicker.requestCameraPermissionsAsync();
-    setCameraGranted(result.granted);
-  };
-
-  const requestPhotos = async () => {
-    const result = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    setPhotosGranted(result.granted);
-  };
-
-  return (
-    <View style={[styles.screen, { backgroundColor: tokens.groupedBackground }]}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
-        ]}>
-        <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("terms.permissionsTitle")}</Text>
-        <Text style={{ color: tokens.textSecondary, ...typography.body, marginBottom: spacing.lg }}>
-          {t("terms.permissionsDescription")}
-        </Text>
-
-        <View style={[styles.permissionRow, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-          <Ionicons name="camera-outline" size={24} color={tokens.accent} />
-          <Text style={{ color: tokens.textPrimary, ...typography.body, flex: 1 }}>
-            {t("terms.permissionsCameraLabel")}
-          </Text>
-          <Button
-            label={cameraGranted ? t("terms.permissionsGranted") : t("terms.permissionsCameraButton")}
-            onPress={requestCamera}
-            variant={cameraGranted ? "secondary" : "primary"}
-            disabled={cameraGranted}
-            style={styles.permissionButton}
-          />
-        </View>
-
-        <View style={[styles.permissionRow, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-          <Ionicons name="images-outline" size={24} color={tokens.accent} />
-          <Text style={{ color: tokens.textPrimary, ...typography.body, flex: 1 }}>
-            {t("terms.permissionsPhotosLabel")}
-          </Text>
-          <Button
-            label={photosGranted ? t("terms.permissionsGranted") : t("terms.permissionsPhotosButton")}
-            onPress={requestPhotos}
-            variant={photosGranted ? "secondary" : "primary"}
-            disabled={photosGranted}
-            style={styles.permissionButton}
-          />
-        </View>
-      </ScrollView>
-      <View
-        style={[
-          styles.bottomBar,
-          { backgroundColor: tokens.surface, borderTopColor: tokens.separator, paddingBottom: insets.bottom + spacing.sm },
-        ]}>
-        <Button label={t("terms.permissionsContinueButton")} onPress={onDone} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl },
@@ -187,14 +118,4 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   bottomBar: { padding: spacing.lg, borderTopWidth: 1 },
-  permissionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  permissionButton: { minWidth: 96 },
 });

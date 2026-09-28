@@ -60,6 +60,13 @@ export interface Streak {
   longestStreakDays: number;
 }
 
+export interface SessionFrequency {
+  thisWeekCount: number;
+  thisMonthCount: number;
+  thisYearCount: number;
+  averagePerWeek: number;
+}
+
 export const sessionService = {
   start: (workoutId: string) => apiClient.post<SessionDetail>("/workout-sessions", { workoutId }),
   // 204 (no current session) surfaces as `undefined` here rather than throwing, so callers can
@@ -76,6 +83,11 @@ export const sessionService = {
   complete: (id: string) => apiClient.put<SessionDetail>(`/workout-sessions/${id}/complete`, {}),
   cancel: (id: string) => apiClient.put<SessionDetail>(`/workout-sessions/${id}/cancel`, {}),
   remove: (id: string) => apiClient.delete<void>(`/workout-sessions/${id}`),
+  // "exclure des statistiques" from a day-detail card (item 15) - keeps the session and its
+  // sets in the database, just marks it CANCELLED so every COMPLETED-only aggregate (calendar,
+  // frequency, streaks, monthly summary) stops counting it. Distinct from `cancel`, which is
+  // only for abandoning a still-IN_PROGRESS session.
+  excludeFromStats: (id: string) => apiClient.put<SessionDetail>(`/workout-sessions/${id}/exclude`, {}),
   addExercise: (sessionId: string, exerciseId: string, plannedRestSeconds?: number | null) =>
     apiClient.post<SessionDetail>(`/workout-sessions/${sessionId}/session-exercises`, {
       exerciseId,
@@ -91,5 +103,11 @@ export const sessionService = {
     apiClient.get<string[]>(`/workout-sessions/calendar?year=${year}&month=${month}`),
   getCalendarSummary: (year: number, month: number) =>
     apiClient.get<CalendarSummary>(`/workout-sessions/calendar/summary?year=${year}&month=${month}`),
+  // Powers the Performance — Activité calendar's day-tap detail (item 12/13): the workout(s)
+  // completed on one specific day, as a plain list (no pagination needed — a day has at most a
+  // handful of sessions).
+  getSessionsForDay: (dateKey: string) =>
+    apiClient.get<SessionSummary[]>(`/workout-sessions/calendar/day?date=${dateKey}`),
+  getFrequency: () => apiClient.get<SessionFrequency>("/workout-sessions/frequency"),
   getStreak: () => apiClient.get<Streak>("/workout-sessions/streak"),
 };

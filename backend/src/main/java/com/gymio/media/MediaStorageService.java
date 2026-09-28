@@ -32,8 +32,15 @@ public class MediaStorageService {
     // Extensions we accept from the device's photo/video library (item 6/7 of the profile
     // redesign request - exercise photo+video/gif, and a profile picture). Deliberately narrow:
     // this directly controls what an authenticated user can make the server write to disk.
+    // heic/heif added after the profile-avatar upload was found to fail end-to-end ("l'envoi de
+    // la photo a échoué") - a modern iPhone's photo library returns HEIC by default when picking
+    // a *photo* (not a screenshot), so a plain jpg/png/webp allowlist rejected exactly the file
+    // most iOS users would actually pick, with the biz-rule error surfacing to the user as a
+    // generic upload failure. HEIC decode support in <Image>/ImageView varies by platform (native
+    // on iOS, not guaranteed on Android/web) - accepted here so the upload itself succeeds
+    // everywhere; cross-platform *display* of a HEIC avatar is a follow-up, not fixed by this.
     private static final Set<String> ALLOWED_EXTENSIONS =
-            Set.of("jpg", "jpeg", "png", "gif", "webp", "mp4", "mov", "m4v");
+            Set.of("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "mp4", "mov", "m4v");
 
     private final Path storageRoot;
 

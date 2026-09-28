@@ -52,7 +52,7 @@ frontend/*.mobileprovision
 .idea/
 *.iml
 ### Local tooling / scratch artifacts (not part of the shipped product) ###
-sessions/
+/sessions/
 Claude outputs/
 graphify-out/
 .agents/
