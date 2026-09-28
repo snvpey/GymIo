@@ -1,5 +1,6 @@
 package com.gymio.exercise;
 
+import com.gymio.common.cache.CacheConfig;
 import com.gymio.common.enums.MeasurementProfile;
 import com.gymio.common.enums.MuscleRole;
 import com.gymio.common.error.BusinessRuleException;
@@ -21,8 +22,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,7 +73,24 @@ public class ExerciseService {
             spec = spec.and(ExerciseSpecifications.nameContains(query, LOCALE));
         }
 
-        Page<Exercise> page = exerciseRepository.findAll(spec, pageable);
+        // User-created exercises (systemExercise == false) always lead the list, ahead of the
+        // catalog's system exercises - "on affiche en premier les exos personnalisés". Prepending
+        // this to whatever sort the caller asked for (or to no sort at all) keeps it in force across
+        // every page, not just page one.
+        //
+        // "systemExercise" only has two values, so on its own (or stacked with no caller sort at
+        // all) it gives Postgres no deterministic order among the ~1300 exercises that share a
+        // value - LIMIT/OFFSET over an unordered tie is free to come back differently between two
+        // separate page requests. That is exactly what broke the exercises screen's infinite
+        // scroll: the same exercise row could land on two different fetched pages, and React saw
+        // the same id twice ("Encountered two children with the same key"). Appending the row's
+        // own id last - always unique, so it can never itself introduce a tie - guarantees a fully
+        // deterministic order regardless of what came before it.
+        Sort customFirst = Sort.by(Sort.Order.asc("systemExercise"));
+        Sort deterministic = customFirst.and(pageable.getSort()).and(Sort.by(Sort.Order.asc("id")));
+        Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), deterministic);
+
+        Page<Exercise> page = exerciseRepository.findAll(spec, sortedPageable);
         List<UUID> exerciseIds = page.getContent().stream().map(Exercise::getId).toList();
         SummaryLookups lookups = loadSummaryLookups(exerciseIds);
 
@@ -80,6 +102,7 @@ public class ExerciseService {
      * match the requested main(PRIMARY)/sub(SECONDARY) selection — see {@link MuscleMatchRanking}.
      * Not paginated: the catalog is small enough that ranking needs the full candidate set upfront.
      */
+    @Cacheable(CacheConfig.EXERCISE_MUSCLE_SEARCH)
     @Transactional(readOnly = true)
     public List<MuscleSearchResultResponse> searchByMuscleSelection(UUID userId, List<String> mainCodes, List<String> subCodes) {
         Set<String> mainSet = Set.copyOf(mainCodes);
@@ -109,8 +132,13 @@ public class ExerciseService {
                     return new Scored(exercise, MuscleMatchRanking.computeTier(primary, secondary, mainSet, subSet));
                 })
                 .filter(scored -> scored.tier() > 0)
-                .sorted(Comparator.<Scored>comparingInt(Scored::tier).thenComparing(scored ->
-                        lookups.namesById().getOrDefault(scored.exercise().getId(), scored.exercise().getCode())))
+                // Within the same match tier, user-created exercises still lead (same "exos
+                // personnalisés en tête" rule as the plain search() listing above) before falling
+                // back to alphabetical.
+                .sorted(Comparator.<Scored>comparingInt(Scored::tier)
+                        .thenComparing(scored -> scored.exercise().isSystemExercise())
+                        .thenComparing(scored ->
+                                lookups.namesById().getOrDefault(scored.exercise().getId(), scored.exercise().getCode())))
                 .map(scored -> new MuscleSearchResultResponse(toSummary(scored.exercise(), lookups), scored.tier()))
                 .toList();
     }
@@ -154,6 +182,7 @@ public class ExerciseService {
                 exercise.getMediaAttribution());
     }
 
+    @Cacheable(CacheConfig.EXERCISE_DETAIL)
     @Transactional(readOnly = true)
     public ExerciseDetailResponse getDetail(UUID userId, UUID exerciseId) {
         Exercise exercise = requireVisibleExercise(userId, exerciseId);
@@ -189,6 +218,7 @@ public class ExerciseService {
                 exercise.getMediaAttribution());
     }
 
+    @CacheEvict(value = CacheConfig.EXERCISE_MUSCLE_SEARCH, allEntries = true)
     @Transactional
     public ExerciseDetailResponse createCustomExercise(UUID userId, CreateExerciseRequest request) {
         User owner = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));

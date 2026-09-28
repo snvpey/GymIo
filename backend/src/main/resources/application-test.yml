@@ -5,6 +5,8 @@ spring:
     password: ${GYMIO_DB_PASSWORD:gymio}
   jpa:
     show-sql: false
+  cache:
+    type: none
 
 gymio:
   jwt:

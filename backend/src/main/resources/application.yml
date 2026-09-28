@@ -9,6 +9,12 @@ spring:
       ddl-auto: validate
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+  data:
+    redis:
+      host: ${GYMIO_REDIS_HOST:localhost}
+      port: ${GYMIO_REDIS_PORT:6379}
+  cache:
+    type: redis
   messages:
     basename: i18n/messages
     encoding: UTF-8
