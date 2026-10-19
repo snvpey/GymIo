@@ -8,6 +8,7 @@ import { CreateSetInput, SetEntry, sessionService } from "@/services/sessionServ
 import { onReconnect } from "@/network/useNetworkStatus";
 
 const STORAGE_KEY = "gymio.offlineSetQueue.v1";
+const REJECTED_STORAGE_KEY = "gymio.offlineSetQueue.rejected.v1";
 const LOCAL_ID_PREFIX = "local-";
 
 export function isLocalSetId(id: string): boolean {
@@ -33,7 +34,31 @@ interface PendingDeleteAction {
   setId: string;
   sessionId: string;
 }
-type PendingAction = PendingCreateAction | PendingUpdateAction | PendingDeleteAction;
+export type PendingAction = PendingCreateAction | PendingUpdateAction | PendingDeleteAction;
+
+/** RFC 4122 v4 UUID - the backend parses clientRequestId as a java.util.UUID. Uses
+ * crypto.randomUUID when the runtime has it, otherwise a Math.random fallback: the id only has to
+ * be unique among this user's sets for one session exercise. */
+export function generateClientRequestId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+/** HTTP statuses where replaying the same request later can still succeed. Anything else in the
+ * 4xx range is a final answer from the backend (e.g. 422 session.not-in-progress). */
+const RETRYABLE_STATUSES = new Set<number>([401, 408, 429]);
+
+export function isRetryableError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true; // network failure, no response at all
+  const status = error.problem.status;
+  if (status === undefined) return true;
+  if (status >= 500) return true;
+  return RETRYABLE_STATUSES.has(status);
+}
 
 function generateLocalId(): string {
   // No uuid lib pulled in just for this - good enough uniqueness for a same-device, same-session
@@ -41,8 +66,18 @@ function generateLocalId(): string {
   return `${LOCAL_ID_PREFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** An action the backend refused for good during a flush. Kept (and persisted) instead of being
+ * dropped so the user's input is never silently lost - a future screen can show these. */
+export interface RejectedAction {
+  action: PendingAction;
+  errorCode: string | null;
+  status: number | null;
+  rejectedAt: string;
+}
+
 interface OfflineQueueState {
   actions: PendingAction[];
+  rejected: RejectedAction[];
   hydrated: boolean;
   hydrate: () => Promise<void>;
   enqueueCreate: (sessionId: string, sessionExerciseId: string, input: CreateSetInput) => string;
@@ -60,31 +95,69 @@ async function persist(actions: PendingAction[]): Promise<void> {
   }
 }
 
+async function persistRejected(rejected: RejectedAction[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(REJECTED_STORAGE_KEY, JSON.stringify(rejected));
+  } catch {
+    // Same best-effort rule as persist() above.
+  }
+}
+
+/** Editing a still-queued set replaces its values but must keep the id and time fixed when it
+ * was first logged, otherwise a replay after a lost response would no longer be recognised. */
+function keepCreateIdentity(previous: CreateSetInput, next: CreateSetInput): CreateSetInput {
+  return { ...next, clientRequestId: previous.clientRequestId, performedAt: previous.performedAt };
+}
+
+/** Queue entries persisted before KAN-60 have no clientRequestId/performedAt: give them one now,
+ * using the time the set was originally logged. */
+export function upgradeLegacyActions(actions: PendingAction[]): PendingAction[] {
+  return actions.map((a) => {
+    if (a.type !== "create" || a.input.clientRequestId) return a;
+    return {
+      ...a,
+      input: { ...a.input, clientRequestId: generateClientRequestId(), performedAt: a.input.performedAt ?? a.createdAt },
+    };
+  });
+}
+
 let flushing = false;
 
 export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
   actions: [],
+  rejected: [],
   hydrated: false,
 
   hydrate: async () => {
     if (get().hydrated) return;
+    let actions: PendingAction[] = [];
+    let rejected: RejectedAction[] = [];
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      set({ actions: raw ? (JSON.parse(raw) as PendingAction[]) : [], hydrated: true });
+      actions = raw ? upgradeLegacyActions(JSON.parse(raw) as PendingAction[]) : [];
     } catch {
-      set({ actions: [], hydrated: true });
+      actions = [];
     }
+    try {
+      const rawRejected = await AsyncStorage.getItem(REJECTED_STORAGE_KEY);
+      rejected = rawRejected ? (JSON.parse(rawRejected) as RejectedAction[]) : [];
+    } catch {
+      rejected = [];
+    }
+    set({ actions, rejected, hydrated: true });
   },
 
   enqueueCreate: (sessionId, sessionExerciseId, input) => {
     const localId = generateLocalId();
+    const createdAt = new Date().toISOString();
     const action: PendingCreateAction = {
       type: "create",
       localId,
       sessionId,
       sessionExerciseId,
-      input,
-      createdAt: new Date().toISOString(),
+      // Frozen here, at the moment the set is logged: same id and same time on every replay.
+      input: { ...input, clientRequestId: generateClientRequestId(), performedAt: createdAt },
+      createdAt,
     };
     const next = [...get().actions, action];
     set({ actions: next });
@@ -100,7 +173,9 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
   patchOrEnqueueUpdate: (id, sessionId, input) => {
     const current = get().actions;
     if (isLocalSetId(id)) {
-      const next = current.map((a) => (a.type === "create" && a.localId === id ? { ...a, input } : a));
+      const next = current.map((a) =>
+        a.type === "create" && a.localId === id ? { ...a, input: keepCreateIdentity(a.input, input) } : a,
+      );
       set({ actions: next });
       persist(next);
       return;
@@ -139,6 +214,7 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
     try {
       const remaining = [...get().actions];
       const touchedSessionIds = new Set<string>();
+      const newlyRejected: RejectedAction[] = [];
       let i = 0;
       for (; i < remaining.length; i++) {
         const action = remaining[i];
@@ -159,12 +235,31 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
             touchedSessionIds.add(action.sessionId);
             continue;
           }
+          // Any other final refusal (e.g. 422 session.not-in-progress because the session was
+          // ended from another device) would block every later action forever if we stopped
+          // here. Set it aside instead and keep replaying the rest.
+          if (!isRetryableError(error)) {
+            const problem = (error as ApiError).problem;
+            newlyRejected.push({
+              action,
+              errorCode: problem.errorCode ?? null,
+              status: problem.status ?? null,
+              rejectedAt: new Date().toISOString(),
+            });
+            touchedSessionIds.add(action.sessionId);
+            continue;
+          }
           break;
         }
       }
       const stillPending = remaining.slice(i);
       set({ actions: stillPending });
       await persist(stillPending);
+      if (newlyRejected.length > 0) {
+        const rejected = [...get().rejected, ...newlyRejected];
+        set({ rejected });
+        await persistRejected(rejected);
+      }
       touchedSessionIds.forEach((sessionId) => {
         queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
       });

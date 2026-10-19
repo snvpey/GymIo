@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 027-set-client-request-id
+      author: gymio
+      comment: >
+        KAN-60 (enregistrement des séries hors ligne). L'app génère un identifiant pour chaque
+        série saisie et le renvoie à chaque tentative de synchronisation. La contrainte unique
+        (session_exercise_id, client_request_id) garantit qu'un rejeu après une réponse perdue
+        ne crée jamais une deuxième série. Colonne nullable : les séries existantes et les
+        clients qui ne l'envoient pas restent valides (PostgreSQL n'applique pas l'unicité aux
+        NULL).
+      changes:
+        - addColumn:
+            tableName: sets
+            columns:
+              - column:
+                  name: client_request_id
+                  type: uuid
+        - addUniqueConstraint:
+            tableName: sets
+            columnNames: session_exercise_id, client_request_id
+            constraintName: uq_sets_session_exercise_client_request

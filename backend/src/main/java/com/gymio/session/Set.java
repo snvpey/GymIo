@@ -55,6 +55,15 @@ public class Set {
     @Column(columnDefinition = "text")
     private String notes;
 
+    /**
+     * Identifiant généré par l'app au moment de la saisie (KAN-60). Il rend la création
+     * idempotente : une série rejouée par la file hors ligne après une réponse perdue renvoie la
+     * série déjà créée au lieu d'en créer une deuxième. {@code NULL} pour les séries créées
+     * avant KAN-60 ou par un client qui ne l'envoie pas.
+     */
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
+
     public UUID getId() {
         return id;
     }
@@ -129,5 +138,13 @@ public class Set {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public UUID getClientRequestId() {
+        return clientRequestId;
+    }
+
+    public void setClientRequestId(UUID clientRequestId) {
+        this.clientRequestId = clientRequestId;
     }
 }

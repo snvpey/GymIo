@@ -9,7 +9,9 @@ import com.gymio.session.dto.CreateSetRequest;
 import com.gymio.session.dto.SetResponse;
 import com.gymio.user.BodyMeasurementRepository;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -18,6 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SetService {
+
+    /**
+     * Décalage d'horloge toléré entre le téléphone et le serveur pour un {@code performedAt}
+     * fourni par l'app (KAN-60). Au-delà, la valeur est rejetée ; en deçà, elle est ramenée dans
+     * l'intervalle [début de séance, maintenant].
+     */
+    static final Duration CLIENT_CLOCK_TOLERANCE = Duration.ofMinutes(5);
 
     private final SetRepository setRepository;
     private final SessionExerciseRepository sessionExerciseRepository;
@@ -37,7 +46,30 @@ public class SetService {
 
     @Transactional
     public SetResponse create(UUID userId, UUID sessionExerciseId, CreateSetRequest request) {
-        SessionExercise sessionExercise = requireOwnedInProgressSessionExercise(userId, sessionExerciseId);
+        return createOrReplay(userId, sessionExerciseId, request).set();
+    }
+
+    /**
+     * Crée une série, ou renvoie celle déjà créée si {@code request.clientRequestId()} a déjà été
+     * reçu pour cet exercice de séance (rejeu de la file hors ligne après une réponse perdue).
+     * Le rejeu est vérifié avant le statut de la séance : une série déjà enregistrée reste
+     * renvoyée même si la séance a été terminée entre-temps.
+     */
+    @Transactional
+    public SetCreationResult createOrReplay(UUID userId, UUID sessionExerciseId, CreateSetRequest request) {
+        SessionExercise sessionExercise = requireOwnedSessionExercise(userId, sessionExerciseId);
+
+        if (request.clientRequestId() != null) {
+            Optional<com.gymio.session.Set> existing =
+                    setRepository.findBySessionExerciseIdAndClientRequestId(sessionExerciseId, request.clientRequestId());
+            if (existing.isPresent()) {
+                return new SetCreationResult(SetResponse.from(existing.get()), false);
+            }
+        }
+
+        WorkoutSession session = sessionExercise.getSession();
+        requireInProgress(session);
+        Instant performedAt = resolvePerformedAt(request.performedAt(), session);
 
         Set<MeasurementProfile> allowedProfiles = exerciseMeasurementProfileRepository
                 .findByExerciseId(sessionExercise.getExercise().getId())
@@ -72,15 +104,42 @@ public class SetService {
         com.gymio.session.Set set = new com.gymio.session.Set();
         set.setSessionExercise(sessionExercise);
         set.setOrderIndex(nextOrderIndex);
-        set.setPerformedAt(Instant.now());
+        set.setPerformedAt(performedAt);
         set.setRepetitions(request.repetitions());
         set.setDurationSeconds(request.durationSeconds());
         set.setExternalLoadKg(externalLoad);
         set.setBodyWeightAtSetKg(bodyWeightAtSet);
         set.setEstimatedTotalLoadKg(estimatedTotalLoad);
         set.setNotes(request.notes());
+        set.setClientRequestId(request.clientRequestId());
 
-        return SetResponse.from(setRepository.save(set));
+        return new SetCreationResult(SetResponse.from(setRepository.save(set)), true);
+    }
+
+    /**
+     * Instant de réalisation d'une nouvelle série. Sans valeur fournie : maintenant (saisie en
+     * ligne). Avec une valeur fournie (série saisie hors ligne puis synchronisée) : elle doit se
+     * situer entre le début de la séance et maintenant, à {@link #CLIENT_CLOCK_TOLERANCE} près ;
+     * un léger dépassement dû à l'horloge du téléphone est ramené à la borne.
+     */
+    private Instant resolvePerformedAt(Instant requested, WorkoutSession session) {
+        Instant now = Instant.now();
+        if (requested == null) {
+            return now;
+        }
+        if (requested.isAfter(now.plus(CLIENT_CLOCK_TOLERANCE))) {
+            throw new BusinessRuleException("set.performed-at-in-future", "performedAt is in the future");
+        }
+        Instant startedAt = session.getStartedAt();
+        if (startedAt != null && requested.isBefore(startedAt.minus(CLIENT_CLOCK_TOLERANCE))) {
+            throw new BusinessRuleException(
+                    "set.performed-at-before-session", "performedAt is before the session started");
+        }
+        Instant bounded = requested.isAfter(now) ? now : requested;
+        if (startedAt != null && bounded.isBefore(startedAt)) {
+            bounded = startedAt;
+        }
+        return bounded;
     }
 
     @Transactional
@@ -149,15 +208,13 @@ public class SetService {
         return inferred;
     }
 
-    private SessionExercise requireOwnedInProgressSessionExercise(UUID userId, UUID sessionExerciseId) {
+    private SessionExercise requireOwnedSessionExercise(UUID userId, UUID sessionExerciseId) {
         SessionExercise sessionExercise = sessionExerciseRepository
                 .findById(sessionExerciseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session exercise not found"));
-        WorkoutSession session = sessionExercise.getSession();
-        if (!userId.equals(session.getUser().getId())) {
+        if (!userId.equals(sessionExercise.getSession().getUser().getId())) {
             throw new ResourceNotFoundException("Session exercise not found");
         }
-        requireInProgress(session);
         return sessionExercise;
     }
 

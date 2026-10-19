@@ -6,6 +6,7 @@ import com.gymio.session.dto.SetResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,14 +26,18 @@ public class SetController {
         this.setService = setService;
     }
 
+    /**
+     * 201 pour une nouvelle série, 200 quand la requête rejoue un {@code clientRequestId} déjà
+     * enregistré (synchronisation hors ligne, KAN-60) : le corps est alors la série existante.
+     */
     @PostMapping("/api/workout-sessions/{sessionId}/session-exercises/{sessionExerciseId}/sets")
-    @ResponseStatus(HttpStatus.CREATED)
-    public SetResponse create(
+    public ResponseEntity<SetResponse> create(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable UUID sessionId,
             @PathVariable UUID sessionExerciseId,
             @Valid @RequestBody CreateSetRequest request) {
-        return setService.create(authenticatedUser.id(), sessionExerciseId, request);
+        SetCreationResult result = setService.createOrReplay(authenticatedUser.id(), sessionExerciseId, request);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.set());
     }
 
     @PutMapping("/api/sets/{id}")
