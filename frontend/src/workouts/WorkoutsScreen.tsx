@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, FlatList, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, FlatList, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -135,7 +136,7 @@ export function WorkoutsScreen() {
       // directly from a WorkoutListCard (list mode) had no visible feedback at all on failure -
       // exactly the "j'ai l'impression que ça ne fait rien" symptom - so also always surface an
       // Alert, which is visible regardless of which mode triggered the start.
-      Alert.alert(t("common.error"), message);
+      showAlert(t("common.error"), message);
     },
   });
 
