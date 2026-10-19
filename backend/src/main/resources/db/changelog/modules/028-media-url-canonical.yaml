@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 028-media-url-canonical
+      author: gymio
+      comment: >
+        KAN-107. User media (avatars, custom exercise photo/video) is now served through signed,
+        time-limited URLs generated at read time, so the database must hold only the canonical
+        unsigned reference /api/media/files/<uuid>.<ext>. Before this, the frontend sent back the
+        absolute URL it had resolved (http://<api-host>/api/media/files/<uuid>.<ext>), which also
+        tied stored rows to whichever host the device used. Strips origin (and any query string)
+        from those rows. External catalogue media (openGym thumbnails/GIFs, see 018) never contains
+        /api/media/files/ and is left untouched.
+      changes:
+        - sql:
+            sql: >
+              UPDATE users
+              SET avatar_url = substring(avatar_url from '/api/media/files/[0-9A-Za-z.-]+')
+              WHERE avatar_url LIKE '%/api/media/files/%'
+        - sql:
+            sql: >
+              UPDATE exercises
+              SET photo_url = substring(photo_url from '/api/media/files/[0-9A-Za-z.-]+')
+              WHERE photo_url LIKE '%/api/media/files/%'
+        - sql:
+            sql: >
+              UPDATE exercises
+              SET video_url = substring(video_url from '/api/media/files/[0-9A-Za-z.-]+')
+              WHERE video_url LIKE '%/api/media/files/%'

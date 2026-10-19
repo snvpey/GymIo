@@ -1,6 +1,7 @@
 package com.gymio.user;
 
 import com.gymio.auth.security.AuthenticatedUser;
+import com.gymio.media.MediaUrlSigner;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
@@ -25,26 +26,29 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final MediaUrlSigner mediaUrlSigner;
 
-    public UserController(UserService userService) {
+    // The stored avatar reference is canonical and unsigned; it is signed on the way out (KAN-107).
+    public UserController(UserService userService, MediaUrlSigner mediaUrlSigner) {
         this.userService = userService;
+        this.mediaUrlSigner = mediaUrlSigner;
     }
 
     @GetMapping
     public UserProfileResponse getProfile(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-        return userService.getProfile(authenticatedUser.id());
+        return userService.getProfile(authenticatedUser.id()).withAvatarUrl(mediaUrlSigner::toClientUrl);
     }
 
     @PutMapping
     public UserProfileResponse updateProfile(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody UpdateProfileRequest request) {
-        return userService.updateProfile(authenticatedUser.id(), request);
+        return userService.updateProfile(authenticatedUser.id(), request).withAvatarUrl(mediaUrlSigner::toClientUrl);
     }
 
     @PutMapping("/avatar")
     public UserProfileResponse updateAvatar(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody UpdateAvatarRequest request) {
-        return userService.updateAvatar(authenticatedUser.id(), request);
+        return userService.updateAvatar(authenticatedUser.id(), request).withAvatarUrl(mediaUrlSigner::toClientUrl);
     }
 
     @PostMapping("/body-measurements")

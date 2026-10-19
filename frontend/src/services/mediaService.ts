@@ -11,6 +11,15 @@ export function resolveMediaUrl(url: string): string {
   return `${API_ORIGIN}${url}`;
 }
 
+// KAN-107: user media comes back from the API as a relative, signed, time-limited path
+// ("/api/media/files/<uuid>.jpg?exp=...&sig=..."); catalogue media stays an absolute external URL.
+// Services run every media field through this so screens always get an absolute URL. The backend
+// keeps the same signed URL for a whole day, so the device image cache (keyed by URL) stays warm
+// and a URL already cached keeps rendering offline.
+export function resolveOptionalMediaUrl(url: string | null | undefined): string | null {
+  return url ? resolveMediaUrl(url) : null;
+}
+
 interface MediaUploadResult {
   url: string;
 }

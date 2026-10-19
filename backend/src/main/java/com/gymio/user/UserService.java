@@ -2,6 +2,7 @@ package com.gymio.user;
 
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.media.MediaUrls;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
@@ -45,7 +46,8 @@ public class UserService {
     @Transactional
     public UserProfileResponse updateAvatar(UUID userId, UpdateAvatarRequest request) {
         User user = requireUser(userId);
-        user.setAvatarUrl(request.avatarUrl());
+        // Persist the canonical unsigned reference, never the signed URL the client echoes back (KAN-107).
+        user.setAvatarUrl(MediaUrls.canonicalize(request.avatarUrl()));
         return toProfileResponse(user);
     }
 

@@ -998,3 +998,56 @@ file, sans changer le contrat pour les clients existants.
 - **Limite connue** : deux rejeux strictement simultanés du même
   `clientRequestId` violeraient la contrainte unique (500). La file rejoue en
   série, ce cas ne se produit pas en pratique.
+
+## 25. KAN-107 : protection des médias utilisateur, décisions
+
+- **Constat** : `/api/media/files/**` était en `permitAll`. Les noms de fichiers
+  étaient déjà des UUID aléatoires (`MediaStorageService.store`), donc pas de
+  faille immédiate par énumération, mais une URL qui fuit restait lisible par
+  n'importe qui, sans limite de temps.
+- **Option retenue : B, URLs signées à durée limitée.** Justification :
+  - L'app affiche les médias via `<Image>` et `expo-video` (`useVideoPlayer`).
+    Le web Expo ne transmet pas de headers sur `<img>`, et les headers du
+    lecteur vidéo dépendent de la plateforme : l'option A (route JWT) aurait
+    demandé de gérer le token dans chaque composant média et de casser le web.
+  - Avec B, l'URL reste une URL simple : aucun composant d'affichage ne change,
+    le cache image du téléphone (clé = URL) continue de marcher, donc le mode
+    hors ligne n'est pas dégradé.
+  - Le contrôle d'appartenance est implicite : le backend ne génère une URL
+    signée que dans les réponses destinées au propriétaire (réponse d'upload,
+    `GET/PUT /api/users/me*`, exercices visibles par l'utilisateur, les
+    exercices perso n'étant visibles que par leur créateur).
+- **Format** : `/api/media/files/<uuid>.<ext>?exp=<epoch>&sig=<hmac>` avec
+  `hmac = HMAC-SHA256(secret, "gymio-media-v1:" + fichier + ":" + exp)`
+  (base64url sans padding), comparaison en temps constant (`MediaUrlSigner`).
+  Sans signature, signature fausse, fichier différent ou URL expirée : 403. Le
+  JWT ne remplace pas la signature.
+- **Expiration par fenêtre** : `exp` = fin de la fenêtre courante (1 jour) +
+  TTL (7 jours). Une même image garde exactement la même URL pendant toute la
+  journée, ce qui évite de re-télécharger à chaque appel. Une image déjà en
+  cache sur l'appareil reste affichable hors ligne même après expiration ;
+  seule une nouvelle requête réseau est refusée, et l'app reçoit alors une URL
+  fraîche via l'API. Réglages : `gymio.media.url-ttl`, `gymio.media.url-window`.
+- **Secret** : `GYMIO_MEDIA_SIGNING_SECRET`, à définir en prod. Par défaut le
+  secret JWT est réutilisé (préfixe de domaine différent dans la donnée
+  signée), pour que dev et tests n'aient rien à configurer.
+- **Stockage canonique** : la base ne contient que
+  `/api/media/files/<uuid>.<ext>` (sans origine ni signature). L'app renvoie
+  l'URL signée absolue qu'elle a reçue, `MediaUrls.canonicalize` la réduit
+  avant enregistrement (avatar, exercice perso). La migration 028 nettoie les
+  URL absolues déjà stockées. Les URLs externes (médias du catalogue openGym,
+  contenu public) ne sont jamais signées ni modifiées.
+- **Signature au niveau contrôleur** : `ExerciseController` et
+  `UserController` signent après l'appel au service, donc les caches Redis
+  (`exerciseDetail`, `exerciseMuscleSearch`) ne contiennent jamais d'URL
+  signée périmée.
+- **Cache HTTP** : `Cache-Control: private, max-age=31536000, immutable` (était
+  `public`) : les caches partagés ne gardent plus les médias.
+- **Côté app** : `exerciseService` et `userService` passent les champs média
+  dans `resolveOptionalMediaUrl` (préfixe l'origine de l'API, garde la
+  signature).
+- **Limite connue** : un utilisateur qui connaîtrait l'UUID d'un média d'autrui
+  pourrait le référencer comme son propre avatar et obtenir une URL signée.
+  L'UUID n'est jamais exposé à un autre utilisateur, le risque est donc
+  théorique ; une table de propriété des médias le fermerait complètement.
+

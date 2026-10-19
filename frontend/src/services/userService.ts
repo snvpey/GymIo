@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient";
+import { resolveOptionalMediaUrl } from "./mediaService";
 
 export type Sex = "MALE" | "FEMALE";
 export type ExperienceLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
@@ -48,9 +49,14 @@ interface Page<T> {
 }
 
 
+// The avatar URL is a relative signed path (KAN-107) - make it absolute for <Image>.
+function withResolvedAvatar(profile: UserProfile): UserProfile {
+  return { ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) };
+}
+
 export const userService = {
-  getProfile: () => apiClient.get<UserProfile>("/users/me"),
-  updateProfile: (input: UpdateProfileInput) => apiClient.put<UserProfile>("/users/me", input),
+  getProfile: () => apiClient.get<UserProfile>("/users/me").then(withResolvedAvatar),
+  updateProfile: (input: UpdateProfileInput) => apiClient.put<UserProfile>("/users/me", input).then(withResolvedAvatar),
   recordBodyMeasurement: (input: BodyMeasurementInput) =>
     apiClient.post<BodyMeasurement>("/users/me/body-measurements", input),
   // size=200 - the backend defaults to 20 (@PageableDefault), which would silently truncate the
@@ -58,5 +64,6 @@ export const userService = {
   // used to truncate the exercise catalog before that was fixed.
   getBodyMeasurementHistory: () => apiClient.get<Page<BodyMeasurement>>("/users/me/body-measurements?size=200"),
   // avatarUrl: null clears the avatar (reverts to the default placeholder).
-  updateAvatar: (avatarUrl: string | null) => apiClient.put<UserProfile>("/users/me/avatar", { avatarUrl }),
+  updateAvatar: (avatarUrl: string | null) =>
+    apiClient.put<UserProfile>("/users/me/avatar", { avatarUrl }).then(withResolvedAvatar),
 };
