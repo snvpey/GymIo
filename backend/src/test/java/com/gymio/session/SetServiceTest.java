@@ -295,7 +295,7 @@ class SetServiceTest {
         var response = setService.create(
                 userId,
                 sessionExercise.getId(),
-                new CreateSetRequest(8, null, null, null, null, startedAt.minus(Duration.ofMinutes(2))));
+                new CreateSetRequest(8, null, new BigDecimal("40"), null, null, startedAt.minus(Duration.ofMinutes(2))));
 
         assertThat(response.performedAt()).isEqualTo(startedAt);
     }
