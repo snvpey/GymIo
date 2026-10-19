@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/utils/alert";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -75,7 +76,7 @@ export function PerformanceScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
+    <View testID="performance-screen" style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
       <ScrollView
         style={styles.container}
         onScroll={onScroll}
@@ -303,13 +304,13 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
   });
 
   const confirmSessionAction = (session: SessionSummary) => {
-    Alert.alert(session.workoutName, t("performance.activityDayMenuMessage"), [
+    showAlert(session.workoutName, t("performance.activityDayMenuMessage"), [
       { text: t("workouts.back"), style: "cancel" },
       { text: t("performance.activityDayMenuView"), onPress: () => setDetailSessionId(session.id) },
       {
         text: t("performance.activityDayMenuExclude"),
         onPress: () =>
-          Alert.alert(
+          showAlert(
             t("performance.activityDayExcludeConfirmTitle"),
             t("performance.activityDayExcludeConfirmMessage"),
             [
@@ -325,7 +326,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
         text: t("performance.activityDayMenuDelete"),
         style: "destructive",
         onPress: () =>
-          Alert.alert(
+          showAlert(
             t("performance.activityDayDeleteConfirmTitle"),
             t("performance.activityDayDeleteConfirmMessage"),
             [

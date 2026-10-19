@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,7 +107,7 @@ export function SessionScreen({
   });
 
   const confirmRemoveExercise = (sessionExerciseId: string, exerciseName: string) => {
-    Alert.alert(
+    showAlert(
       t("session.removeExerciseConfirmTitle"),
       t("session.removeExerciseConfirmMessage", { name: exerciseName }),
       [
@@ -413,7 +414,7 @@ function SessionExerciseCard({
     : t(valueColumn === "reps" ? "session.exerciseMetaRepsNoCount" : "session.exerciseMetaDurationNoCount");
 
   return (
-    <View style={[styles.exerciseCard, { backgroundColor: tokens.surface }]}>
+    <View testID={`session-exercise-${exercise.exerciseCode}`} style={[styles.exerciseCard, { backgroundColor: tokens.surface }]}>
       <Pressable onPress={() => setExpanded((current) => !current)} style={styles.exerciseCardHeading}>
         <Pressable
           onPress={() => videoUrl && setVideoModalOpen(true)}
@@ -523,7 +524,10 @@ function SessionExerciseCard({
               isDone && (isLocalSetId(set!.id) || pendingActions.some((a) => a.type === "update" && a.setId === set!.id));
 
             return (
-              <View key={draftKey} style={[styles.seriesRow, confirmed && { backgroundColor: "#34C75926" }]}>
+              <View
+                key={draftKey}
+                testID={`set-row-${row + 1}`}
+                style={[styles.seriesRow, confirmed && { backgroundColor: "#34C75926" }]}>
                 <View style={styles.seriesNumber}>
                   {pendingSync ? (
                     <Ionicons name="cloud-upload-outline" size={13} color={tokens.textTertiary} />
@@ -534,6 +538,7 @@ function SessionExerciseCard({
 
                 <View style={[styles.valueBox, { backgroundColor: tokens.surfaceSecondary }]}>
                   <TextInput
+                    testID="set-weight-input"
                     style={[styles.valueInput, { color: tokens.textPrimary }]}
                     placeholder={target?.targetLoadKg?.toString() ?? "—"}
                     placeholderTextColor={tokens.textTertiary}
@@ -547,6 +552,7 @@ function SessionExerciseCard({
 
                 <View style={[styles.valueBox, { backgroundColor: tokens.surfaceSecondary }]}>
                   <TextInput
+                    testID="set-value-input"
                     style={[styles.valueInput, { color: tokens.textPrimary }]}
                     placeholder={
                       (valueColumn === "reps" ? target?.targetReps : target?.targetDurationSeconds)?.toString() ?? "—"
@@ -563,6 +569,7 @@ function SessionExerciseCard({
                 </View>
 
                 <Pressable
+                  testID="set-check-button"
                   disabled={!editable}
                   onPress={onPressCheck}
                   // Visual size stays the 36x36 the Figma spec wants, but the actual tap target grows

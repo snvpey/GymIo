@@ -68,7 +68,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTa
           };
 
           return (
-            <Pressable key={route.key} onPress={onPress} style={styles.tab} hitSlop={4}>
+            <Pressable key={route.key} testID={`tab-${route.name}`} onPress={onPress} style={styles.tab} hitSlop={4}>
               {iconName && <Ionicons name={iconName} size={22} color={color} />}
               <Text style={[styles.label, { color }]} numberOfLines={2}>
                 {label}

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
-import * as SecureStore from "expo-secure-store";
+import { secureStorage } from "@/utils/secureStorage";
 import { ThemeMode, ThemeTokens, resolveTheme } from "./tokens";
 
 export type ThemePreference = "automatic" | "light" | "dark";
@@ -25,14 +25,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>("automatic");
 
   useEffect(() => {
-    SecureStore.getItemAsync(PREFERENCE_STORAGE_KEY).then((stored) => {
+    secureStorage.getItem(PREFERENCE_STORAGE_KEY).then((stored) => {
       if (isThemePreference(stored)) setPreferenceState(stored);
     });
   }, []);
 
   const setPreference = (next: ThemePreference) => {
     setPreferenceState(next);
-    SecureStore.setItemAsync(PREFERENCE_STORAGE_KEY, next);
+    secureStorage.setItem(PREFERENCE_STORAGE_KEY, next);
   };
 
   const mode: ThemeMode =

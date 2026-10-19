@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,7 +40,7 @@ export function ProfileAccountScreen() {
         error instanceof ApiError && error.problem.status === 401
           ? t("profile.deleteAccountErrorInvalidPassword")
           : t("profile.deleteAccountErrorGeneric");
-      Alert.alert(message);
+      showAlert(message);
     },
   });
 
@@ -53,7 +54,7 @@ export function ProfileAccountScreen() {
   const background = profileScreenBackground(mode, tokens.groupedBackground);
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <View testID="profile-account-screen" style={{ flex: 1, backgroundColor: background }}>
       <ProfileSubScreenHeader title={t("profile.menuAccount")} />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
         <FadeSlideIn index={0}>

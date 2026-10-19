@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { Alert, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
@@ -57,7 +58,7 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
   };
 
   const notifyComingSoon = () => {
-    Alert.alert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage"));
+    showAlert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage"));
   };
 
   const devAdminLogin = async () => {
@@ -65,7 +66,7 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
     try {
       await login(DEMO_EMAIL, DEMO_PASSWORD);
     } catch {
-      Alert.alert(t("common.error"));
+      showAlert(t("common.error"));
     } finally {
       setDevLoggingIn(false);
     }

@@ -1,4 +1,4 @@
-import * as SecureStore from "expo-secure-store";
+import { secureStorage } from "@/utils/secureStorage";
 import { create } from "zustand";
 import { setAuthTokenProvider } from "@/services/apiClient";
 import { authService, RegisterInput, UserSummary } from "@/services/authService";
@@ -23,7 +23,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
 
   restoreSession: async () => {
-    const storedToken = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY);
+    const storedToken = await secureStorage.getItem(TOKEN_STORAGE_KEY);
 
     if (!storedToken) {
       set({ status: "unauthenticated" });
@@ -36,25 +36,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const user = await authService.me();
       set({ status: "authenticated", user });
     } catch {
-      await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
+      await secureStorage.removeItem(TOKEN_STORAGE_KEY);
       set({ status: "unauthenticated", token: null, user: null });
     }
   },
 
   login: async (identifier, password) => {
     const response = await authService.login(identifier, password);
-    await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, response.accessToken);
+    await secureStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
     set({ status: "authenticated", token: response.accessToken, user: response.user });
   },
 
   register: async (input) => {
     const response = await authService.register(input);
-    await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, response.accessToken);
+    await secureStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
     set({ status: "authenticated", token: response.accessToken, user: response.user });
   },
 
   logout: async () => {
-    await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
+    await secureStorage.removeItem(TOKEN_STORAGE_KEY);
     set({ status: "unauthenticated", token: null, user: null });
   },
 }));

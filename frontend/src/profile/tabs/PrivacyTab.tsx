@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -72,7 +73,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
       Share.share({ message: JSON.stringify(data, null, 2) });
     },
     onError: () => {
-      Alert.alert(t("privacy.exportError"));
+      showAlert(t("privacy.exportError"));
     },
   });
 
@@ -84,7 +85,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         error instanceof ApiError && error.problem.status === 401
           ? t("profile.deleteAccountErrorInvalidPassword")
           : t("profile.deleteAccountErrorGeneric");
-      Alert.alert(message);
+      showAlert(message);
     },
   });
 

@@ -133,6 +133,13 @@ DTOs, jamais les entités JPA directement (règle section 60).
 - Priorité aux tests listés en section 65/66 de `Besoin.txt` dès l'Étape 2 :
   isolation entre utilisateurs, exercice non réalisé ≠ série à 0, recalcul
   des statistiques après suppression, recalcul des records.
+- Tests E2E frontend (KAN-104) : Playwright sur le build **Expo web**
+  (`frontend/e2e/`, `npm run e2e`), contre le vrai backend lancé avec
+  docker-compose. Le web reste une **cible de test**, pas un produit (cf.
+  section 0) : les adaptations web (`secureStorage.web.ts` sur localStorage,
+  `alert.web.ts` sur `window.confirm`) n'ont aucun effet sur iOS / Android.
+  Le backend n'ouvre pas CORS : Playwright relaie lui-même les appels API
+  (`e2e/support/corsBridge.ts`). Détails et limites dans `frontend/e2e/README.md`.
 
 ### 2.8 Stratégie de configuration
 
