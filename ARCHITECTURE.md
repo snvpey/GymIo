@@ -956,3 +956,38 @@ l'étape 16, déjà terminée).
   constructeur) pour réutiliser `recordBodyMeasurement` telle quelle après
   l'inscription si `weightKg`/`heightCm` sont fournis — pas de duplication
   de la logique de mesure entre les deux services.
+
+## 24. KAN-60 : enregistrement des séries hors ligne, décisions
+
+La file locale côté app (`sessions/offlineSetQueue.ts`, `network/useNetworkStatus.ts`)
+existait déjà (commit 08a689b). Ce ticket rend le backend sûr face au rejeu de cette
+file, sans changer le contrat pour les clients existants.
+
+- **Idempotence par `clientRequestId`** : `CreateSetRequest` accepte un UUID
+  optionnel généré par l'app au moment de la saisie. Nouvelle colonne
+  `sets.client_request_id` (migration 027) avec contrainte unique
+  `(session_exercise_id, client_request_id)`. Si la même valeur revient, le
+  backend renvoie la série existante (HTTP 200) au lieu d'en créer une
+  deuxième (HTTP 201 sinon). Cas couvert : la requête arrive au serveur mais
+  la réponse est perdue, la file la rejoue à la reconnexion.
+- **Le rejeu est vérifié avant le statut de la séance** : une série déjà
+  enregistrée reste renvoyée même si la séance a été terminée entre-temps,
+  sinon la file resterait bloquée sur un 422 pour une donnée déjà sauvée.
+- **`performedAt` fourni par l'app** (optionnel, création uniquement) : une
+  série saisie hors ligne garde l'heure où elle a été faite et non l'heure de
+  synchronisation. Bornes : entre le début de la séance et maintenant, avec
+  5 minutes de tolérance pour l'horloge du téléphone (valeur ramenée à la
+  borne). Au-delà : `set.performed-at-in-future` ou
+  `set.performed-at-before-session` (422). Sans valeur : `Instant.now()`
+  comme avant. Une modification de série ne change jamais `performedAt`.
+- **Rétrocompatibilité** : les deux champs sont nullables ; l'ancien
+  constructeur à 4 champs de `CreateSetRequest` est conservé.
+- **Côté app** : chaque création mise en file reçoit un `clientRequestId` et
+  un `performedAt` figés, conservés si la série est modifiée avant la synchro
+  (les anciennes entrées persistées sont complétées au chargement). Une
+  action refusée définitivement par le backend (4xx hors 401/408/429) ne
+  bloque plus toute la file : elle est retirée de la file active et gardée
+  dans une liste `rejected` persistée, pour ne pas perdre la saisie.
+- **Limite connue** : deux rejeux strictement simultanés du même
+  `clientRequestId` violeraient la contrainte unique (500). La file rejoue en
+  série, ce cas ne se produit pas en pratique.

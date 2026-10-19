@@ -47,7 +47,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const problem: ApiProblem = await response.json().catch(() => ({}));
-    throw new ApiError(problem);
+    // Not every error body is a ProblemDetail (proxy pages, empty 502s...) - keep the real HTTP
+    // status anyway so callers like the offline queue can tell retryable from final failures.
+    throw new ApiError({ ...problem, status: problem.status ?? response.status });
   }
 
   if (response.status === 204) {

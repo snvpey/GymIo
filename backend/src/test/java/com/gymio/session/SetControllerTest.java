@@ -134,6 +134,46 @@ class SetControllerTest {
         assertThat(response.getBody()).contains("set.invalid-combination");
     }
 
+    @Test
+    void create_replayWithSameClientRequestId_returnsExistingSetWithoutDuplicate() {
+        String token = registerAndGetToken("wes@example.com", "Wes");
+        String pullUpId = findExerciseIdByCode(token, "PULL_UP");
+
+        var workoutRequest = new CreateOrUpdateWorkoutRequest(
+                "Offline pull day",
+                null,
+                null,
+                List.of(new WorkoutExerciseRequest(UUID.fromString(pullUpId), null, null, null, null, null)));
+        WorkoutDetailResponse workout = restTemplate
+                .exchange(url("/api/workouts"), HttpMethod.POST, authorized(token, workoutRequest), WorkoutDetailResponse.class)
+                .getBody();
+        SessionDetailResponse session = restTemplate
+                .exchange(
+                        url("/api/workout-sessions"),
+                        HttpMethod.POST,
+                        authorized(token, new StartSessionRequest(workout.id())),
+                        SessionDetailResponse.class)
+                .getBody();
+        var sessionExerciseId = session.exercises().get(0).sessionExerciseId();
+        String setsUrl = url("/api/workout-sessions/" + session.id() + "/session-exercises/" + sessionExerciseId + "/sets");
+
+        UUID clientRequestId = UUID.randomUUID();
+        var request = new CreateSetRequest(10, null, null, null, clientRequestId, java.time.Instant.now());
+
+        ResponseEntity<SetResponse> first =
+                restTemplate.exchange(setsUrl, HttpMethod.POST, authorized(token, request), SetResponse.class);
+        ResponseEntity<SetResponse> replay =
+                restTemplate.exchange(setsUrl, HttpMethod.POST, authorized(token, request), SetResponse.class);
+
+        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(replay.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(replay.getBody().id()).isEqualTo(first.getBody().id());
+
+        ResponseEntity<SessionDetailResponse> detail = restTemplate.exchange(
+                url("/api/workout-sessions/" + session.id()), HttpMethod.GET, authorized(token), SessionDetailResponse.class);
+        assertThat(detail.getBody().exercises().get(0).sets()).hasSize(1);
+    }
+
     private String findExerciseIdByCode(String token, String code) {
         ResponseEntity<Map> response =
                 restTemplate.exchange(url("/api/exercises?size=50"), HttpMethod.GET, authorized(token), Map.class);

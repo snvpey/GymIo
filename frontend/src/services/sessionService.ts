@@ -19,6 +19,11 @@ export interface CreateSetInput {
   durationSeconds?: number | null;
   externalLoadKg?: number | null;
   notes?: string | null;
+  // KAN-60: only read by the backend on creation. Set once by the offline queue when the set is
+  // logged, then resent unchanged on every sync attempt - clientRequestId makes a replay return
+  // the already-created set instead of a duplicate, performedAt keeps the real time of the set.
+  clientRequestId?: string | null;
+  performedAt?: string | null;
 }
 
 export interface SessionExercise {
