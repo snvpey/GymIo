@@ -24,7 +24,8 @@
           "cameraPermission": "GymIo a besoin d'accéder à l'appareil photo pour prendre une photo."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-notifications"
     ]
   }
 }

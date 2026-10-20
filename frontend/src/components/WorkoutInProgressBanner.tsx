@@ -7,6 +7,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { navigateToSession } from "@/navigation/navigationRef";
+import { useRestCountdown } from "@/sessions/RestTimerCard";
+import { formatRest } from "@/sessions/useRestTimerStore";
 
 const SWIPE_DISMISS_THRESHOLD = 80;
 /** How far up the banner has to be dragged before it counts as a dismiss, same feel as the
@@ -64,6 +66,9 @@ function FullBanner({ sessionId, elapsedSeconds }: { sessionId: string; elapsedS
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const { workoutName, dismiss } = useActiveSessionStore();
+  // The rest timer keeps running outside SessionScreen (KAN-61) - surfaced here so it stays
+  // visible from any tab.
+  const restRemaining = useRestCountdown();
 
   const translateX = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -146,6 +151,11 @@ function FullBanner({ sessionId, elapsedSeconds }: { sessionId: string; elapsedS
               <Text style={styles.statusPillLabel}>{t("session.inProgress")}</Text>
             </View>
             <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{formatElapsedShort(elapsedSeconds)}</Text>
+            {restRemaining > 0 && (
+              <Text testID="banner-rest-remaining" style={{ color: tokens.accent, fontSize: 12, fontWeight: "600" }}>
+                {t("session.restTimerBanner", { time: formatRest(restRemaining) })}
+              </Text>
+            )}
           </View>
           <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>
             {workoutName}
