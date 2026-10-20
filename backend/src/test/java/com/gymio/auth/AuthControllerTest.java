@@ -6,6 +6,7 @@ import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.LoginRequest;
 import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.auth.dto.UserSummaryResponse;
+import com.gymio.common.enums.UserRole;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,6 +72,7 @@ class AuthControllerTest {
         assertThat(meResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(meResponse.getBody().email()).isEqualTo("bob@example.com");
         assertThat(meResponse.getBody().displayName()).isEqualTo("bob_builder");
+        assertThat(meResponse.getBody().role()).isEqualTo(UserRole.USER);
     }
 
     @Test

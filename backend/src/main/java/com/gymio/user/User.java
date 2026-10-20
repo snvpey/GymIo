@@ -2,6 +2,7 @@ package com.gymio.user;
 
 import com.gymio.common.enums.ExperienceLevel;
 import com.gymio.common.enums.Sex;
+import com.gymio.common.enums.UserRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -63,6 +64,11 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "calculated_level")
     private ExperienceLevel calculatedLevel;
+
+    /** Application role (KAN-32). Defaults to USER; ADMIN is only ever set directly in the database. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private UserRole role = UserRole.USER;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -172,6 +178,14 @@ public class User {
 
     public void setCalculatedLevel(ExperienceLevel calculatedLevel) {
         this.calculatedLevel = calculatedLevel;
+    }
+
+    public UserRole getRole() {
+        return role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
     }
 
     public Instant getCreatedAt() {

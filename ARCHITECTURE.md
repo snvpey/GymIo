@@ -246,10 +246,21 @@ Décisions prises et documentées explicitement (règle section 80) :
 - **`GET /api/auth/me`** ajouté en plus du triptyque inscription/connexion/
   déconnexion : nécessaire pour restaurer la session au démarrage de l'app
   mobile (vérifier qu'un token stocké est encore valide et récupérer
-  l'identité). Ne renvoie que `id`/`email`/`displayName`.
-- **Pas de table/colonne de rôles.** Chaque JWT porte `ROLE_USER` en dur ;
-  la spec ne demande qu'un rôle implicite "utilisateur authentifié" pour ce
-  MVP. Extensible plus tard sans breaking change.
+  l'identité). Renvoie `id`/`email`/`displayName`/`role`.
+- **Rôles USER / ADMIN (KAN-32, section 61).** Colonne `users.role`
+  (migration `028-user-role.yaml`, défaut `USER`, contrainte CHECK). Le JWT
+  porte un claim `role` ; un ancien token sans claim (ou avec une valeur
+  inconnue) est lu comme `USER`. Un ADMIN reçoit `ROLE_USER` + `ROLE_ADMIN`.
+  Les chemins `/api/admin/**` exigent `ROLE_ADMIN` (403 `auth.forbidden`
+  sinon). Comme les tokens durent 90 jours, un claim `ADMIN` est revérifié
+  en base à chaque requête (`UserRepository.findRoleById`) : une
+  rétrogradation est immédiate ; une promotion prend effet à la connexion
+  suivante. Aucun endpoint public ne change le rôle : `ADMIN` s'attribue
+  uniquement en base (`UPDATE users SET role = 'ADMIN' WHERE email = ...`).
+  Le compte démo reste `USER`. `GET /api/auth/me` et les réponses d'auth
+  exposent `role` (indication d'affichage pour le frontend, jamais une
+  sécurité). Aucun endpoint d'administration n'existe encore : la règle est
+  testée via un contrôleur de test (`RoleAuthorizationTest`).
 - **Inscription = auto-login** : `POST /api/auth/register` renvoie
   directement un token (201).
 - **Email normalisé** (trim + lowercase) avant stockage/recherche, pour

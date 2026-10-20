@@ -1,5 +1,6 @@
 package com.gymio.auth.security;
 
+import com.gymio.common.enums.UserRole;
 import com.gymio.user.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 public class JwtService {
 
     private static final String EMAIL_CLAIM = "email";
+    private static final String ROLE_CLAIM = "role";
 
     private final JwtProperties properties;
     private final SecretKey signingKey;
@@ -39,6 +41,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .claim(EMAIL_CLAIM, user.getEmail())
+                .claim(ROLE_CLAIM, (user.getRole() != null ? user.getRole() : UserRole.USER).name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
                 .signWith(signingKey)
@@ -54,9 +57,24 @@ public class JwtService {
                     .getPayload();
             UUID id = UUID.fromString(claims.getSubject());
             String email = claims.get(EMAIL_CLAIM, String.class);
-            return Optional.of(new AuthenticatedUser(id, email));
+            return Optional.of(new AuthenticatedUser(id, email, parseRole(claims.get(ROLE_CLAIM, String.class))));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
+        }
+    }
+
+    /**
+     * Tokens issued before KAN-32 carry no role claim: they are treated as USER (least privilege),
+     * never rejected, so existing sessions keep working. An unknown value is also downgraded to USER.
+     */
+    static UserRole parseRole(String value) {
+        if (value == null) {
+            return UserRole.USER;
+        }
+        try {
+            return UserRole.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            return UserRole.USER;
         }
     }
 }
