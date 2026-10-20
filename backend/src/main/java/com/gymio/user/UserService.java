@@ -19,10 +19,15 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final BodyMeasurementRepository bodyMeasurementRepository;
+    private final CalculatedLevelService calculatedLevelService;
 
-    public UserService(UserRepository userRepository, BodyMeasurementRepository bodyMeasurementRepository) {
+    public UserService(
+            UserRepository userRepository,
+            BodyMeasurementRepository bodyMeasurementRepository,
+            CalculatedLevelService calculatedLevelService) {
         this.userRepository = userRepository;
         this.bodyMeasurementRepository = bodyMeasurementRepository;
+        this.calculatedLevelService = calculatedLevelService;
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +101,9 @@ public class UserService {
                 user.getBirthDate(),
                 user.getSex(),
                 user.getDeclaredLevel(),
-                user.getCalculatedLevel(),
+                // KAN-39 : calculé à la volée depuis l'historique, jamais lu depuis la colonne
+                // calculated_level (non alimentée) ni depuis une saisie utilisateur.
+                calculatedLevelService.calculate(user.getId()),
                 latest != null ? latest.getWeightKg() : null,
                 latest != null ? latest.getHeightCm() : null,
                 user.getAvatarUrl());

@@ -29,12 +29,15 @@ class UserServiceTest {
     @Mock
     private BodyMeasurementRepository bodyMeasurementRepository;
 
+    @Mock
+    private CalculatedLevelService calculatedLevelService;
+
     private UserService userService;
     private User user;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, bodyMeasurementRepository);
+        userService = new UserService(userRepository, bodyMeasurementRepository, calculatedLevelService);
         user = new User();
         user.setEmail("alice@example.com");
         user.setDisplayName("Alice");
@@ -98,5 +101,19 @@ class UserServiceTest {
 
         assertThat(response.latestWeightKg()).isNull();
         assertThat(response.latestHeightCm()).isNull();
+    }
+
+    @Test
+    void getProfile_exposesCalculatedLevelWithoutTouchingDeclaredLevel() {
+        user.setDeclaredLevel(ExperienceLevel.BEGINNER);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(bodyMeasurementRepository.findFirstByUserIdOrderByMeasuredAtDesc(any())).thenReturn(Optional.empty());
+        when(calculatedLevelService.calculate(any())).thenReturn(ExperienceLevel.ADVANCED);
+
+        UserProfileResponse response = userService.getProfile(user.getId());
+
+        assertThat(response.calculatedLevel()).isEqualTo(ExperienceLevel.ADVANCED);
+        assertThat(response.declaredLevel()).isEqualTo(ExperienceLevel.BEGINNER);
+        assertThat(user.getDeclaredLevel()).isEqualTo(ExperienceLevel.BEGINNER);
     }
 }

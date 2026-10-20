@@ -209,6 +209,17 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
               ))}
             </View>
           </EditableField>
+          <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+          {/* KAN-39 : niveau calculé par le backend, lecture seule, distinct du niveau déclaré. */}
+          <View style={styles.staticRow} testID="profile-calculated-level">
+            <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.calculatedLevel")}</Text>
+            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>
+              {profile.calculatedLevel
+                ? t(LEVEL_OPTIONS.find((o) => o.value === profile.calculatedLevel)?.labelKey ?? "profile.levelUnspecified")
+                : t("profile.calculatedLevelPending")}
+            </Text>
+          </View>
+          <Text style={[styles.hint, { color: tokens.textSecondary }]}>{t("profile.calculatedLevelHint")}</Text>
         </View>
       </FadeSlideIn>
 
@@ -231,5 +242,6 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: 14 },
+  hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: spacing.md, paddingBottom: 14 },
   saveButton: {},
 });
