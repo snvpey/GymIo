@@ -2,6 +2,10 @@ import { apiClient } from "./apiClient";
 
 export type SessionStatus = "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
+// KAN-49: equipment used for a set (backend enum com.gymio.common.enums.Equipment). Optional,
+// not used by any calculation yet.
+export type Equipment = "BARBELL" | "DUMBBELL" | "MACHINE" | "BODYWEIGHT" | "ADDED_WEIGHT" | "CABLE" | "OTHER";
+
 export interface SetEntry {
   id: string;
   orderIndex: number;
@@ -12,6 +16,8 @@ export interface SetEntry {
   bodyWeightAtSetKg: number | null;
   estimatedTotalLoadKg: number | null;
   notes: string | null;
+  equipment: Equipment | null;
+  equipmentCount: number | null;
 }
 
 export interface CreateSetInput {
@@ -24,6 +30,9 @@ export interface CreateSetInput {
   // the already-created set instead of a duplicate, performedAt keeps the real time of the set.
   clientRequestId?: string | null;
   performedAt?: string | null;
+  // KAN-49: equipmentCount is refused by the backend without equipment.
+  equipment?: Equipment | null;
+  equipmentCount?: number | null;
 }
 
 export interface SessionExercise {

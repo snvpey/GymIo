@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.RegisterRequest;
+import com.gymio.common.enums.Equipment;
 import com.gymio.session.dto.CreateSetRequest;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SetResponse;
@@ -174,6 +175,55 @@ class SetControllerTest {
         ResponseEntity<SessionDetailResponse> detail = restTemplate.exchange(
                 url("/api/workout-sessions/" + session.id()), HttpMethod.GET, authorized(token), SessionDetailResponse.class);
         assertThat(detail.getBody().exercises().get(0).sets()).hasSize(1);
+    }
+
+    @Test
+    void create_withEquipment_persistsAndReturnsIt_andRejectsCountWithoutEquipment() {
+        String token = registerAndGetToken("xena@example.com", "Xena");
+        String exerciseId = findAnyExerciseIdWithProfile(token, "WEIGHTED_REPS");
+
+        var workoutRequest = new CreateOrUpdateWorkoutRequest(
+                "Equipment day",
+                null,
+                null,
+                List.of(new WorkoutExerciseRequest(UUID.fromString(exerciseId), null, null, null, null, null)));
+        WorkoutDetailResponse workout = restTemplate
+                .exchange(url("/api/workouts"), HttpMethod.POST, authorized(token, workoutRequest), WorkoutDetailResponse.class)
+                .getBody();
+        SessionDetailResponse session = restTemplate
+                .exchange(
+                        url("/api/workout-sessions"),
+                        HttpMethod.POST,
+                        authorized(token, new StartSessionRequest(workout.id())),
+                        SessionDetailResponse.class)
+                .getBody();
+        var sessionExerciseId = session.exercises().get(0).sessionExerciseId();
+        String setsUrl = url("/api/workout-sessions/" + session.id() + "/session-exercises/" + sessionExerciseId + "/sets");
+
+        var withEquipment =
+                new CreateSetRequest(10, null, new BigDecimal("20"), null, null, null, Equipment.DUMBBELL, 2);
+        ResponseEntity<SetResponse> created =
+                restTemplate.exchange(setsUrl, HttpMethod.POST, authorized(token, withEquipment), SetResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody().equipment()).isEqualTo(Equipment.DUMBBELL);
+        assertThat(created.getBody().equipmentCount()).isEqualTo(2);
+
+        ResponseEntity<SessionDetailResponse> detail = restTemplate.exchange(
+                url("/api/workout-sessions/" + session.id()), HttpMethod.GET, authorized(token), SessionDetailResponse.class);
+        SetResponse stored = detail.getBody().exercises().get(0).sets().get(0);
+        assertThat(stored.equipment()).isEqualTo(Equipment.DUMBBELL);
+        assertThat(stored.equipmentCount()).isEqualTo(2);
+
+        var countOnly = new CreateSetRequest(10, null, new BigDecimal("20"), null, null, null, null, 2);
+        ResponseEntity<String> rejected =
+                restTemplate.exchange(setsUrl, HttpMethod.POST, authorized(token, countOnly), String.class);
+        assertThat(rejected.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(rejected.getBody()).contains("set.equipment-count-without-equipment");
+
+        var zeroCount = new CreateSetRequest(10, null, new BigDecimal("20"), null, null, null, Equipment.DUMBBELL, 0);
+        ResponseEntity<String> invalid =
+                restTemplate.exchange(setsUrl, HttpMethod.POST, authorized(token, zeroCount), String.class);
+        assertThat(invalid.getStatusCode().is4xxClientError()).isTrue();
     }
 
     private String findAnyExerciseIdWithProfile(String token, String measurementProfile) {
