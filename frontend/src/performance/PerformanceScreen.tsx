@@ -23,6 +23,7 @@ import { ProgressionMetric, performanceService } from "@/services/performanceSer
 import { statisticsService } from "@/services/statisticsService";
 import { ACHIEVEMENT_CATEGORY_COLORS, ACHIEVEMENT_CATEGORY_LABEL_KEYS, achievementService } from "@/services/achievementService";
 import { SessionDetail, SessionSummary, sessionService } from "@/services/sessionService";
+import { formatEstimatedCalories, monthBounds } from "@/utils/calories";
 import { AchievementsScreen } from "./AchievementsScreen";
 import { MUSCLE_GAUGE_COLORS } from "@/profile/profileDesign";
 
@@ -274,6 +275,12 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     queryKey: ["session-calendar-summary", year, month],
     queryFn: () => sessionService.getCalendarSummary(year, month),
   });
+  const monthBoundsValue = monthBounds(year, month);
+  const monthCaloriesQuery = useQuery({
+    queryKey: ["calorie-statistics", monthBoundsValue.from, monthBoundsValue.to],
+    queryFn: () => sessionService.getCalorieStatistics(monthBoundsValue.from, monthBoundsValue.to),
+  });
+  const monthCalories = formatEstimatedCalories(monthCaloriesQuery.data?.estimatedCalories);
   const dayQuery = useQuery({
     queryKey: ["session-day", selectedDate],
     queryFn: () => sessionService.getSessionsForDay(selectedDate as string),
@@ -450,6 +457,12 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
             <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{monthSummaryQuery.data?.activeWeeksCount ?? "—"}</Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarActiveWeeks")}</Text>
           </View>
+          <View style={[styles.statCard, { backgroundColor: tokens.surface }]}>
+            <Text style={{ color: tokens.textPrimary, ...typography.headline }}>
+              {monthCalories != null ? t("performance.estimatedCaloriesValue", { value: monthCalories }) : "—"}
+            </Text>
+            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarCalories")}</Text>
+          </View>
         </View>
       </FadeSlideIn>
 
@@ -491,6 +504,9 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
               {new Date(session.startedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
               {" · "}
               {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              {formatEstimatedCalories(session.estimatedCalories) != null
+                ? ` · ${t("performance.sessionEstimatedCalories", { value: formatEstimatedCalories(session.estimatedCalories) })}`
+                : ""}
             </Text>
           )}
 

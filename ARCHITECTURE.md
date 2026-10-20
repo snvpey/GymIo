@@ -998,3 +998,24 @@ file, sans changer le contrat pour les clients existants.
 - **Limite connue** : deux rejeux strictement simultanés du même
   `clientRequestId` violeraient la contrainte unique (500). La file rejoue en
   série, ce cas ne se produit pas en pratique.
+
+## 25. KAN-62 : calories estimées, décisions
+
+Besoin.txt section 28 (et 24/30) : calories par série, par exercice, par séance et sur une
+période, toujours présentées comme une estimation.
+
+- **Seule donnée source : `Exercise.estimatedCaloriesPerMinute`.** Aucune nouvelle colonne,
+  aucune migration : tout est calculé à la volée (`com.gymio.session.CalorieEstimator`), comme
+  le reste des statistiques (règle 77, une série supprimée ne compte plus).
+- **Série** : `kcal/min × durée / 60`. Série en répétitions sans durée : temps d'effort supposé
+  de 3 s par répétition (`CalorieEstimator.SECONDS_PER_REPETITION`). Arrondi à 0,1 kcal.
+- **Pas de valeur inventée** (règle 76) : exercice sans kcal/min (ex. exercice perso) ou série
+  vide → `estimatedCalories = null`, jamais `0`. Les agrégats somment les valeurs non nulles et
+  valent `null` si aucune série n'est estimable.
+- **API** : `estimatedCalories` ajouté à `SetResponse`, `SessionExerciseResponse` et
+  `SessionDetailResponse` ; `GET /api/statistics/calories?from=yyyy-MM-dd&to=yyyy-MM-dd`
+  (bornes incluses, jours UTC, séances `COMPLETED` seulement comme le calendrier d'activité,
+  366 jours max, sinon `errorCode=statistics.invalid-period`).
+- **Frontend** : affichage arrondi au kcal avec "≈" et "(estimation)" (clés i18n), dans
+  l'en-tête de la séance, le détail d'une séance (Performance › Activité) et la carte "Ce
+  mois-ci".
