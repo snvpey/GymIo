@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.RegisterRequest;
+import com.gymio.common.enums.ExperienceLevel;
+import com.gymio.performance.dto.ExerciseLevelResponse;
 import com.gymio.performance.dto.PersonalRecordsResponse;
 import com.gymio.session.dto.CreateSetRequest;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.StartSessionRequest;
+import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.workout.dto.CreateOrUpdateWorkoutRequest;
 import com.gymio.workout.dto.WorkoutDetailResponse;
 import com.gymio.workout.dto.WorkoutExerciseRequest;
@@ -101,6 +104,74 @@ class PerformanceControllerTest {
                 url("/api/performance/exercises/" + benchPressId + "/last"), HttpMethod.GET, authorized(token), Map.class);
         assertThat(last.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(((List<?>) last.getBody().get("sets"))).hasSize(2);
+    }
+
+    @Test
+    void exerciseLevel_isComputedFromSetsAndBodyWeight() {
+        String token = registerAndGetToken("lea@example.com", "Lea");
+        String benchPressId = findExerciseIdByCode(token, "BENCH_PRESS");
+
+        ResponseEntity<ExerciseLevelResponse> before = restTemplate.exchange(
+                url("/api/performance/exercises/" + benchPressId + "/level"),
+                HttpMethod.GET,
+                authorized(token),
+                ExerciseLevelResponse.class);
+        assertThat(before.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(before.getBody().level()).isNull();
+        assertThat(before.getBody().unavailableReason()).isEqualTo(ExerciseLevelUnavailableReason.NO_DATA);
+
+        var workoutRequest = new CreateOrUpdateWorkoutRequest(
+                "Push day",
+                null,
+                null,
+                List.of(new WorkoutExerciseRequest(UUID.fromString(benchPressId), null, null, null, null, null)));
+        WorkoutDetailResponse workout = restTemplate
+                .exchange(url("/api/workouts"), HttpMethod.POST, authorized(token, workoutRequest), WorkoutDetailResponse.class)
+                .getBody();
+        SessionDetailResponse session = restTemplate
+                .exchange(
+                        url("/api/workout-sessions"),
+                        HttpMethod.POST,
+                        authorized(token, new StartSessionRequest(workout.id())),
+                        SessionDetailResponse.class)
+                .getBody();
+        var sessionExerciseId = session.exercises().get(0).sessionExerciseId();
+        restTemplate.exchange(
+                url("/api/workout-sessions/" + session.id() + "/session-exercises/" + sessionExerciseId + "/sets"),
+                HttpMethod.POST,
+                authorized(token, new CreateSetRequest(1, null, new BigDecimal("80"), null)),
+                Object.class);
+
+        ResponseEntity<ExerciseLevelResponse> withoutWeight = restTemplate.exchange(
+                url("/api/performance/exercises/" + benchPressId + "/level"),
+                HttpMethod.GET,
+                authorized(token),
+                ExerciseLevelResponse.class);
+        assertThat(withoutWeight.getBody().unavailableReason())
+                .isEqualTo(ExerciseLevelUnavailableReason.BODY_WEIGHT_REQUIRED);
+
+        restTemplate.exchange(
+                url("/api/users/me/body-measurements"),
+                HttpMethod.POST,
+                authorized(token, new BodyMeasurementRequest(new BigDecimal("80"), null, null, null, null)),
+                Object.class);
+
+        ResponseEntity<ExerciseLevelResponse> level = restTemplate.exchange(
+                url("/api/performance/exercises/" + benchPressId + "/level"),
+                HttpMethod.GET,
+                authorized(token),
+                ExerciseLevelResponse.class);
+        // 1RM 80 kg / 80 kg = 1.00 -> INTERMEDIATE on the bench press
+        assertThat(level.getBody().level()).isEqualTo(ExperienceLevel.INTERMEDIATE);
+        assertThat(level.getBody().basis()).isEqualTo(ExerciseLevelBasis.RELATIVE_STRENGTH);
+        assertThat(level.getBody().sessionCount()).isEqualTo(1);
+
+        ResponseEntity<ExerciseLevelResponse[]> levels = restTemplate.exchange(
+                url("/api/performance/exercises/levels"), HttpMethod.GET, authorized(token), ExerciseLevelResponse[].class);
+        assertThat(levels.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(levels.getBody()).hasSize(1);
+        assertThat(levels.getBody()[0].exerciseCode()).isEqualTo("BENCH_PRESS");
+        assertThat(levels.getBody()[0].level()).isEqualTo(ExperienceLevel.INTERMEDIATE);
     }
 
     private String findExerciseIdByCode(String token, String code) {

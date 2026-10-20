@@ -10,6 +10,9 @@ public interface BodyMeasurementRepository extends JpaRepository<BodyMeasurement
 
     Optional<BodyMeasurement> findFirstByUserIdOrderByMeasuredAtDesc(UUID userId);
 
+    /** Latest measurement that actually carries a weight (a row may only hold circumferences). */
+    Optional<BodyMeasurement> findFirstByUserIdAndWeightKgIsNotNullOrderByMeasuredAtDesc(UUID userId);
+
     Page<BodyMeasurement> findByUserIdOrderByMeasuredAtDesc(UUID userId, Pageable pageable);
 
     long countByUserId(UUID userId);

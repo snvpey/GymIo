@@ -643,6 +643,12 @@ function EvolutionTab({
     queryFn: () => performanceService.getProgression(selectedExerciseId as string, metric, "ALL"),
     enabled: !!selectedExerciseId,
   });
+  // Per-exercise level (Besoin.txt section 9), computed by the backend: only displayed here.
+  const exerciseLevelQuery = useQuery({
+    queryKey: ["exercise-level", selectedExerciseId],
+    queryFn: () => performanceService.getExerciseLevel(selectedExerciseId as string),
+    enabled: !!selectedExerciseId,
+  });
   // Scoped to the last 30 days per the product request ("les 3 muscles les plus ciblés ces 30
   // derniers jours") - the backend also serves an all-time view, not used here.
   const muscleStatsQuery = useQuery({
@@ -803,7 +809,39 @@ function EvolutionTab({
         </Card>
       </FadeSlideIn>
 
-      <FadeSlideIn index={2}>
+      {selectedExerciseId && exerciseLevelQuery.data && (
+        <FadeSlideIn index={2}>
+          <Card>
+            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.exerciseLevelTitle")}</Text>
+            {exerciseLevelQuery.data.level ? (
+              <>
+                <Text style={{ color: tokens.textPrimary, ...typography.headline, marginTop: 2 }}>
+                  {t(`performance.exerciseLevel${exerciseLevelQuery.data.level}`)}
+                </Text>
+                {exerciseLevelQuery.data.basis && exerciseLevelQuery.data.value != null && (
+                  <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: 2 }}>
+                    {t(`performance.exerciseLevelBasis${exerciseLevelQuery.data.basis}`, {
+                      value:
+                        exerciseLevelQuery.data.basis === "RELATIVE_STRENGTH"
+                          ? exerciseLevelQuery.data.value.toFixed(2).replace(".", ",")
+                          : String(Math.round(exerciseLevelQuery.data.value)),
+                    })}
+                  </Text>
+                )}
+                <Text style={{ color: tokens.textTertiary, ...typography.caption, marginTop: 2 }}>
+                  {t("performance.exerciseLevelEstimate")}
+                </Text>
+              </>
+            ) : (
+              <Text style={{ color: tokens.textSecondary, marginTop: spacing.xs }}>
+                {t(`performance.exerciseLevelUnavailable${exerciseLevelQuery.data.unavailableReason ?? "NO_DATA"}`)}
+              </Text>
+            )}
+          </Card>
+        </FadeSlideIn>
+      )}
+
+      <FadeSlideIn index={3}>
         <Card>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginTop: 0 }]}>{t("performance.muscleAnalysis")}</Text>
