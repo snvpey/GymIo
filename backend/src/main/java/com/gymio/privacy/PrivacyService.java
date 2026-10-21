@@ -4,6 +4,7 @@ import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.privacy.dto.ConsentResponse;
 import com.gymio.privacy.dto.DataExportResponse;
+import com.gymio.privacy.dto.PolicyVersionResponse;
 import com.gymio.session.WorkoutSessionService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
@@ -26,6 +27,7 @@ public class PrivacyService {
     private final WorkoutService workoutService;
     private final WorkoutSessionService workoutSessionService;
     private final PasswordEncoder passwordEncoder;
+    private final LegalProperties legalProperties;
 
     public PrivacyService(
             ConsentRepository consentRepository,
@@ -33,13 +35,19 @@ public class PrivacyService {
             UserService userService,
             WorkoutService workoutService,
             WorkoutSessionService workoutSessionService,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            LegalProperties legalProperties) {
         this.consentRepository = consentRepository;
         this.userRepository = userRepository;
         this.userService = userService;
         this.workoutService = workoutService;
         this.workoutSessionService = workoutSessionService;
         this.passwordEncoder = passwordEncoder;
+        this.legalProperties = legalProperties;
+    }
+
+    public PolicyVersionResponse getCurrentPolicyVersion() {
+        return new PolicyVersionResponse(legalProperties.currentPolicyVersion());
     }
 
     @Transactional(readOnly = true)
@@ -59,12 +67,19 @@ public class PrivacyService {
                 });
 
         boolean wasGranted = consent.isGranted();
+        String currentVersion = legalProperties.currentPolicyVersion();
+        boolean acceptsNewVersion = wasGranted && granted && !currentVersion.equals(consent.getPolicyVersion());
         consent.setGranted(granted);
         Instant now = Instant.now();
-        if (granted && !wasGranted) {
+        if (granted && (!wasGranted || acceptsNewVersion)) {
             consent.setGrantedAt(now);
         } else if (!granted && wasGranted) {
             consent.setRevokedAt(now);
+        }
+        // KAN-105: proof of which terms/policy version was accepted. Only set on grant: a
+        // revocation keeps the version that had been accepted, so the history stays provable.
+        if (granted) {
+            consent.setPolicyVersion(currentVersion);
         }
 
         return ConsentResponse.from(consentRepository.save(consent));

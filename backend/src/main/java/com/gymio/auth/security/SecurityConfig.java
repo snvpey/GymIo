@@ -19,6 +19,7 @@ public class SecurityConfig {
         "/api/auth/login",
         "/api/auth/availability/**",
         "/api/media/files/**",
+        "/api/privacy/policy-version",
         "/docs/**",
         "/v3/api-docs/**",
         "/swagger-ui/**"

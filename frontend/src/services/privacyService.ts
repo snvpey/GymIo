@@ -17,7 +17,12 @@ export interface DataExport {
   exportedAt: string;
 }
 
+export interface PolicyVersion {
+  currentPolicyVersion: string;
+}
+
 export const privacyService = {
+  getPolicyVersion: () => apiClient.get<PolicyVersion>("/privacy/policy-version"),
   getConsents: () => apiClient.get<Consent[]>("/privacy/consents"),
   updateConsent: (consentType: string, granted: boolean) =>
     apiClient.put<Consent>(`/privacy/consents/${consentType}`, { granted }),
