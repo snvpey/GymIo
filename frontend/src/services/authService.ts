@@ -28,6 +28,8 @@ export interface RegisterInput {
   heightCm: number | null;
   declaredLevel: ExperienceLevel | null;
   phoneNumber: string | null;
+  // Required true by the backend whenever weightKg or heightCm is sent (BODY_DATA consent, KAN-106).
+  bodyDataConsent: boolean;
 }
 
 export interface AvailabilityResult {

@@ -46,7 +46,7 @@ class AuthControllerTest {
     private TestRestTemplate restTemplate;
 
     private static RegisterRequest registerRequest(String email, String displayName) {
-        return new RegisterRequest(email, "password123", "Bob", "Builder", displayName, null, null, null, null, null, null);
+        return new RegisterRequest(email, "password123", "Bob", "Builder", displayName, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -113,7 +113,7 @@ class AuthControllerTest {
     void register_allowsOmittingOptionalFields() {
         RegisterRequest request =
                 new RegisterRequest(
-                        "ida@example.com", "password123", "Ida", "Nowak", "ida", null, null, null, null, null, null);
+                        "ida@example.com", "password123", "Ida", "Nowak", "ida", null, null, null, null, null, null, null);
 
         ResponseEntity<AuthResponse> response =
                 restTemplate.postForEntity(url("/api/auth/register"), request, AuthResponse.class);

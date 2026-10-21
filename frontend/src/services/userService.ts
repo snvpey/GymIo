@@ -56,6 +56,8 @@ export const userService = {
   // size=200 - the backend defaults to 20 (@PageableDefault), which would silently truncate the
   // history used for the profile's weight-progression chart the same way exerciseService.search()
   // used to truncate the exercise catalog before that was fixed.
+  // Explicit user decision only (offered after revoking the BODY_DATA consent), never silent.
+  deleteAllBodyMeasurements: () => apiClient.delete<void>("/users/me/body-measurements"),
   getBodyMeasurementHistory: () => apiClient.get<Page<BodyMeasurement>>("/users/me/body-measurements?size=200"),
   // avatarUrl: null clears the avatar (reverts to the default placeholder).
   updateAvatar: (avatarUrl: string | null) => apiClient.put<UserProfile>("/users/me/avatar", { avatarUrl }),

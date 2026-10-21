@@ -97,6 +97,8 @@ export class GymioApi {
       heightCm: 180,
       declaredLevel: "BEGINNER",
       phoneNumber: null,
+      // Weight/height are refused without the explicit BODY_DATA consent (KAN-106).
+      bodyDataConsent: true,
     });
     const user: TestUser = { ...credentials, token: auth.accessToken };
     await this.withToken(user.token).send("PUT", "/privacy/consents/TERMS_AND_CONDITIONS", { granted: true });

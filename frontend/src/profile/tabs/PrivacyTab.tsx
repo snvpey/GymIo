@@ -11,15 +11,17 @@ import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { useAuthStore } from "@/auth/useAuthStore";
-import { privacyService } from "@/services/privacyService";
+import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
-import { UserProfile } from "@/services/userService";
+import { UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 
 // Health data & personalization match the Figma "Confidentialité" frame's two consent toggles;
 // analytics/marketing are kept too since they're real, already-working consent types the Figma
 // frame simply doesn't happen to show.
+// BODY_DATA (KAN-106) is enforced server side: body measurement writes are refused without it.
 const CONSENT_TYPES = [
+  { type: BODY_DATA_CONSENT, labelKey: "privacy.consentTypeBodyData", descriptionKey: "privacy.consentTypeBodyDataDescription" },
   { type: "HEALTH_DATA", labelKey: "privacy.consentTypeHealthData", descriptionKey: "privacy.consentTypeHealthDataDescription" },
   { type: "PERSONALIZATION", labelKey: "privacy.consentTypePersonalization", descriptionKey: "privacy.consentTypePersonalizationDescription" },
   { type: "ANALYTICS", labelKey: "privacy.consentTypeAnalytics", descriptionKey: "privacy.consentTypeAnalyticsDescription" },
@@ -61,11 +63,32 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
   const updateConsentMutation = useMutation({
     mutationFn: ({ type, granted }: { type: string; granted: boolean }) => privacyService.updateConsent(type, granted),
-    onSuccess: () => {
+    onSuccess: (_consent, { type, granted }) => {
       queryClient.invalidateQueries({ queryKey: ["privacy-consents"] });
       setShowSuccess(true);
+      if (type === BODY_DATA_CONSENT && !granted) {
+        askAboutExistingBodyData();
+      }
     },
   });
+
+  const deleteBodyDataMutation = useMutation({
+    mutationFn: userService.deleteAllBodyMeasurements,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      setShowSuccess(true);
+    },
+    onError: () => showAlert(t("privacy.bodyDataDeleteError")),
+  });
+
+  // Revoking BODY_DATA only blocks new entries: what is already stored is kept unless the user
+  // explicitly chooses to erase it here (no silent deletion, KAN-106).
+  const askAboutExistingBodyData = () => {
+    showAlert(t("privacy.bodyDataRevokedTitle"), t("privacy.bodyDataRevokedMessage"), [
+      { text: t("privacy.bodyDataKeep"), style: "cancel" },
+      { text: t("privacy.bodyDataDelete"), style: "destructive", onPress: () => deleteBodyDataMutation.mutate() },
+    ]);
+  };
 
   const exportMutation = useMutation({
     mutationFn: privacyService.exportData,

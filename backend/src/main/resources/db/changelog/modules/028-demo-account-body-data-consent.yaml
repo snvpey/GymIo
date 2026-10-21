@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 028-demo-account-body-data-consent
+      author: gymio
+      context: dev
+      comment: >
+        KAN-106 (consentement BODY_DATA). Les mensurations ne s'enregistrent plus sans le
+        consentement explicite BODY_DATA. Le compte démo (seed 012, contexte dev uniquement) a
+        déjà un historique de mensurations : on lui accorde le consentement pour que ses données
+        de démo restent cohérentes et qu'il puisse continuer à en saisir. Idempotent : ne fait
+        rien si le compte démo est absent ou si une ligne BODY_DATA existe déjà.
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO consents (id, user_id, consent_type, granted, granted_at)
+              SELECT gen_random_uuid(), u.id, 'BODY_DATA', true, now()
+              FROM users u
+              WHERE u.id = '11111111-1111-1111-1111-111111111111'
+                AND NOT EXISTS (
+                  SELECT 1 FROM consents c
+                  WHERE c.user_id = u.id AND c.consent_type = 'BODY_DATA'
+                );
+      rollback:
+        - sql:
+            sql: >
+              DELETE FROM consents
+              WHERE user_id = '11111111-1111-1111-1111-111111111111' AND consent_type = 'BODY_DATA';

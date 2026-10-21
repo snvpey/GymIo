@@ -5,6 +5,9 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface BodyMeasurementRepository extends JpaRepository<BodyMeasurement, UUID> {
 
@@ -13,4 +16,8 @@ public interface BodyMeasurementRepository extends JpaRepository<BodyMeasurement
     Page<BodyMeasurement> findByUserIdOrderByMeasuredAtDesc(UUID userId, Pageable pageable);
 
     long countByUserId(UUID userId);
+
+    @Modifying
+    @Query("delete from BodyMeasurement m where m.user.id = :userId")
+    int deleteAllByUserId(@Param("userId") UUID userId);
 }
