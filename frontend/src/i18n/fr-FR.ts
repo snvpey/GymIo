@@ -217,6 +217,8 @@ export default {
     consentTypeAnalyticsDescription: "Aide à améliorer l'application (aucune donnée revendue à des tiers).",
     consentTypeMarketing: "Communications marketing",
     consentTypeMarketingDescription: "Reçois des nouveautés sur l'application par e-mail.",
+    consentTypeAiTraining: "Amélioration de l'IA",
+    consentTypeAiTrainingDescription: "Autorise une copie pseudonymisée de tes séances terminées (exercices, séries, charges, sans nom, notes ni poids) dans un jeu de données séparé pour entraîner l'IA. Le retrait supprime ces copies.",
     consentTypeHealthData: "Données de santé",
     consentTypeHealthDataDescription: "Synchroniser l'activité et le nombre de pas depuis Apple Santé.",
     consentTypePersonalization: "Personnalisation",

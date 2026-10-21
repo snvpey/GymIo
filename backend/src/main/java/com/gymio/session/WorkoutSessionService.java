@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -55,6 +56,7 @@ public class WorkoutSessionService {
     private final ExerciseTranslationRepository exerciseTranslationRepository;
     private final ExerciseRepository exerciseRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public WorkoutSessionService(
             WorkoutSessionRepository workoutSessionRepository,
@@ -64,7 +66,8 @@ public class WorkoutSessionService {
             WorkoutExerciseRepository workoutExerciseRepository,
             ExerciseTranslationRepository exerciseTranslationRepository,
             ExerciseRepository exerciseRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.workoutSessionRepository = workoutSessionRepository;
         this.sessionExerciseRepository = sessionExerciseRepository;
         this.setRepository = setRepository;
@@ -73,6 +76,7 @@ public class WorkoutSessionService {
         this.exerciseTranslationRepository = exerciseTranslationRepository;
         this.exerciseRepository = exerciseRepository;
         this.userRepository = userRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -343,7 +347,9 @@ public class WorkoutSessionService {
         WorkoutSession session = requireInProgressSession(userId, sessionId);
         session.setStatus(SessionStatus.COMPLETED);
         session.setEndedAt(Instant.now());
-        return toDetail(workoutSessionRepository.save(session));
+        SessionDetailResponse detail = toDetail(workoutSessionRepository.save(session));
+        eventPublisher.publishEvent(new SessionCompletedEvent(userId, sessionId));
+        return detail;
     }
 
     @Transactional

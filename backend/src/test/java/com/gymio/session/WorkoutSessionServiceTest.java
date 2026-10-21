@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class WorkoutSessionServiceTest {
@@ -61,6 +62,9 @@ class WorkoutSessionServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private WorkoutSessionService service;
 
     @BeforeEach
@@ -73,7 +77,8 @@ class WorkoutSessionServiceTest {
                 workoutExerciseRepository,
                 exerciseTranslationRepository,
                 exerciseRepository,
-                userRepository);
+                userRepository,
+                eventPublisher);
     }
 
     private static void setId(Object entity, UUID id) {
