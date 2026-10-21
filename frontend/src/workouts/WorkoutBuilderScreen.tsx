@@ -15,6 +15,7 @@ import { BodyMap, BodyMapView, MuscleSelectionState } from "@/components/BodyMap
 import { muscleService } from "@/services/muscleService";
 import { recommendationService, VarietyPreference, WorkoutBuilderResult } from "@/services/recommendationService";
 import { workoutService } from "@/services/workoutService";
+import { formatBuilderWarning } from "./builderWarnings";
 
 export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void; onCreated: () => void }) {
   const { t } = useTranslation();
@@ -148,7 +149,7 @@ function WorkoutBuilderResults({ result, onCreated }: { result: WorkoutBuilderRe
         <Card>
           {result.warnings.map((warning) => (
             <Text key={warning} style={{ color: tokens.error }}>
-              {t("builder.warningPrefix")}: {warning.replace("no-candidates-for-muscle:", "")}
+              {t("builder.warningPrefix")}: {formatBuilderWarning(warning, t)}
             </Text>
           ))}
         </Card>

@@ -4,6 +4,7 @@ import com.gymio.ai.AIRankingContext;
 import com.gymio.ai.AIService;
 import com.gymio.ai.CandidateSummary;
 import com.gymio.common.enums.VarietyPreference;
+import com.gymio.constraint.PhysicalConstraintService;
 import com.gymio.exercise.ExerciseService;
 import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleTargetResponse;
@@ -40,16 +41,19 @@ public class WorkoutBuilderService {
     private final SessionExerciseRepository sessionExerciseRepository;
     private final SetRepository setRepository;
     private final AIService aiService;
+    private final PhysicalConstraintService physicalConstraintService;
 
     public WorkoutBuilderService(
             ExerciseService exerciseService,
             SessionExerciseRepository sessionExerciseRepository,
             SetRepository setRepository,
-            AIService aiService) {
+            AIService aiService,
+            PhysicalConstraintService physicalConstraintService) {
         this.exerciseService = exerciseService;
         this.sessionExerciseRepository = sessionExerciseRepository;
         this.setRepository = setRepository;
         this.aiService = aiService;
+        this.physicalConstraintService = physicalConstraintService;
     }
 
     @Transactional(readOnly = true)
@@ -68,12 +72,15 @@ public class WorkoutBuilderService {
             }
         }
 
-        List<RulesEngine.Candidate> candidates = List.copyOf(candidatesById.values());
+        RulesEngine.ConstraintFilterResult constraintFilter = RulesEngine.excludeIncompatibleWithConstraints(
+                List.copyOf(candidatesById.values()), physicalConstraintService.activeBodyAreas(userId));
+        List<RulesEngine.Candidate> candidates = constraintFilter.compatible();
         Set<UUID> recentlyPerformedExerciseIds = findRecentlyPerformedExerciseIds(userId);
         List<ProposedExerciseResponse> ranked =
                 RulesEngine.rankCandidates(candidates, request.targetMuscleCodes(), recentlyPerformedExerciseIds);
         ranked = applyAiReorderIfAvailable(ranked, request);
-        List<String> warnings = new ArrayList<>(RulesEngine.findMusclesWithoutCandidates(candidates, request.targetMuscleCodes()));
+        List<String> warnings = new ArrayList<>(constraintFilter.warnings());
+        warnings.addAll(RulesEngine.findMusclesWithoutCandidates(candidates, request.targetMuscleCodes()));
         warnings.addAll(RulesEngine.checkMuscleFrequencyWarnings(request.sessionsPerWeek(), request.targetMuscleCodes()));
 
         int exercisesPerSession = clamp(
