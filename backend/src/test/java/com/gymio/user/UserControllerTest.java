@@ -77,7 +77,7 @@ class UserControllerTest {
 
         ResponseEntity<UserProfileResponse> profileAfterMeasurement = restTemplate.exchange(
                 url("/api/users/me"), HttpMethod.GET, authorized(token), UserProfileResponse.class);
-        assertThat(profileAfterMeasurement.getBody().latestWeightKg()).isEqualTo(new BigDecimal("62.5"));
+        assertThat(profileAfterMeasurement.getBody().latestWeightKg()).isEqualByComparingTo("62.5");
 
         ResponseEntity<Map> history = restTemplate.exchange(
                 url("/api/users/me/body-measurements"), HttpMethod.GET, authorized(token), Map.class);
