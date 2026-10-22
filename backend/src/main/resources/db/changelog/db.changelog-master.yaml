@@ -47,3 +47,5 @@ databaseChangeLog:
       file: db/changelog/modules/026-body-map-missing-muscle-positions.yaml
   - include:
       file: db/changelog/modules/027-set-client-request-id.yaml
+  - include:
+      file: db/changelog/modules/028-media-url-canonical.yaml

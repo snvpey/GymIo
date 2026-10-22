@@ -74,7 +74,7 @@ public class MediaStorageService {
             throw new IllegalStateException("Failed to store uploaded file", e);
         }
 
-        return new MediaUploadResponse("/api/media/files/" + filename);
+        return new MediaUploadResponse(MediaUrls.FILES_PATH + filename);
     }
 
     public ResponseEntity<Resource> load(String filename) {
@@ -88,7 +88,10 @@ public class MediaStorageService {
             String contentType = Files.probeContentType(file);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_TYPE, contentType != null ? contentType : "application/octet-stream")
-                    .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable")
+                    // private: the response is only reachable through a per-owner signed URL, shared
+                    // caches must not keep it. The content never changes for a given name, so the
+                    // device may keep it (offline display, KAN-107).
+                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=31536000, immutable")
                     .body(resource);
         } catch (IOException e) {
             throw new IllegalStateException("Failed to read stored file: " + filename, e);

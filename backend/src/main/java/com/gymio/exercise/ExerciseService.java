@@ -11,6 +11,7 @@ import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleSearchResultResponse;
 import com.gymio.exercise.dto.MuscleTargetRequest;
 import com.gymio.exercise.dto.MuscleTargetResponse;
+import com.gymio.media.MediaUrls;
 import com.gymio.muscle.Muscle;
 import com.gymio.muscle.MuscleRepository;
 import com.gymio.user.User;
@@ -239,8 +240,9 @@ public class ExerciseService {
         exercise.setOwnerUser(owner);
         exercise.setMovementType(request.movementType());
         exercise.setInstructions(request.instructions());
-        exercise.setPhotoUrl(request.photoUrl());
-        exercise.setVideoUrl(request.videoUrl());
+        // Canonical unsigned references only, never the signed URL the client echoes back (KAN-107).
+        exercise.setPhotoUrl(MediaUrls.canonicalize(request.photoUrl()));
+        exercise.setVideoUrl(MediaUrls.canonicalize(request.videoUrl()));
         exercise = exerciseRepository.save(exercise);
 
         ExerciseTranslation translation = new ExerciseTranslation();

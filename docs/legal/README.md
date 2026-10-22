@@ -58,9 +58,9 @@ Les valeurs entre `[[...]]` dans les textes sont des trous à remplir.
   `SessionSummaryResponse`) et pas les exercices personnalisés ni les médias. À vérifier et compléter
   (séries détaillées, exercices perso, abonnement) pour couvrir pleinement le droit d'accès / portabilité.
 
-- `/api/media/files/**` est en `permitAll` dans `SecurityConfig` : une photo de profil ou une vidéo
-  d'exercice est lisible par quiconque connaît l'URL. La politique dit "adresse non devinable" :
-  vérifier que les noms de fichiers sont bien aléatoires (UUID), ou passer ces routes en authentifié.
+- `/api/media/files/**` : traité par KAN-107. Noms de fichiers en UUID et accès uniquement via une URL
+  signée à durée limitée, remise au seul propriétaire (ARCHITECTURE.md section 25). La politique peut
+  préciser "adresse non devinable et à durée limitée".
 
 ## Sources utilisées
 

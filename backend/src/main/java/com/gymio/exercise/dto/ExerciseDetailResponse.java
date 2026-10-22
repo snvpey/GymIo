@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 public record ExerciseDetailResponse(
         UUID id,
@@ -19,4 +20,13 @@ public record ExerciseDetailResponse(
         List<MuscleTargetResponse> muscles,
         String photoUrl,
         String videoUrl,
-        String mediaAttribution) {}
+        String mediaAttribution) {
+
+    /** Copy with {@code photoUrl}/{@code videoUrl} mapped, used to sign user media (KAN-107). */
+    public ExerciseDetailResponse withMediaUrls(UnaryOperator<String> mapper) {
+        return new ExerciseDetailResponse(
+                id, code, name, description, systemExercise, movementType, estimatedCaloriesPerMinute,
+                instructions, measurementProfiles, muscles, mapper.apply(photoUrl), mapper.apply(videoUrl),
+                mediaAttribution);
+    }
+}
