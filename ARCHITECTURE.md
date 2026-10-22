@@ -1088,3 +1088,38 @@ file, sans changer le contrat pour les clients existants.
 - **Côté app** : ligne en lecture seule "Niveau calculé" sous le niveau
   déclaré dans l'onglet Identité, avec une phrase qui rappelle qu'il ne
   remplace pas le niveau déclaré.
+## 25. KAN-40 : niveau par exercice, décisions
+
+- **Calculé à la lecture, jamais stocké** (section 10 : pas de table pour une
+  donnée calculable). Aucune migration Liquibase. `ExerciseLevelService`
+  lit les séries, `ExerciseLevelCalculator` (pur, testé sans Spring) fait le
+  calcul.
+- **Endpoints** : `GET /api/performance/exercises/{id}/level` (un exercice,
+  404 si l'exercice n'est pas visible) et `GET /api/performance/exercises/levels`
+  (tous les exercices avec au moins une série, triés par nom). Réponse :
+  `level` (`ExperienceLevel` ou null), `basis`, `value`, `nextLevelThreshold`,
+  `sessionCount`, `unavailableReason` (`NO_DATA` / `BODY_WEIGHT_REQUIRED`,
+  codes traduits côté app).
+- **Base de calcul = meilleure performance enregistrée** (le niveau ne baisse
+  pas après une séance plus légère). Trois bases :
+  `RELATIVE_STRENGTH` (meilleur 1RM Epley sur la charge externe / dernier poids
+  mesuré), `MAX_REPETITIONS` (max de répétitions sur une série),
+  `MAX_DURATION_SECONDS` (durée max sur une série).
+- **Seuils centralisés dans `ExerciseLevelStandards`** : valeurs propres aux
+  exercices de base (développé couché 0,75 / 1,25 × poids de corps, squat
+  1,0 / 1,5, soulevé de terre 1,25 / 2,0, développé militaire 0,55 / 0,8,
+  curl 0,4 / 0,6, tractions 5 / 12 reps, pompes 15 / 35, dips 8 / 20,
+  planche 60 / 180 s). Les autres exercices (catalogue importé, exercices
+  perso) prennent des seuils par défaut, première base pour laquelle il y a
+  des données : ratio 0,5 / 1,0, puis 12 / 25 reps, puis 60 / 120 s. Ce sont
+  des repères heuristiques, ajustables sans migration.
+- **Séries au poids du corps exclues du ratio** (traction lestée, etc. :
+  `bodyWeightAtSetKg` renseigné) : la charge externe n'y est qu'un lest, elles
+  comptent en répétitions.
+- **Séances CANCELLED ignorées** (abandonnées ou "exclues des stats"), comme
+  les autres statistiques.
+- **Niveau déclaré jamais modifié.** Le niveau global calculé
+  (`User.calculatedLevel`) pourra s'appuyer sur `/levels` dans un ticket
+  séparé.
+- **App** : carte "Niveau sur cet exercice" dans l'onglet Évolution quand un
+  exercice est choisi, toujours présentée comme une estimation.

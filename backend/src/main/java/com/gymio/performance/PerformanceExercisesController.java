@@ -1,6 +1,7 @@
 package com.gymio.performance;
 
 import com.gymio.auth.security.AuthenticatedUser;
+import com.gymio.performance.dto.ExerciseLevelResponse;
 import com.gymio.performance.dto.ExerciseWithDataResponse;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,13 +20,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class PerformanceExercisesController {
 
     private final PerformanceService performanceService;
+    private final ExerciseLevelService exerciseLevelService;
 
-    public PerformanceExercisesController(PerformanceService performanceService) {
+    public PerformanceExercisesController(
+            PerformanceService performanceService, ExerciseLevelService exerciseLevelService) {
         this.performanceService = performanceService;
+        this.exerciseLevelService = exerciseLevelService;
     }
 
     @GetMapping
     public List<ExerciseWithDataResponse> getExercisesWithData(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         return performanceService.getExercisesWithData(authenticatedUser.id());
+    }
+
+    /**
+     * Level on every exercise the user has recorded sets for (Besoin.txt section 9). Base of the
+     * future global calculated level.
+     */
+    @GetMapping("/levels")
+    public List<ExerciseLevelResponse> getLevels(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return exerciseLevelService.getLevels(authenticatedUser.id());
     }
 }
