@@ -201,6 +201,7 @@ export default {
   terms: {
     title: "Conditions d'utilisation",
     bodyIntro: "Avant de continuer, merci de lire et d'accepter nos conditions d'utilisation et notre politique de confidentialité.",
+    updatedIntro: "Nos conditions d'utilisation et notre politique de confidentialité ont changé. Merci de les relire et de les accepter à nouveau pour continuer.",
     bodyText: "En créant un compte GymIo, vous acceptez que vos données de profil, mensurations, workouts et séances soient stockées pour vous fournir le service (suivi d'entraînement, statistiques, historique). Vous pouvez à tout moment consulter, exporter ou supprimer vos données depuis Profil > Confidentialité. GymIo ne revend aucune donnée personnelle à des tiers. Le contenu que vous créez (exercices personnalisés, workouts) reste le vôtre ; le contenu et les médias fournis par GymIo (catalogue d'exercices, visuels) sont soumis à leurs propres licences d'attribution, affichées lorsque c'est requis. GymIo est un outil de suivi et ne fournit pas de conseil médical : consultez un professionnel de santé avant de démarrer un programme d'entraînement, en particulier en cas de condition médicale préexistante. Ces conditions peuvent évoluer ; en cas de changement important, il vous sera demandé de les accepter à nouveau.",
     acceptCheckbox: "J'ai lu et j'accepte les conditions d'utilisation et la politique de confidentialité.",
     continueButton: "Continuer",

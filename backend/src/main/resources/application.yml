@@ -31,6 +31,10 @@ springdoc:
   swagger-ui:
     path: /docs
 gymio:
+  legal:
+    # Version of the terms of use / privacy policy in force (docs/legal/README.md). Stored on each
+    # consent when granted; changing it makes the terms screen reappear for every user (KAN-105).
+    current-policy-version: ${GYMIO_POLICY_VERSION:2026-10-draft-1}
   jwt:
     # Secret is injected via GYMIO_JWT_SECRET env var in every profile — never hardcoded.
     secret: ${GYMIO_JWT_SECRET}

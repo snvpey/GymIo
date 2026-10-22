@@ -9,14 +9,15 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { LoadingState } from "@/components/LoadingState";
 import { privacyService } from "@/services/privacyService";
-
 // Reuses the existing generic consent system (see PrivacyController/PrivacyService on the
 // backend) with a dedicated consentType rather than a new table/endpoint just for this.
-const TERMS_CONSENT_TYPE = "TERMS_AND_CONDITIONS";
+import { getTermsStatus, TERMS_CONSENT_TYPE } from "@/auth/termsAcceptance";
+
 
 /**
  * Gates the authenticated app (item 8): a user cannot reach the main tabs until they accept the
- * terms - this is mandatory and re-shown on every login until accepted.
+ * terms - this is mandatory and re-shown on every login until accepted. KAN-105: also re-shown
+ * when the accepted version differs from the backend's current policy version.
  *
  * Used to also force a camera/photo-library permissions step right after the terms, on every
  * login - removed ("les autorisations de l'appli sont juste demandées à l'installation/première
@@ -28,21 +29,22 @@ const TERMS_CONSENT_TYPE = "TERMS_AND_CONDITIONS";
 export function TermsGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const consentsQuery = useQuery({ queryKey: ["consents"], queryFn: privacyService.getConsents });
+  const policyVersionQuery = useQuery({ queryKey: ["policyVersion"], queryFn: privacyService.getPolicyVersion });
 
-  if (consentsQuery.isLoading) {
+  if (consentsQuery.isLoading || policyVersionQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
   }
 
-  const termsAccepted = consentsQuery.data?.some((c) => c.consentType === TERMS_CONSENT_TYPE && c.granted) ?? false;
+  const termsStatus = getTermsStatus(consentsQuery.data, policyVersionQuery.data?.currentPolicyVersion);
 
-  if (!termsAccepted) {
-    return <TermsStep />;
+  if (termsStatus !== "accepted") {
+    return <TermsStep outdated={termsStatus === "outdated"} />;
   }
 
   return <>{children}</>;
 }
 
-function TermsStep() {
+function TermsStep({ outdated }: { outdated: boolean }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
@@ -63,7 +65,7 @@ function TermsStep() {
         ]}>
         <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("terms.title")}</Text>
         <Text style={{ color: tokens.textSecondary, ...typography.body, marginBottom: spacing.lg }}>
-          {t("terms.bodyIntro")}
+          {t(outdated ? "terms.updatedIntro" : "terms.bodyIntro")}
         </Text>
         <View style={[styles.textCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
           <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("terms.bodyText")}</Text>

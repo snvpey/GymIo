@@ -65,7 +65,8 @@ class PrivacyServiceEventsTest {
                 workoutSessionService,
                 passwordEncoder,
                 physicalConstraintService,
-                eventPublisher);
+                eventPublisher,
+                new LegalProperties("test-policy-version"));
     }
 
     @Test

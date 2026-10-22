@@ -5,6 +5,7 @@ import com.gymio.privacy.dto.ConsentResponse;
 import com.gymio.privacy.dto.ConsentUpdateRequest;
 import com.gymio.privacy.dto.DataExportResponse;
 import com.gymio.privacy.dto.DeleteAccountRequest;
+import com.gymio.privacy.dto.PolicyVersionResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,12 @@ public class PrivacyController {
 
     public PrivacyController(PrivacyService privacyService) {
         this.privacyService = privacyService;
+    }
+
+    /** Public (see SecurityConfig): the current terms/privacy policy version, KAN-105. */
+    @GetMapping("/policy-version")
+    public PolicyVersionResponse getPolicyVersion() {
+        return privacyService.getCurrentPolicyVersion();
     }
 
     @GetMapping("/consents")

@@ -40,10 +40,11 @@ Les valeurs entre `[[...]]` dans les textes sont des trous à remplir.
 
 ## Écarts constatés entre le code et les textes (à traiter dans d'autres tickets)
 
-- `Consent.policyVersion` existe en base (`009-consent.yaml`) mais n'est **jamais renseigné** par
-  `PrivacyService.updateConsent`. Il faudrait enregistrer la version des CGU/politique acceptée
-  (ex. `2026-10-draft-1`) pour prouver le consentement et pouvoir redemander l'acceptation après
-  une modification importante, comme le promet `terms.bodyText`.
+- ~~`Consent.policyVersion` jamais renseigné~~ : traité par KAN-105. La version courante est la
+  propriété `gymio.legal.current-policy-version` (variable `GYMIO_POLICY_VERSION`, défaut
+  `2026-10-draft-1`), exposée publiquement par `GET /api/privacy/policy-version` et enregistrée sur
+  chaque consentement accordé. `TermsGate` réaffiche l'écran CGU si la version acceptée diffère.
+  **Quand le texte change de façon importante, il faut incrémenter cette version.**
 - Les **mensurations** (poids, taille, tour de taille...) sont des données de santé par croisement
   selon la CNIL (poids associé à la taille). Elles sont aujourd'hui saisies sans consentement explicite
   dédié. Proposition : un consentement `BODY_DATA` demandé au premier ajout de mensuration, refusable
