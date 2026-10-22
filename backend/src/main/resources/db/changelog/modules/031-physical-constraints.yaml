@@ -1,0 +1,43 @@
+databaseChangeLog:
+  - changeSet:
+      id: 031-create-user-physical-constraints
+      author: gymio
+      comment: >
+        KAN-76 (contraintes physiques, BESOIN.md section 41). Collecte minimale : une ligne par
+        zone du corps déclarée par l'utilisateur (code fermé, voir BodyArea), sans texte libre,
+        sans gravité, sans description médicale. Saisie autorisée seulement avec le consentement
+        PHYSICAL_CONSTRAINTS ; le retrait de ce consentement supprime les lignes. Suppression du
+        compte : cascade sur users(id).
+      changes:
+        - createTable:
+            tableName: user_physical_constraints
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_physical_constraints_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: body_area
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: user_physical_constraints
+            columnNames: user_id, body_area
+            constraintName: uq_user_physical_constraints_user_area

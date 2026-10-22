@@ -13,10 +13,13 @@ import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { CreateSetInput, SessionExercise, sessionService } from "@/services/sessionService";
+import { formatEstimatedCalories } from "@/utils/calories";
 import { WorkoutExercise, workoutService } from "@/services/workoutService";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
+import { useRestTimerStore } from "@/sessions/useRestTimerStore";
+import { RestTimerCard } from "@/sessions/RestTimerCard";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
 function formatElapsed(totalSeconds: number): string {
@@ -71,6 +74,7 @@ export function SessionScreen({
   const completeMutation = useMutation({
     mutationFn: () => sessionService.complete(sessionId),
     onSuccess: () => {
+      useRestTimerStore.getState().skip();
       invalidate();
       onComplete?.();
     },
@@ -78,6 +82,7 @@ export function SessionScreen({
   const cancelMutation = useMutation({
     mutationFn: () => sessionService.cancel(sessionId),
     onSuccess: () => {
+      useRestTimerStore.getState().skip();
       invalidate();
       onCancel?.();
     },
@@ -148,6 +153,7 @@ export function SessionScreen({
   const totalDoneSets = session.exercises.reduce((sum, e) => sum + e.sets.length, 0);
   const progressRatio = totalPlannedSets > 0 ? Math.min(1, totalDoneSets / totalPlannedSets) : 0;
   const progressPercent = Math.round(progressRatio * 100);
+  const sessionCalories = formatEstimatedCalories(session.estimatedCalories);
 
   const goToNextExercise = () => {
     const nextIncomplete = session.exercises.findIndex((e) => e.sets.length === 0);
@@ -177,6 +183,11 @@ export function SessionScreen({
                 {t("session.exercisesProgress", { done: performedCount, total: totalCount })}
                 {inProgress ? ` · ${t("session.progressPercent", { percent: progressPercent })}` : ""}
               </Text>
+              {sessionCalories != null && (
+                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                  {t("session.estimatedCalories", { value: sessionCalories })}
+                </Text>
+              )}
             </View>
             {inProgress && (
               <View style={{ alignItems: "flex-end", gap: 2 }}>
@@ -238,6 +249,8 @@ export function SessionScreen({
           </Pressable>
         )}
       </ScrollView>
+
+      {inProgress && <RestTimerCard />}
 
       {inProgress && (
         <View
@@ -358,6 +371,10 @@ function SessionExerciseCard({
   const enqueueCreate = useOfflineQueueStore((s) => s.enqueueCreate);
   const patchOrEnqueueUpdate = useOfflineQueueStore((s) => s.patchOrEnqueueUpdate);
   const removeOrEnqueueDelete = useOfflineQueueStore((s) => s.removeOrEnqueueDelete);
+  const startRest = useRestTimerStore((s) => s.start);
+  // Planned rest for this exercise: the session slot's own value (copied from the workout at
+  // start, or set when the exercise was added), falling back to the workout template's.
+  const plannedRestSeconds = exercise.plannedRestSeconds ?? target?.restSeconds ?? null;
   // Cards are now collapsible ("comme sur la maquette") - only the first/active exercise starts
   // open, the rest start collapsed, and tapping the header toggles either one.
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -501,6 +518,12 @@ function SessionExerciseCard({
                   enqueueCreate(sessionId, exercise.sessionExerciseId, buildInput());
                 } else {
                   createSetMutation.mutate(buildInput());
+                }
+                // A newly validated series starts the rest timer (BESOIN section 27, KAN-61).
+                // Local and clock-based, so it works offline too. Re-validating an edited series
+                // or un-checking one doesn't restart it.
+                if (plannedRestSeconds != null && plannedRestSeconds > 0) {
+                  startRest(plannedRestSeconds, exercise.exerciseName);
                 }
               } else if (dirty) {
                 if (isOffline || isLocalSetId(set!.id)) {

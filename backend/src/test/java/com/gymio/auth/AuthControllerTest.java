@@ -6,6 +6,7 @@ import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.LoginRequest;
 import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.auth.dto.UserSummaryResponse;
+import com.gymio.common.enums.UserRole;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,7 +47,7 @@ class AuthControllerTest {
     private TestRestTemplate restTemplate;
 
     private static RegisterRequest registerRequest(String email, String displayName) {
-        return new RegisterRequest(email, "password123", "Bob", "Builder", displayName, null, null, null, null, null, null);
+        return new RegisterRequest(email, "password123", "Bob", "Builder", displayName, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -71,6 +72,7 @@ class AuthControllerTest {
         assertThat(meResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(meResponse.getBody().email()).isEqualTo("bob@example.com");
         assertThat(meResponse.getBody().displayName()).isEqualTo("bob_builder");
+        assertThat(meResponse.getBody().role()).isEqualTo(UserRole.USER);
     }
 
     @Test
@@ -113,7 +115,7 @@ class AuthControllerTest {
     void register_allowsOmittingOptionalFields() {
         RegisterRequest request =
                 new RegisterRequest(
-                        "ida@example.com", "password123", "Ida", "Nowak", "ida", null, null, null, null, null, null);
+                        "ida@example.com", "password123", "Ida", "Nowak", "ida", null, null, null, null, null, null, null);
 
         ResponseEntity<AuthResponse> response =
                 restTemplate.postForEntity(url("/api/auth/register"), request, AuthResponse.class);

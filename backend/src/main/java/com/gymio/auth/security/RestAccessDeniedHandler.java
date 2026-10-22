@@ -12,7 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
-/** Returns a RFC 7807 body when an authenticated request is denied (reserved for future role/ownership checks). */
+/** Returns a RFC 7807 body when an authenticated request is denied (e.g. a USER calling an ADMIN-only endpoint). */
 @Component
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 

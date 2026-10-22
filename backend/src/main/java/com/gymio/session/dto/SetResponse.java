@@ -1,5 +1,7 @@
 package com.gymio.session.dto;
 
+import com.gymio.common.enums.Equipment;
+import com.gymio.session.CalorieEstimator;
 import com.gymio.session.Set;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -14,7 +16,11 @@ public record SetResponse(
         BigDecimal externalLoadKg,
         BigDecimal bodyWeightAtSetKg,
         BigDecimal estimatedTotalLoadKg,
-        String notes) {
+        String notes,
+        Equipment equipment,
+        Integer equipmentCount,
+        /** Estimation (KAN-62), {@code null} si non estimable. Jamais une mesure. */
+        BigDecimal estimatedCalories) {
 
     public static SetResponse from(Set set) {
         return new SetResponse(
@@ -26,6 +32,9 @@ public record SetResponse(
                 set.getExternalLoadKg(),
                 set.getBodyWeightAtSetKg(),
                 set.getEstimatedTotalLoadKg(),
-                set.getNotes());
+                set.getNotes(),
+                set.getEquipment(),
+                set.getEquipmentCount(),
+                CalorieEstimator.estimate(set));
     }
 }

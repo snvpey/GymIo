@@ -31,11 +31,23 @@ springdoc:
   swagger-ui:
     path: /docs
 gymio:
+  legal:
+    # Version of the terms of use / privacy policy in force (docs/legal/README.md). Stored on each
+    # consent when granted; changing it makes the terms screen reappear for every user (KAN-105).
+    current-policy-version: ${GYMIO_POLICY_VERSION:2026-10-draft-1}
   jwt:
     # Secret is injected via GYMIO_JWT_SECRET env var in every profile — never hardcoded.
     secret: ${GYMIO_JWT_SECRET}
     # 90 days - mobile app "stay logged in" expectation, no refresh token mechanism exists yet.
     expiration-minutes: 129600
+  media:
+    # HMAC key for signed media URLs (KAN-107). Set GYMIO_MEDIA_SIGNING_SECRET in prod so rotating
+    # it does not touch JWTs; falls back to the JWT secret so dev/test need nothing extra.
+    signing-secret: ${GYMIO_MEDIA_SIGNING_SECRET:${gymio.jwt.secret}}
+    # A signed URL stays identical for a whole window (keeps the device image cache warm) and is
+    # valid for url-ttl after the end of that window.
+    url-ttl: 7d
+    url-window: 1d
   ai:
     # Disabled by default — Ollama is not guaranteed to be installed/running. When disabled,
     # AIConfig wires a no-op AIService and the Workout Builder behaves exactly as without AI.
@@ -43,3 +55,11 @@ gymio:
     ollama-base-url: ${GYMIO_OLLAMA_BASE_URL:http://localhost:11434}
     ollama-model: ${GYMIO_OLLAMA_MODEL:llama3.2}
     timeout-ms: 4000
+  ai-dataset:
+    # KAN-77 (Besoin section 44). Collecte d'échantillons pseudonymisés pour un futur dataset
+    # d'entraînement, séparée des données opérationnelles. Désactivée par défaut ; même activée,
+    # rien n'est collecté sans consentement AI_TRAINING accordé ni sans secret de pseudonymisation.
+    enabled: ${GYMIO_AI_DATASET_ENABLED:false}
+    # Clé HMAC pour contributor_key. Ne jamais la changer sans purger la table : les anciens
+    # échantillons ne pourraient plus être rattachés à un utilisateur pour être supprimés.
+    pseudonymization-secret: ${GYMIO_AI_DATASET_SECRET:}

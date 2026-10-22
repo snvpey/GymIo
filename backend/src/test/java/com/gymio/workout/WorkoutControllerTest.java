@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.RegisterRequest;
+import com.gymio.support.LegacyExerciseFixtures;
 import com.gymio.workout.dto.CreateOrUpdateWorkoutRequest;
 import com.gymio.workout.dto.WorkoutDetailResponse;
 import com.gymio.workout.dto.WorkoutExerciseRequest;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -47,6 +49,9 @@ class WorkoutControllerTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void createGetUpdateDelete_fullFlow() {
@@ -108,19 +113,14 @@ class WorkoutControllerTest {
     }
 
     private String findExerciseIdByCode(String token, String code) {
-        ResponseEntity<Map> response = restTemplate.exchange(
-                url("/api/exercises?size=50"), HttpMethod.GET, authorized(token), Map.class);
-        List<Map<String, Object>> content = (List<Map<String, Object>>) response.getBody().get("content");
-        return content.stream()
-                .filter(e -> code.equals(e.get("code")))
-                .map(e -> (String) e.get("id"))
-                .findFirst()
-                .orElseThrow();
+        // The hand-seeded exercises (011) are deleted by 020 outside dev and the paged catalog
+        // would not reliably return them anyway: restore them and read the id directly.
+        return LegacyExerciseFixtures.idOf(jdbcTemplate, code);
     }
 
     private String registerAndGetToken(String email, String displayName) {
         AuthResponse response = restTemplate
-                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null), AuthResponse.class)
+                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null, null), AuthResponse.class)
                 .getBody();
         return response.accessToken();
     }

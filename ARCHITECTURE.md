@@ -246,10 +246,21 @@ Décisions prises et documentées explicitement (règle section 80) :
 - **`GET /api/auth/me`** ajouté en plus du triptyque inscription/connexion/
   déconnexion : nécessaire pour restaurer la session au démarrage de l'app
   mobile (vérifier qu'un token stocké est encore valide et récupérer
-  l'identité). Ne renvoie que `id`/`email`/`displayName`.
-- **Pas de table/colonne de rôles.** Chaque JWT porte `ROLE_USER` en dur ;
-  la spec ne demande qu'un rôle implicite "utilisateur authentifié" pour ce
-  MVP. Extensible plus tard sans breaking change.
+  l'identité). Renvoie `id`/`email`/`displayName`/`role`.
+- **Rôles USER / ADMIN (KAN-32, section 61).** Colonne `users.role`
+  (migration `029-user-role.yaml`, défaut `USER`, contrainte CHECK). Le JWT
+  porte un claim `role` ; un ancien token sans claim (ou avec une valeur
+  inconnue) est lu comme `USER`. Un ADMIN reçoit `ROLE_USER` + `ROLE_ADMIN`.
+  Les chemins `/api/admin/**` exigent `ROLE_ADMIN` (403 `auth.forbidden`
+  sinon). Comme les tokens durent 90 jours, un claim `ADMIN` est revérifié
+  en base à chaque requête (`UserRepository.findRoleById`) : une
+  rétrogradation est immédiate ; une promotion prend effet à la connexion
+  suivante. Aucun endpoint public ne change le rôle : `ADMIN` s'attribue
+  uniquement en base (`UPDATE users SET role = 'ADMIN' WHERE email = ...`).
+  En dev, le compte démo est `ADMIN` (`034-demo-account-admin-role.yaml`, contexte dev uniquement). `GET /api/auth/me` et les réponses d'auth
+  exposent `role` (indication d'affichage pour le frontend, jamais une
+  sécurité). Aucun endpoint d'administration n'existe encore : la règle est
+  testée via un contrôleur de test (`RoleAuthorizationTest`).
 - **Inscription = auto-login** : `POST /api/auth/register` renvoie
   directement un token (201).
 - **Email normalisé** (trim + lowercase) avant stockage/recherche, pour
@@ -572,6 +583,20 @@ repository/service/controller — cette étape complète le module.
   nouvelle dépendance), et une "zone de danger" dans
   `ProfileAccountScreen` avec confirmation par mot de passe en deux
   temps pour la suppression de compte.
+
+- **Consentement `BODY_DATA` (KAN-106)** : seul type de consentement
+  vérifié côté backend (constantes dans `com.gymio.privacy.ConsentTypes`).
+  Poids + taille = donnée de santé par croisement (RGPD art. 9), donc
+  `POST /api/users/me/body-measurements` et l'inscription avec
+  `weightKg`/`heightCm` renvoient 422 `privacy.body-data-consent-required`
+  tant que `BODY_DATA` n'est pas accordé (l'inscription l'accorde si
+  `bodyDataConsent: true`). Le poids/la taille du profil sont lus depuis
+  la dernière mensuration, il n'y a donc pas d'autre point d'écriture.
+  Les lectures restent ouvertes : les mesures déjà en base restent
+  visibles après un retrait. La suppression n'est jamais implicite :
+  le client propose `DELETE /api/users/me/body-measurements` après un
+  retrait. Le compte démo reçoit le consentement via
+  `033-demo-account-body-data-consent.yaml` (contexte dev).
 
 ## 15. Subscription (étape 12) : décisions
 
@@ -998,3 +1023,203 @@ file, sans changer le contrat pour les clients existants.
 - **Limite connue** : deux rejeux strictement simultanés du même
   `clientRequestId` violeraient la contrainte unique (500). La file rejoue en
   série, ce cas ne se produit pas en pratique.
+
+## 25. KAN-107 : protection des médias utilisateur, décisions
+
+- **Constat** : `/api/media/files/**` était en `permitAll`. Les noms de fichiers
+  étaient déjà des UUID aléatoires (`MediaStorageService.store`), donc pas de
+  faille immédiate par énumération, mais une URL qui fuit restait lisible par
+  n'importe qui, sans limite de temps.
+- **Option retenue : B, URLs signées à durée limitée.** Justification :
+  - L'app affiche les médias via `<Image>` et `expo-video` (`useVideoPlayer`).
+    Le web Expo ne transmet pas de headers sur `<img>`, et les headers du
+    lecteur vidéo dépendent de la plateforme : l'option A (route JWT) aurait
+    demandé de gérer le token dans chaque composant média et de casser le web.
+  - Avec B, l'URL reste une URL simple : aucun composant d'affichage ne change,
+    le cache image du téléphone (clé = URL) continue de marcher, donc le mode
+    hors ligne n'est pas dégradé.
+  - Le contrôle d'appartenance est implicite : le backend ne génère une URL
+    signée que dans les réponses destinées au propriétaire (réponse d'upload,
+    `GET/PUT /api/users/me*`, exercices visibles par l'utilisateur, les
+    exercices perso n'étant visibles que par leur créateur).
+- **Format** : `/api/media/files/<uuid>.<ext>?exp=<epoch>&sig=<hmac>` avec
+  `hmac = HMAC-SHA256(secret, "gymio-media-v1:" + fichier + ":" + exp)`
+  (base64url sans padding), comparaison en temps constant (`MediaUrlSigner`).
+  Sans signature, signature fausse, fichier différent ou URL expirée : 403. Le
+  JWT ne remplace pas la signature.
+- **Expiration par fenêtre** : `exp` = fin de la fenêtre courante (1 jour) +
+  TTL (7 jours). Une même image garde exactement la même URL pendant toute la
+  journée, ce qui évite de re-télécharger à chaque appel. Une image déjà en
+  cache sur l'appareil reste affichable hors ligne même après expiration ;
+  seule une nouvelle requête réseau est refusée, et l'app reçoit alors une URL
+  fraîche via l'API. Réglages : `gymio.media.url-ttl`, `gymio.media.url-window`.
+- **Secret** : `GYMIO_MEDIA_SIGNING_SECRET`, à définir en prod. Par défaut le
+  secret JWT est réutilisé (préfixe de domaine différent dans la donnée
+  signée), pour que dev et tests n'aient rien à configurer.
+- **Stockage canonique** : la base ne contient que
+  `/api/media/files/<uuid>.<ext>` (sans origine ni signature). L'app renvoie
+  l'URL signée absolue qu'elle a reçue, `MediaUrls.canonicalize` la réduit
+  avant enregistrement (avatar, exercice perso). La migration 028 nettoie les
+  URL absolues déjà stockées. Les URLs externes (médias du catalogue openGym,
+  contenu public) ne sont jamais signées ni modifiées.
+- **Signature au niveau contrôleur** : `ExerciseController` et
+  `UserController` signent après l'appel au service, donc les caches Redis
+  (`exerciseDetail`, `exerciseMuscleSearch`) ne contiennent jamais d'URL
+  signée périmée.
+- **Cache HTTP** : `Cache-Control: private, max-age=31536000, immutable` (était
+  `public`) : les caches partagés ne gardent plus les médias.
+- **Côté app** : `exerciseService` et `userService` passent les champs média
+  dans `resolveOptionalMediaUrl` (préfixe l'origine de l'API, garde la
+  signature).
+- **Limite connue** : un utilisateur qui connaîtrait l'UUID d'un média d'autrui
+  pourrait le référencer comme son propre avatar et obtenir une URL signée.
+  L'UUID n'est jamais exposé à un autre utilisateur, le risque est donc
+  théorique ; une table de propriété des médias le fermerait complètement.
+
+## 26. KAN-39 : niveau global calculé, décisions
+
+- **Calculé à la volée, jamais stocké** (`CalculatedLevelService`, package
+  `user`), cohérent avec "tout est calculé à la volée". La colonne
+  `users.calculated_level` existe toujours mais n'est ni lue ni écrite ; pas
+  de migration Liquibase.
+- **Jamais accepté en entrée** : toujours absent de `UpdateProfileRequest`,
+  le niveau déclaré reste un champ séparé que le calcul ne touche pas
+  (section 8 du besoin).
+- **Règle v1 (historique d'entraînement)** sur les séances `COMPLETED`
+  uniquement (une séance exclue des stats ou supprimée sort du calcul) :
+  - moins de 6 séances : `null` (pas assez de données, l'app affiche
+    "Pas encore assez de séances") ;
+  - `ADVANCED` : au moins 150 séances ET au moins 365 jours entre la
+    première et la dernière ;
+  - `INTERMEDIATE` : au moins 36 séances ET au moins 84 jours ;
+  - sinon `BEGINNER`.
+  Les deux critères sont requis pour qu'un rattrapage intensif sur quelques
+  semaines ne suffise pas. Seuils en constantes dans le service, à ajuster
+  après retour produit.
+- **Évolution prévue** : quand le niveau par exercice existera (KAN-40,
+  section 9), il pourra alimenter ce calcul sans changer le contrat
+  (`ExperienceLevel` ou `null` dans `GET /api/users/me`).
+- **Côté app** : ligne en lecture seule "Niveau calculé" sous le niveau
+  déclaré dans l'onglet Identité, avec une phrase qui rappelle qu'il ne
+  remplace pas le niveau déclaré.
+## 27. KAN-40 : niveau par exercice, décisions
+
+- **Calculé à la lecture, jamais stocké** (section 10 : pas de table pour une
+  donnée calculable). Aucune migration Liquibase. `ExerciseLevelService`
+  lit les séries, `ExerciseLevelCalculator` (pur, testé sans Spring) fait le
+  calcul.
+- **Endpoints** : `GET /api/performance/exercises/{id}/level` (un exercice,
+  404 si l'exercice n'est pas visible) et `GET /api/performance/exercises/levels`
+  (tous les exercices avec au moins une série, triés par nom). Réponse :
+  `level` (`ExperienceLevel` ou null), `basis`, `value`, `nextLevelThreshold`,
+  `sessionCount`, `unavailableReason` (`NO_DATA` / `BODY_WEIGHT_REQUIRED`,
+  codes traduits côté app).
+- **Base de calcul = meilleure performance enregistrée** (le niveau ne baisse
+  pas après une séance plus légère). Trois bases :
+  `RELATIVE_STRENGTH` (meilleur 1RM Epley sur la charge externe / dernier poids
+  mesuré), `MAX_REPETITIONS` (max de répétitions sur une série),
+  `MAX_DURATION_SECONDS` (durée max sur une série).
+- **Seuils centralisés dans `ExerciseLevelStandards`** : valeurs propres aux
+  exercices de base (développé couché 0,75 / 1,25 × poids de corps, squat
+  1,0 / 1,5, soulevé de terre 1,25 / 2,0, développé militaire 0,55 / 0,8,
+  curl 0,4 / 0,6, tractions 5 / 12 reps, pompes 15 / 35, dips 8 / 20,
+  planche 60 / 180 s). Les autres exercices (catalogue importé, exercices
+  perso) prennent des seuils par défaut, première base pour laquelle il y a
+  des données : ratio 0,5 / 1,0, puis 12 / 25 reps, puis 60 / 120 s. Ce sont
+  des repères heuristiques, ajustables sans migration.
+- **Séries au poids du corps exclues du ratio** (traction lestée, etc. :
+  `bodyWeightAtSetKg` renseigné) : la charge externe n'y est qu'un lest, elles
+  comptent en répétitions.
+- **Séances CANCELLED ignorées** (abandonnées ou "exclues des stats"), comme
+  les autres statistiques.
+- **Niveau déclaré jamais modifié.** Le niveau global calculé
+  (`User.calculatedLevel`) pourra s'appuyer sur `/levels` dans un ticket
+  séparé.
+- **App** : carte "Niveau sur cet exercice" dans l'onglet Évolution quand un
+  exercice est choisi, toujours présentée comme une estimation.
+## 28. KAN-62 : calories estimées, décisions
+
+Besoin.txt section 28 (et 24/30) : calories par série, par exercice, par séance et sur une
+période, toujours présentées comme une estimation.
+
+- **Seule donnée source : `Exercise.estimatedCaloriesPerMinute`.** Aucune nouvelle colonne,
+  aucune migration : tout est calculé à la volée (`com.gymio.session.CalorieEstimator`), comme
+  le reste des statistiques (règle 77, une série supprimée ne compte plus).
+- **Série** : `kcal/min × durée / 60`. Série en répétitions sans durée : temps d'effort supposé
+  de 3 s par répétition (`CalorieEstimator.SECONDS_PER_REPETITION`). Arrondi à 0,1 kcal.
+- **Pas de valeur inventée** (règle 76) : exercice sans kcal/min (ex. exercice perso) ou série
+  vide → `estimatedCalories = null`, jamais `0`. Les agrégats somment les valeurs non nulles et
+  valent `null` si aucune série n'est estimable.
+- **API** : `estimatedCalories` ajouté à `SetResponse`, `SessionExerciseResponse` et
+  `SessionDetailResponse` ; `GET /api/statistics/calories?from=yyyy-MM-dd&to=yyyy-MM-dd`
+  (bornes incluses, jours UTC, séances `COMPLETED` seulement comme le calendrier d'activité,
+  366 jours max, sinon `errorCode=statistics.invalid-period`).
+- **Frontend** : affichage arrondi au kcal avec "≈" et "(estimation)" (clés i18n), dans
+  l'en-tête de la séance, le détail d'une séance (Performance › Activité) et la carte "Ce
+  mois-ci".
+## 29. KAN-76 : contraintes physiques, décisions
+
+BESOIN.md section 41. Remplace le "passthrough" de la section 17 pour les
+contraintes : elles filtrent désormais réellement les exercices.
+
+- **Collecte minimale** : table `user_physical_constraints` (migration 028),
+  une ligne par zone du corps, code fermé `BodyArea` (ANKLE, KNEE, HIP,
+  LOWER_BACK, SHOULDER, ELBOW, WRIST, NECK). Pas de texte libre, pas de
+  gravité, pas de vocabulaire médical.
+- **Consentement** : type `PHYSICAL_CONSTRAINTS` (système `consentType`
+  existant, pas de nouvelle table). `PUT /api/users/me/physical-constraints`
+  est refusé sans consentement (422, `errorCode`
+  `privacy.physicalConstraintsConsentRequired`). Le retrait du consentement
+  supprime les contraintes dans la même transaction ; l'app demande une
+  confirmation avant, ce n'est jamais une suppression silencieuse.
+  `activeBodyAreas` renvoie vide sans consentement (double garde).
+- **Suppression** : `DELETE /api/users/me/physical-constraints`, cascade à la
+  suppression du compte. **Export** : champ `physicalConstraints` dans
+  `GET /api/privacy/export`.
+- **Rules Engine** : `RulesEngine.excludeIncompatibleWithConstraints` retire,
+  avant le scoring, tout exercice qui travaille (PRIMARY ou SECONDARY) un
+  muscle chargé par une zone déclarée (`BodyArea.loadedMuscleCodes`). C'est
+  un filtre dur, l'IA ne voit que ce qui reste. Avertissement
+  `physical-constraint-filtered:<ZONE>` pour chaque zone qui a retiré
+  quelque chose.
+- **Heuristique à valider** : le catalogue ne connaît que les muscles (pas de
+  posture, d'équipement ni d'articulation), donc la correspondance zone vers
+  muscles est volontairement prudente (elle filtre trop plutôt que pas
+  assez). Les "exercices assis" de l'exemple de BESOIN.md ne peuvent pas être
+  favorisés tant que `Exercise` n'a pas de champ posture.
+- **Pas de diagnostic** : l'app affiche un avis "GymIo ne pose aucun
+  diagnostic médical". Les contraintes stockées ne sont pas envoyées à l'IA.
+## 30. KAN-77 : séparation du dataset d'entraînement IA, décisions
+
+Besoin section 44 (et 78 pour le consentement). Avant ce ticket la section 44 était
+"respectée par absence" (section 18). Ce ticket pose l'architecture du dataset séparé sans
+construire d'entraînement ni d'export.
+
+- **Stockage séparé** : table `ai_training_samples` (migration `028`), entité
+  `com.gymio.ai.dataset.TrainingSample`. Aucune clé étrangère vers `users`,
+  `workout_sessions` ou `exercises` : un échantillon est une copie, jamais une vue sur les
+  tables métier. Le code opérationnel ne lit jamais cette table.
+- **Pseudonymisation** : `contributor_key` = HMAC-SHA256(`gymio.ai-dataset.pseudonymization-secret`,
+  id utilisateur). Sans le secret, le dataset ne peut pas être rejoint à `users`. Changer le
+  secret casse la purge des anciens échantillons : purger la table avant toute rotation.
+- **Minimisation** : la charge utile (`payload`, JSON versionné par `format_version`) ne
+  contient que la durée en minutes, les codes d'exercices du catalogue (`CUSTOM` pour un
+  exercice créé par l'utilisateur), l'ordre, le repos prévu, et par série répétitions /
+  durée / charge externe. Ni id, ni nom de workout, ni notes, ni poids de corps, ni horodatage
+  exact (`collected_on` au jour près).
+- **Consentement** : code `AI_TRAINING` dans la table `consents` existante (pas de nouvelle
+  table). Collecte seulement si `gymio.ai-dataset.enabled=true` **et** secret configuré
+  **et** consentement accordé. Désactivé par défaut.
+- **Découplage par événements** : `WorkoutSessionService.complete` publie
+  `SessionCompletedEvent` ; `TrainingDatasetListener` collecte en `AFTER_COMMIT`, dans sa
+  propre transaction (`REQUIRES_NEW`), et avale toute erreur : une panne du dataset ne peut
+  jamais faire échouer la fin d'une séance. `PrivacyService` publie `ConsentRevokedEvent`
+  (retrait d'un consentement accordé) et `AccountDeletionEvent` (avant `delete(user)`),
+  traités de façon synchrone : le retrait de `AI_TRAINING` ou la suppression du compte purge
+  tous les échantillons de l'utilisateur dans la même transaction.
+- **Frontend** : toggle "Amélioration de l'IA" (`AI_TRAINING`) dans `PrivacyTab`, textes en
+  i18n.
+- **Non couvert ici** : export du dataset pour un entraînement, suppression d'un échantillon
+  quand la séance source est supprimée ou exclue des statistiques (la copie reste tant que le
+  consentement est actif), durée de conservation. Décisions produit à prendre avant d'activer
+  la collecte en production.

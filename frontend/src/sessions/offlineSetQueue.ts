@@ -317,6 +317,9 @@ export function mergeSetsWithQueue(sets: SetEntry[], actions: PendingAction[], s
           externalLoadKg: override.externalLoadKg ?? null,
           repetitions: override.repetitions ?? null,
           durationSeconds: override.durationSeconds ?? null,
+          // PUT replaces the whole set on the backend, equipment included (KAN-49).
+          equipment: override.equipment ?? null,
+          equipmentCount: override.equipmentCount ?? null,
         }
       : s;
   });
@@ -332,6 +335,8 @@ export function mergeSetsWithQueue(sets: SetEntry[], actions: PendingAction[], s
       bodyWeightAtSetKg: null,
       estimatedTotalLoadKg: null,
       notes: action.input.notes ?? null,
+      equipment: action.input.equipment ?? null,
+      equipmentCount: action.input.equipmentCount ?? null,
     });
   });
 

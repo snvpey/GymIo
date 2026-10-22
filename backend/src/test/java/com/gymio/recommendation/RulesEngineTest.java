@@ -3,6 +3,7 @@ package com.gymio.recommendation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymio.common.enums.MuscleRole;
+import com.gymio.constraint.BodyArea;
 import com.gymio.recommendation.dto.ProposedExerciseResponse;
 import java.util.List;
 import java.util.Map;
@@ -94,5 +95,57 @@ class RulesEngineTest {
         List<String> warnings = RulesEngine.checkMuscleFrequencyWarnings(4, List.of("CHEST"));
 
         assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void excludeIncompatibleWithConstraints_keepsEverythingWithoutConstraints() {
+        RulesEngine.Candidate calfRaise = candidate("CALF_RAISE", Map.of("CALVES", MuscleRole.PRIMARY));
+
+        RulesEngine.ConstraintFilterResult result =
+                RulesEngine.excludeIncompatibleWithConstraints(List.of(calfRaise), Set.of());
+
+        assertThat(result.compatible()).containsExactly(calfRaise);
+        assertThat(result.warnings()).isEmpty();
+    }
+
+    @Test
+    void excludeIncompatibleWithConstraints_dropsPrimaryAndSecondaryMatchesOfConstrainedArea() {
+        RulesEngine.Candidate calfRaise = candidate("CALF_RAISE", Map.of("CALVES", MuscleRole.PRIMARY));
+        RulesEngine.Candidate squat = candidate(
+                "SQUAT", Map.of("QUADRICEPS", MuscleRole.PRIMARY, "CALVES", MuscleRole.SECONDARY));
+        RulesEngine.Candidate legCurl = candidate("LEG_CURL", Map.of("HAMSTRINGS", MuscleRole.PRIMARY));
+
+        RulesEngine.ConstraintFilterResult result = RulesEngine.excludeIncompatibleWithConstraints(
+                List.of(calfRaise, squat, legCurl), Set.of(BodyArea.ANKLE));
+
+        assertThat(result.compatible()).extracting(RulesEngine.Candidate::code).containsExactly("LEG_CURL");
+        assertThat(result.warnings()).containsExactly("physical-constraint-filtered:ANKLE");
+    }
+
+    @Test
+    void excludeIncompatibleWithConstraints_warnsOnlyForAreasThatRemovedSomething() {
+        RulesEngine.Candidate benchPress = candidate(
+                "BENCH_PRESS", Map.of("CHEST", MuscleRole.PRIMARY, "TRICEPS", MuscleRole.SECONDARY));
+        RulesEngine.Candidate pecFly = candidate("PEC_FLY", Map.of("CHEST", MuscleRole.PRIMARY));
+
+        RulesEngine.ConstraintFilterResult result = RulesEngine.excludeIncompatibleWithConstraints(
+                List.of(benchPress, pecFly), Set.of(BodyArea.ELBOW, BodyArea.ANKLE));
+
+        assertThat(result.compatible()).extracting(RulesEngine.Candidate::code).containsExactly("PEC_FLY");
+        assertThat(result.warnings()).containsExactly("physical-constraint-filtered:ELBOW");
+    }
+
+    @Test
+    void excludeIncompatibleWithConstraints_isDeterministicInWarningOrder() {
+        RulesEngine.Candidate deadlift = candidate(
+                "DEADLIFT", Map.of("LOWER_BACK", MuscleRole.PRIMARY, "GLUTES", MuscleRole.PRIMARY));
+
+        RulesEngine.ConstraintFilterResult result = RulesEngine.excludeIncompatibleWithConstraints(
+                List.of(deadlift), Set.of(BodyArea.LOWER_BACK, BodyArea.HIP));
+
+        // Enum declaration order, whatever the iteration order of the input set.
+        assertThat(result.warnings())
+                .containsExactly("physical-constraint-filtered:HIP", "physical-constraint-filtered:LOWER_BACK");
+        assertThat(result.compatible()).isEmpty();
     }
 }

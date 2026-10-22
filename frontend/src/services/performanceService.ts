@@ -56,6 +56,25 @@ export interface ExerciseWithData {
   exerciseName: string;
 }
 
+// Level of the current user on one exercise (Besoin.txt section 9), computed by the backend
+// from the best recorded performance. Always an estimate. `level` is null when it cannot be
+// computed, `unavailableReason` is then a code translated on the client.
+export type ExperienceLevelCode = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+export type ExerciseLevelBasis = "RELATIVE_STRENGTH" | "MAX_REPETITIONS" | "MAX_DURATION_SECONDS";
+export type ExerciseLevelUnavailableReason = "NO_DATA" | "BODY_WEIGHT_REQUIRED";
+
+export interface ExerciseLevel {
+  exerciseId: string;
+  exerciseCode: string;
+  exerciseName: string;
+  level: ExperienceLevelCode | null;
+  basis: ExerciseLevelBasis | null;
+  value: number | null;
+  nextLevelThreshold: number | null;
+  sessionCount: number;
+  unavailableReason: ExerciseLevelUnavailableReason | null;
+}
+
 export const performanceService = {
   getLastPerformance: (exerciseId: string) =>
     apiClient.get<LastPerformance | null>(`/performance/exercises/${exerciseId}/last`),
@@ -64,4 +83,6 @@ export const performanceService = {
     apiClient.get<ProgressionPoint[]>(`/performance/exercises/${exerciseId}/progression?metric=${metric}&period=${period}`),
   getTopRecords: (limit = 5) => apiClient.get<TopRecord[]>(`/performance/records/top?limit=${limit}`),
   getExercisesWithData: () => apiClient.get<ExerciseWithData[]>("/performance/exercises"),
+  getExerciseLevel: (exerciseId: string) => apiClient.get<ExerciseLevel>(`/performance/exercises/${exerciseId}/level`),
+  getExerciseLevels: () => apiClient.get<ExerciseLevel[]>("/performance/exercises/levels"),
 };

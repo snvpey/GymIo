@@ -2,6 +2,10 @@ import { apiClient } from "./apiClient";
 
 export type SessionStatus = "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
+// KAN-49: equipment used for a set (backend enum com.gymio.common.enums.Equipment). Optional,
+// not used by any calculation yet.
+export type Equipment = "BARBELL" | "DUMBBELL" | "MACHINE" | "BODYWEIGHT" | "ADDED_WEIGHT" | "CABLE" | "KETTLEBELL" | "BAND" | "OTHER";
+
 export interface SetEntry {
   id: string;
   orderIndex: number;
@@ -12,6 +16,11 @@ export interface SetEntry {
   bodyWeightAtSetKg: number | null;
   estimatedTotalLoadKg: number | null;
   notes: string | null;
+  equipment: Equipment | null;
+  equipmentCount: number | null;
+  // KAN-62: estimation computed by the backend, null when not estimable (never a measurement).
+  // Optional because sets added optimistically by the offline queue don't have it yet.
+  estimatedCalories?: number | null;
 }
 
 export interface CreateSetInput {
@@ -24,6 +33,9 @@ export interface CreateSetInput {
   // the already-created set instead of a duplicate, performedAt keeps the real time of the set.
   clientRequestId?: string | null;
   performedAt?: string | null;
+  // KAN-49: equipmentCount is refused by the backend without equipment.
+  equipment?: Equipment | null;
+  equipmentCount?: number | null;
 }
 
 export interface SessionExercise {
@@ -34,6 +46,7 @@ export interface SessionExercise {
   orderIndex: number;
   plannedRestSeconds: number | null;
   sets: SetEntry[];
+  estimatedCalories?: number | null;
 }
 
 export interface SessionSummary {
@@ -47,6 +60,16 @@ export interface SessionSummary {
 
 export interface SessionDetail extends SessionSummary {
   exercises: SessionExercise[];
+  estimatedCalories?: number | null;
+}
+
+// KAN-62: estimated calories over a period (inclusive yyyy-MM-dd bounds, UTC days).
+export interface CalorieStatistics {
+  from: string;
+  to: string;
+  sessionsCount: number;
+  estimatedCalories: number | null;
+  days: { date: string; estimatedCalories: number }[];
 }
 
 interface Page<T> {
@@ -106,6 +129,8 @@ export const sessionService = {
   deleteSet: (setId: string) => apiClient.delete<void>(`/sets/${setId}`),
   getCalendar: (year: number, month: number) =>
     apiClient.get<string[]>(`/workout-sessions/calendar?year=${year}&month=${month}`),
+  getCalorieStatistics: (from: string, to: string) =>
+    apiClient.get<CalorieStatistics>(`/statistics/calories?from=${from}&to=${to}`),
   getCalendarSummary: (year: number, month: number) =>
     apiClient.get<CalendarSummary>(`/workout-sessions/calendar/summary?year=${year}&month=${month}`),
   // Powers the Performance — Activité calendar's day-tap detail (item 12/13): the workout(s)

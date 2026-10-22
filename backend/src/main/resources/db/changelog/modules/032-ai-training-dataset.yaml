@@ -1,0 +1,53 @@
+databaseChangeLog:
+  - changeSet:
+      id: 032-create-ai-training-samples
+      author: gymio
+      comment: >
+        KAN-77 (Besoin section 44). Dataset d'entraînement IA séparé des données
+        opérationnelles. Aucune clé étrangère vers users, workout_sessions ou exercises :
+        un échantillon est une copie pseudonymisée, jamais une vue sur les tables métier.
+        contributor_key = HMAC-SHA256(secret serveur, id utilisateur) ; il permet seulement
+        de purger les échantillons d'un utilisateur quand il retire son consentement
+        AI_TRAINING ou supprime son compte. collected_on est volontairement au jour près.
+      changes:
+        - createTable:
+            tableName: ai_training_samples
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: contributor_key
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sample_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: format_version
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: collected_on
+                  type: date
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_ai_training_samples_contributor_key
+            tableName: ai_training_samples
+            columns:
+              - column:
+                  name: contributor_key

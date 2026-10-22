@@ -69,6 +69,7 @@ class UserControllerTest {
         assertThat(updated.getBody().displayName()).isEqualTo("Gina B.");
         assertThat(updated.getBody().sex()).isEqualTo(Sex.FEMALE);
 
+        grantBodyData(token);
         BodyMeasurementRequest measurement =
                 new BodyMeasurementRequest(new BigDecimal("62.5"), new BigDecimal("168"), null, null, null);
         ResponseEntity<BodyMeasurementResponse> recorded = restTemplate.exchange(
@@ -77,7 +78,7 @@ class UserControllerTest {
 
         ResponseEntity<UserProfileResponse> profileAfterMeasurement = restTemplate.exchange(
                 url("/api/users/me"), HttpMethod.GET, authorized(token), UserProfileResponse.class);
-        assertThat(profileAfterMeasurement.getBody().latestWeightKg()).isEqualTo(new BigDecimal("62.5"));
+        assertThat(profileAfterMeasurement.getBody().latestWeightKg()).isEqualByComparingTo("62.5");
 
         ResponseEntity<Map> history = restTemplate.exchange(
                 url("/api/users/me/body-measurements"), HttpMethod.GET, authorized(token), Map.class);
@@ -95,6 +96,87 @@ class UserControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(response.getBody()).contains("body-measurement.empty");
+    }
+
+    @Test
+    void recordBodyMeasurement_refusedWithoutBodyDataConsent_acceptedOnceGranted() {
+        String token = registerAndGetToken("kate@example.com", "Kate");
+        BodyMeasurementRequest measurement =
+                new BodyMeasurementRequest(new BigDecimal("70"), new BigDecimal("172"), null, null, null);
+
+        ResponseEntity<String> refused = restTemplate.exchange(
+                url("/api/users/me/body-measurements"), HttpMethod.POST, authorized(token, measurement), String.class);
+        assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(refused.getBody()).contains("privacy.body-data-consent-required");
+
+        grantBodyData(token);
+        ResponseEntity<BodyMeasurementResponse> accepted = restTemplate.exchange(
+                url("/api/users/me/body-measurements"), HttpMethod.POST, authorized(token, measurement), BodyMeasurementResponse.class);
+        assertThat(accepted.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void revokingBodyData_keepsExistingMeasurementsReadable_untilExplicitDeletion() {
+        String token = registerAndGetToken("liam@example.com", "Liam");
+        grantBodyData(token);
+        restTemplate.exchange(
+                url("/api/users/me/body-measurements"),
+                HttpMethod.POST,
+                authorized(token, new BodyMeasurementRequest(new BigDecimal("75"), null, null, null, null)),
+                BodyMeasurementResponse.class);
+
+        restTemplate.exchange(
+                url("/api/privacy/consents/BODY_DATA"), HttpMethod.PUT, authorized(token, Map.of("granted", false)), String.class);
+
+        ResponseEntity<Map> historyAfterRevoke = restTemplate.exchange(
+                url("/api/users/me/body-measurements"), HttpMethod.GET, authorized(token), Map.class);
+        assertThat((java.util.List<?>) historyAfterRevoke.getBody().get("content")).hasSize(1);
+
+        ResponseEntity<String> refused = restTemplate.exchange(
+                url("/api/users/me/body-measurements"),
+                HttpMethod.POST,
+                authorized(token, new BodyMeasurementRequest(new BigDecimal("76"), null, null, null, null)),
+                String.class);
+        assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        ResponseEntity<Void> deleted = restTemplate.exchange(
+                url("/api/users/me/body-measurements"), HttpMethod.DELETE, authorized(token), Void.class);
+        assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+        ResponseEntity<Map> historyAfterDelete = restTemplate.exchange(
+                url("/api/users/me/body-measurements"), HttpMethod.GET, authorized(token), Map.class);
+        assertThat((java.util.List<?>) historyAfterDelete.getBody().get("content")).isEmpty();
+    }
+
+    @Test
+    void register_withBodyDataAndConsent_recordsMeasurementAndGrantsConsent() {
+        RegisterRequest request = new RegisterRequest(
+                "mia@example.com", "password123", "Mia", "Test", "Mia", null, null,
+                new BigDecimal("58"), new BigDecimal("165"), null, null, true);
+        String token = restTemplate
+                .postForEntity(url("/api/auth/register"), request, AuthResponse.class)
+                .getBody()
+                .accessToken();
+
+        ResponseEntity<UserProfileResponse> profile =
+                restTemplate.exchange(url("/api/users/me"), HttpMethod.GET, authorized(token), UserProfileResponse.class);
+        assertThat(profile.getBody().latestWeightKg()).isEqualByComparingTo(new BigDecimal("58"));
+
+        ResponseEntity<String> consents = restTemplate.exchange(
+                url("/api/privacy/consents"), HttpMethod.GET, authorized(token), String.class);
+        assertThat(consents.getBody()).contains("BODY_DATA");
+    }
+
+    @Test
+    void register_withBodyDataWithoutConsent_isRejected() {
+        RegisterRequest request = new RegisterRequest(
+                "noah@example.com", "password123", "Noah", "Test", "Noah", null, null,
+                new BigDecimal("80"), null, null, null, null);
+
+        ResponseEntity<String> response = restTemplate.postForEntity(url("/api/auth/register"), request, String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(response.getBody()).contains("privacy.body-data-consent-required");
     }
 
     @Test
@@ -117,9 +199,15 @@ class UserControllerTest {
 
     private String registerAndGetToken(String email, String displayName) {
         AuthResponse response = restTemplate
-                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null), AuthResponse.class)
+                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null, null), AuthResponse.class)
                 .getBody();
         return response.accessToken();
+    }
+
+    private void grantBodyData(String token) {
+        ResponseEntity<String> response = restTemplate.exchange(
+                url("/api/privacy/consents/BODY_DATA"), HttpMethod.PUT, authorized(token, Map.of("granted", true)), String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     private HttpEntity<Void> authorized(String token) {

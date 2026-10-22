@@ -1,5 +1,7 @@
 package com.gymio.auth.security;
 
+import com.gymio.common.enums.UserRole;
+import com.gymio.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -19,20 +21,27 @@ public class SecurityConfig {
         "/api/auth/login",
         "/api/auth/availability/**",
         "/api/media/files/**",
+        "/api/privacy/policy-version",
         "/docs/**",
         "/v3/api-docs/**",
         "/swagger-ui/**"
     };
 
+    /** Back-office endpoints, reserved to {@link UserRole#ADMIN} (KAN-32). */
+    static final String ADMIN_PATHS = "/api/admin/**";
+
     private final JwtService jwtService;
+    private final UserRepository userRepository;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
 
     public SecurityConfig(
             JwtService jwtService,
+            UserRepository userRepository,
             RestAuthenticationEntryPoint authenticationEntryPoint,
             RestAccessDeniedHandler accessDeniedHandler) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;
     }
@@ -51,9 +60,13 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_PATHS)
                         .permitAll()
+                        .requestMatchers(ADMIN_PATHS)
+                        .hasRole(UserRole.ADMIN.name())
                         .anyRequest()
                         .authenticated())
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(
+                        new JwtAuthenticationFilter(jwtService, userRepository),
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

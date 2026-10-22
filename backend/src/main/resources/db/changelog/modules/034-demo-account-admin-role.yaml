@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 034-demo-account-admin-role
+      author: gymio
+      context: dev
+      comment: >
+        KAN-32 : le compte démo (admin@gymio.app, créé par 012 en contexte dev) devient ADMIN pour
+        pouvoir tester les routes /api/admin/** en local. Contexte dev uniquement : son mot de
+        passe est public, il ne doit jamais exister en prod. Sans effet si le compte n'existe pas.
+      changes:
+        - sql:
+            sql: >
+              UPDATE users SET role = 'ADMIN' WHERE email = 'admin@gymio.app';
+      rollback:
+        - sql:
+            sql: >
+              UPDATE users SET role = 'USER' WHERE email = 'admin@gymio.app';

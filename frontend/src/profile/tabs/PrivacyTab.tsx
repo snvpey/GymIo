@@ -11,20 +11,31 @@ import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { useAuthStore } from "@/auth/useAuthStore";
-import { privacyService } from "@/services/privacyService";
+import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
-import { UserProfile } from "@/services/userService";
+import { UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
 
 // Health data & personalization match the Figma "Confidentialité" frame's two consent toggles;
 // analytics/marketing are kept too since they're real, already-working consent types the Figma
 // frame simply doesn't happen to show.
+// BODY_DATA (KAN-106) is enforced server side: body measurement writes are refused without it.
 const CONSENT_TYPES = [
+  { type: BODY_DATA_CONSENT, labelKey: "privacy.consentTypeBodyData", descriptionKey: "privacy.consentTypeBodyDataDescription" },
   { type: "HEALTH_DATA", labelKey: "privacy.consentTypeHealthData", descriptionKey: "privacy.consentTypeHealthDataDescription" },
   { type: "PERSONALIZATION", labelKey: "privacy.consentTypePersonalization", descriptionKey: "privacy.consentTypePersonalizationDescription" },
   { type: "ANALYTICS", labelKey: "privacy.consentTypeAnalytics", descriptionKey: "privacy.consentTypeAnalyticsDescription" },
   { type: "MARKETING", labelKey: "privacy.consentTypeMarketing", descriptionKey: "privacy.consentTypeMarketingDescription" },
+  // KAN-77: gates the separated AI training dataset (backend AiTrainingConsent.CONSENT_TYPE).
+  { type: "AI_TRAINING", labelKey: "privacy.consentTypeAiTraining", descriptionKey: "privacy.consentTypeAiTrainingDescription" },
 ];
+
+// PHYSICAL_CONSTRAINTS (KAN-76) is managed by PhysicalConstraintsCard, not a bare toggle: revoking it
+// deletes data, so it needs its own confirmation. Listed here only for the consent history labels.
+const HISTORY_ONLY_CONSENT_LABELS: Record<string, string> = {
+  PHYSICAL_CONSTRAINTS: "privacy.consentTypePhysicalConstraints",
+};
 
 // The Figma "Formule" section (Formule actuelle / Vos avantages / Gestion & montée en gamme /
 // Historique) mocks a paid Premium subscription with fake billing data. There is no payment
@@ -61,11 +72,32 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
   const updateConsentMutation = useMutation({
     mutationFn: ({ type, granted }: { type: string; granted: boolean }) => privacyService.updateConsent(type, granted),
-    onSuccess: () => {
+    onSuccess: (_consent, { type, granted }) => {
       queryClient.invalidateQueries({ queryKey: ["privacy-consents"] });
       setShowSuccess(true);
+      if (type === BODY_DATA_CONSENT && !granted) {
+        askAboutExistingBodyData();
+      }
     },
   });
+
+  const deleteBodyDataMutation = useMutation({
+    mutationFn: userService.deleteAllBodyMeasurements,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      setShowSuccess(true);
+    },
+    onError: () => showAlert(t("privacy.bodyDataDeleteError")),
+  });
+
+  // Revoking BODY_DATA only blocks new entries: what is already stored is kept unless the user
+  // explicitly chooses to erase it here (no silent deletion, KAN-106).
+  const askAboutExistingBodyData = () => {
+    showAlert(t("privacy.bodyDataRevokedTitle"), t("privacy.bodyDataRevokedMessage"), [
+      { text: t("privacy.bodyDataKeep"), style: "cancel" },
+      { text: t("privacy.bodyDataDelete"), style: "destructive", onPress: () => deleteBodyDataMutation.mutate() },
+    ]);
+  };
 
   const exportMutation = useMutation({
     mutationFn: privacyService.exportData,
@@ -131,6 +163,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
       </FadeSlideIn>
 
       <FadeSlideIn index={2}>
+        <PhysicalConstraintsCard />
+      </FadeSlideIn>
+
+      <FadeSlideIn index={3}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.subscriptionTitle")}</Text>
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <View style={styles.subscriptionPlanRow}>
@@ -161,7 +197,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn index={3}>
+      <FadeSlideIn index={4}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.dataManagementTitle")}</Text>
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <View style={styles.dataRow}>
@@ -217,7 +253,11 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                   />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>
-                      {t(CONSENT_TYPES.find((c) => c.type === consent.consentType)?.labelKey ?? consent.consentType)}
+                      {t(
+                        CONSENT_TYPES.find((c) => c.type === consent.consentType)?.labelKey ??
+                          HISTORY_ONLY_CONSENT_LABELS[consent.consentType] ??
+                          consent.consentType,
+                      )}
                     </Text>
                     <Text style={{ color: tokens.textSecondary, fontSize: 11 }}>
                       {consent.granted && consent.grantedAt
@@ -234,7 +274,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn index={4}>
+      <FadeSlideIn index={5}>
         {!confirmingDelete ? (
           <Button
             label={t("profile.deleteAccount")}

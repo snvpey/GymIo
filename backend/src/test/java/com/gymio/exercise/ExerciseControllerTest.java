@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.RegisterRequest;
+import com.gymio.support.LegacyExerciseFixtures;
 import com.gymio.common.enums.MeasurementProfile;
 import com.gymio.common.enums.MuscleRole;
 import com.gymio.exercise.dto.CreateExerciseRequest;
@@ -23,6 +24,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -51,29 +53,43 @@ class ExerciseControllerTest {
     @Autowired
     private TestRestTemplate restTemplate;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     void catalog_containsSeededExercises() {
         String token = registerAndGetToken("karl@example.com", "Karl");
+        LegacyExerciseFixtures.ensure(jdbcTemplate);
 
-        ResponseEntity<Map> response =
-                restTemplate.exchange(url("/api/exercises?size=50"), HttpMethod.GET, authorized(token), Map.class);
+        // The catalog holds ~1,000 OpenGym exercises (017): search the hand-seeded one by name.
+        ResponseEntity<Map> response = restTemplate.exchange(
+                url("/api/exercises?q={q}&size=500"), HttpMethod.GET, authorized(token), Map.class, "Développé couché");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         List<?> content = (List<?>) response.getBody().get("content");
         assertThat(content).isNotEmpty();
-        assertThat(content.toString()).contains("BENCH_PRESS");
+        assertThat(content.toString()).contains("code=BENCH_PRESS");
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void catalog_filtersByMuscle() {
         String token = registerAndGetToken("lea@example.com", "Lea");
+        LegacyExerciseFixtures.ensure(jdbcTemplate);
 
         ResponseEntity<Map> response = restTemplate.exchange(
-                url("/api/exercises?muscle=CALVES"), HttpMethod.GET, authorized(token), Map.class);
+                url("/api/exercises?muscle=CALVES&size=50"), HttpMethod.GET, authorized(token), Map.class);
 
-        List<?> content = (List<?>) response.getBody().get("content");
-        assertThat(content).hasSize(1);
-        assertThat(content.toString()).contains("CALF_RAISE");
+        List<Map<String, Object>> content = (List<Map<String, Object>>) response.getBody().get("content");
+        assertThat(content).isNotEmpty();
+        assertThat(content).allSatisfy(exercise -> assertThat(
+                        ((List<Map<String, Object>>) exercise.get("muscles")).stream().map(m -> m.get("muscleCode")))
+                .contains("CALVES"));
+
+        ResponseEntity<Map> calfRaise = restTemplate.exchange(
+                url("/api/exercises?muscle=CALVES&q={q}&size=500"), HttpMethod.GET, authorized(token), Map.class,
+                "Extension mollets");
+        assertThat(calfRaise.getBody().get("content").toString()).contains("code=CALF_RAISE");
     }
 
     @Test
@@ -108,7 +124,7 @@ class ExerciseControllerTest {
 
     private String registerAndGetToken(String email, String displayName) {
         AuthResponse response = restTemplate
-                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null), AuthResponse.class)
+                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null, null), AuthResponse.class)
                 .getBody();
         return response.accessToken();
     }

@@ -3,6 +3,10 @@ package com.gymio.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gymio.auth.dto.AuthResponse;
@@ -11,13 +15,17 @@ import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.auth.security.JwtService;
 import com.gymio.common.error.BusinessRuleException;
+import com.gymio.privacy.ConsentTypes;
+import com.gymio.privacy.PrivacyService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
 import com.gymio.user.UserService;
+import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -35,24 +43,43 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private PrivacyService privacyService;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, userService, passwordEncoder, jwtService);
+        authService = new AuthService(userRepository, userService, passwordEncoder, jwtService, privacyService);
     }
 
     private static RegisterRequest registerRequest(String email, String displayName) {
-        return new RegisterRequest(email, "password123", "Alice", "Wonderland", displayName, null, null, null, null, null, null);
+        return new RegisterRequest(email, "password123", "Alice", "Wonderland", displayName, null, null, null, null, null, null, null);
+    }
+
+    private static RegisterRequest registerRequestWithBodyData(Boolean bodyDataConsent) {
+        return new RegisterRequest(
+                "alice@example.com",
+                "password123",
+                "Alice",
+                "Wonderland",
+                "alice_w",
+                null,
+                null,
+                new BigDecimal("62"),
+                new BigDecimal("168"),
+                null,
+                null,
+                bodyDataConsent);
     }
 
     @Test
     void register_createsUserAndReturnsToken() {
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
         when(userRepository.existsByDisplayNameIgnoreCase("alice_w")).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.generateToken(any(User.class))).thenReturn("fake-token");
         when(jwtService.expirationSeconds()).thenReturn(3600L);
 
@@ -82,6 +109,40 @@ class AuthServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .satisfies(ex -> assertThat(((BusinessRuleException) ex).getErrorCode())
                         .isEqualTo("auth.username-already-used"));
+    }
+
+    @Test
+    void register_rejectsBodyDataWithoutConsent() {
+        assertThatThrownBy(() -> authService.register(registerRequestWithBodyData(null)))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(((BusinessRuleException) ex).getErrorCode())
+                        .isEqualTo(ConsentTypes.BODY_DATA_CONSENT_REQUIRED_ERROR));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
+        verify(userService, never()).recordBodyMeasurement(any(), any());
+    }
+
+    @Test
+    void register_rejectsBodyDataWhenConsentRefused() {
+        assertThatThrownBy(() -> authService.register(registerRequestWithBodyData(false)))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(((BusinessRuleException) ex).getErrorCode())
+                        .isEqualTo(ConsentTypes.BODY_DATA_CONSENT_REQUIRED_ERROR));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
+    }
+
+    @Test
+    void register_withBodyDataAndConsent_grantsConsentBeforeRecordingMeasurement() {
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
+        when(userRepository.existsByDisplayNameIgnoreCase("alice_w")).thenReturn(false);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(jwtService.generateToken(any(User.class))).thenReturn("fake-token");
+        when(jwtService.expirationSeconds()).thenReturn(3600L);
+
+        authService.register(registerRequestWithBodyData(true));
+
+        InOrder order = inOrder(privacyService, userService);
+        order.verify(privacyService).updateConsent(any(), eq(ConsentTypes.BODY_DATA), eq(true));
+        order.verify(userService).recordBodyMeasurement(any(), any());
     }
 
     @Test

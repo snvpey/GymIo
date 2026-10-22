@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class WorkoutSessionServiceTest {
@@ -61,6 +62,9 @@ class WorkoutSessionServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private WorkoutSessionService service;
 
     @BeforeEach
@@ -73,7 +77,8 @@ class WorkoutSessionServiceTest {
                 workoutExerciseRepository,
                 exerciseTranslationRepository,
                 exerciseRepository,
-                userRepository);
+                userRepository,
+                eventPublisher);
     }
 
     private static void setId(Object entity, UUID id) {
@@ -159,6 +164,61 @@ class WorkoutSessionServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .satisfies(
                         ex -> assertThat(((BusinessRuleException) ex).getErrorCode()).isEqualTo("session.not-in-progress"));
+    }
+
+    @Test
+    void getDetail_exposesEstimatedCaloriesPerSetExerciseAndSession() {
+        UUID userId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        WorkoutSession session = new WorkoutSession();
+        setId(session, sessionId);
+        session.setStatus(SessionStatus.COMPLETED);
+        Workout workout = new Workout();
+        setId(workout, UUID.randomUUID());
+        workout.setName("Full body");
+        session.setWorkout(workout);
+
+        Exercise rowing = new Exercise();
+        setId(rowing, UUID.randomUUID());
+        rowing.setCode("ROWING");
+        rowing.setEstimatedCaloriesPerMinute(new java.math.BigDecimal("10"));
+        Exercise custom = new Exercise();
+        setId(custom, UUID.randomUUID());
+        custom.setCode("CUSTOM");
+
+        SessionExercise rowingSlot = new SessionExercise();
+        setId(rowingSlot, UUID.randomUUID());
+        rowingSlot.setSession(session);
+        rowingSlot.setExercise(rowing);
+        SessionExercise customSlot = new SessionExercise();
+        setId(customSlot, UUID.randomUUID());
+        customSlot.setSession(session);
+        customSlot.setExercise(custom);
+        customSlot.setOrderIndex(1);
+
+        Set rowingSet = new Set();
+        setId(rowingSet, UUID.randomUUID());
+        rowingSet.setSessionExercise(rowingSlot);
+        rowingSet.setDurationSeconds(120);
+        Set customSet = new Set();
+        setId(customSet, UUID.randomUUID());
+        customSet.setSessionExercise(customSlot);
+        customSet.setRepetitions(10);
+
+        when(workoutSessionRepository.findByIdAndUserId(sessionId, userId)).thenReturn(Optional.of(session));
+        when(sessionExerciseRepository.findBySessionIdOrderByOrderIndex(sessionId))
+                .thenReturn(List.of(rowingSlot, customSlot));
+        when(exerciseTranslationRepository.findByLocale("fr-FR")).thenReturn(List.of());
+        when(setRepository.findBySessionExerciseIdIn(any())).thenReturn(List.of(rowingSet, customSet));
+
+        SessionDetailResponse response = service.getDetail(userId, sessionId);
+
+        // 10 kcal/min x 2 min = 20 ; l'exercice sans kcal/min n'est pas estimable (null, pas 0).
+        assertThat(response.exercises().get(0).sets().get(0).estimatedCalories()).isEqualByComparingTo("20.0");
+        assertThat(response.exercises().get(0).estimatedCalories()).isEqualByComparingTo("20.0");
+        assertThat(response.exercises().get(1).sets().get(0).estimatedCalories()).isNull();
+        assertThat(response.exercises().get(1).estimatedCalories()).isNull();
+        assertThat(response.estimatedCalories()).isEqualByComparingTo("20.0");
     }
 
     @Test

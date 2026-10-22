@@ -3,11 +3,16 @@ package com.gymio.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gymio.common.enums.ExperienceLevel;
 import com.gymio.common.enums.Sex;
 import com.gymio.common.error.BusinessRuleException;
+import com.gymio.privacy.ConsentRepository;
+import com.gymio.privacy.ConsentTypes;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
@@ -29,12 +34,18 @@ class UserServiceTest {
     @Mock
     private BodyMeasurementRepository bodyMeasurementRepository;
 
+    @Mock
+    private CalculatedLevelService calculatedLevelService;
+
+    @Mock
+    private ConsentRepository consentRepository;
+
     private UserService userService;
     private User user;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, bodyMeasurementRepository);
+        userService = new UserService(userRepository, bodyMeasurementRepository, calculatedLevelService, consentRepository);
         user = new User();
         user.setEmail("alice@example.com");
         user.setDisplayName("Alice");
@@ -80,6 +91,8 @@ class UserServiceTest {
 
     @Test
     void recordBodyMeasurement_savesWhenAtLeastOneFieldPresent() {
+        when(consentRepository.existsByUserIdAndConsentTypeAndGrantedTrue(any(), eq(ConsentTypes.BODY_DATA)))
+                .thenReturn(true);
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
         when(bodyMeasurementRepository.save(any(BodyMeasurement.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -87,6 +100,28 @@ class UserServiceTest {
                 user.getId(), new BodyMeasurementRequest(new BigDecimal("80.5"), null, null, null, null));
 
         assertThat(response.weightKg()).isEqualTo(new BigDecimal("80.5"));
+    }
+
+    @Test
+    void recordBodyMeasurement_rejectedWithoutBodyDataConsent() {
+        when(consentRepository.existsByUserIdAndConsentTypeAndGrantedTrue(any(), eq(ConsentTypes.BODY_DATA)))
+                .thenReturn(false);
+
+        assertThatThrownBy(() -> userService.recordBodyMeasurement(
+                        user.getId(), new BodyMeasurementRequest(new BigDecimal("80.5"), new BigDecimal("180"), null, null, null)))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(((BusinessRuleException) ex).getErrorCode())
+                        .isEqualTo(ConsentTypes.BODY_DATA_CONSENT_REQUIRED_ERROR));
+        verify(bodyMeasurementRepository, never()).save(any(BodyMeasurement.class));
+    }
+
+    @Test
+    void deleteAllBodyMeasurements_deletesOnlyForTheGivenUser() {
+        java.util.UUID userId = java.util.UUID.randomUUID();
+        when(bodyMeasurementRepository.deleteAllByUserId(userId)).thenReturn(3);
+
+        assertThat(userService.deleteAllBodyMeasurements(userId)).isEqualTo(3);
+        verify(bodyMeasurementRepository).deleteAllByUserId(userId);
     }
 
     @Test
@@ -98,5 +133,19 @@ class UserServiceTest {
 
         assertThat(response.latestWeightKg()).isNull();
         assertThat(response.latestHeightCm()).isNull();
+    }
+
+    @Test
+    void getProfile_exposesCalculatedLevelWithoutTouchingDeclaredLevel() {
+        user.setDeclaredLevel(ExperienceLevel.BEGINNER);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(bodyMeasurementRepository.findFirstByUserIdOrderByMeasuredAtDesc(any())).thenReturn(Optional.empty());
+        when(calculatedLevelService.calculate(any())).thenReturn(ExperienceLevel.ADVANCED);
+
+        UserProfileResponse response = userService.getProfile(user.getId());
+
+        assertThat(response.calculatedLevel()).isEqualTo(ExperienceLevel.ADVANCED);
+        assertThat(response.declaredLevel()).isEqualTo(ExperienceLevel.BEGINNER);
+        assertThat(user.getDeclaredLevel()).isEqualTo(ExperienceLevel.BEGINNER);
     }
 }

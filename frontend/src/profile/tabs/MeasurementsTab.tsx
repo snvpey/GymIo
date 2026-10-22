@@ -11,6 +11,9 @@ import { WheelPicker } from "@/components/WheelPicker";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { BodyMeasurement, Sex, UserProfile, userService } from "@/services/userService";
+import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
+import { ApiError } from "@/services/apiClient";
+import { showAlert } from "@/utils/alert";
 import {
   PROFILE_ACCENT,
   PROFILE_CARD_RADIUS,
@@ -61,7 +64,23 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   const [weightKg, setWeightKg] = useState<number | null>(null);
   const [heightCm, setHeightCm] = useState<number | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showConsentPrompt, setShowConsentPrompt] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+
+  // Same query key as PrivacyTab, so granting here and toggling there stay in sync.
+  const consentsQuery = useQuery({ queryKey: ["privacy-consents"], queryFn: privacyService.getConsents });
+  const bodyDataGranted =
+    consentsQuery.data?.some((consent) => consent.consentType === BODY_DATA_CONSENT && consent.granted) ?? false;
+
+  const grantBodyDataMutation = useMutation({
+    mutationFn: () => privacyService.updateConsent(BODY_DATA_CONSENT, true),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["privacy-consents"] });
+      setShowConsentPrompt(false);
+      setShowAddForm(true);
+    },
+    onError: () => showAlert(t("privacy.bodyDataConsentError")),
+  });
 
   const recordMutation = useMutation({
     mutationFn: (input: { weightKg: number; heightCm: number }) => userService.recordBodyMeasurement(input),
@@ -71,7 +90,25 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
       setShowSuccess(true);
       setShowAddForm(false);
     },
+    onError: (error: unknown) => {
+      // Backend is the source of truth: if the consent was revoked elsewhere, ask again.
+      if (error instanceof ApiError && error.problem.errorCode === BODY_DATA_CONSENT_REQUIRED_ERROR) {
+        queryClient.invalidateQueries({ queryKey: ["privacy-consents"] });
+        setShowAddForm(false);
+        setShowConsentPrompt(true);
+      } else {
+        showAlert(t("profile.recordMeasurementError"));
+      }
+    },
   });
+
+  const openAddForm = () => {
+    if (bodyDataGranted) {
+      setShowAddForm(true);
+    } else {
+      setShowConsentPrompt(true);
+    }
+  };
 
   const chronological = useMemo(() => {
     const content = historyQuery.data?.content ?? [];
@@ -121,6 +158,30 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
             />
           );
         })}
+      </View>
+    </View>
+  );
+
+  // Short explanation + explicit choice before the first body measurement (KAN-106). Refusing just
+  // closes the card: the rest of the app keeps working without body data.
+  const consentPrompt = (
+    <View testID="body-data-consent-prompt" style={[styles.consentCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
+      <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>{t("privacy.bodyDataConsentTitle")}</Text>
+      <Text style={{ color: tokens.textSecondary, fontSize: 13, lineHeight: 18 }}>{t("privacy.bodyDataConsentExplanation")}</Text>
+      <Text style={{ color: tokens.textSecondary, fontSize: 12, lineHeight: 17 }}>{t("privacy.bodyDataConsentRevocable")}</Text>
+      <View style={styles.consentActions}>
+        <Button
+          label={t("privacy.bodyDataConsentRefuse")}
+          onPress={() => setShowConsentPrompt(false)}
+          variant="secondary"
+          style={styles.consentButton}
+        />
+        <Button
+          label={t("privacy.bodyDataConsentAccept")}
+          onPress={() => grantBodyDataMutation.mutate()}
+          disabled={grantBodyDataMutation.isPending}
+          style={styles.consentButton}
+        />
       </View>
     </View>
   );
@@ -240,8 +301,15 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
           )}
 
           <FadeSlideIn index={4}>
-            {!showAddForm ? (
-              <Button label={t("profile.recordMeasurement")} onPress={() => setShowAddForm(true)} style={styles.addButton} />
+            {showConsentPrompt ? (
+              consentPrompt
+            ) : !showAddForm ? (
+              <Button
+                label={t("profile.recordMeasurement")}
+                onPress={openAddForm}
+                disabled={consentsQuery.isLoading}
+                style={styles.addButton}
+              />
             ) : (
               addForm
             )}
@@ -307,6 +375,9 @@ const styles = StyleSheet.create({
   recentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md },
   recentIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   addButton: {},
+  consentCard: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  consentActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
+  consentButton: { flex: 1 },
   wheelRow: { flexDirection: "row", gap: spacing.md },
   wheelColumn: { flex: 1 },
   wheelLabel: { fontSize: 12, textTransform: "uppercase", marginBottom: spacing.sm },

@@ -5,6 +5,7 @@ import com.gymio.common.enums.Sex;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 public record UserProfileResponse(
         UUID id,
@@ -18,4 +19,12 @@ public record UserProfileResponse(
         ExperienceLevel calculatedLevel,
         BigDecimal latestWeightKg,
         BigDecimal latestHeightCm,
-        String avatarUrl) {}
+        String avatarUrl) {
+
+    /** Copy with {@code avatarUrl} mapped, used to sign the avatar URL (KAN-107). */
+    public UserProfileResponse withAvatarUrl(UnaryOperator<String> mapper) {
+        return new UserProfileResponse(
+                id, email, displayName, firstName, lastName, birthDate, sex, declaredLevel, calculatedLevel,
+                latestWeightKg, latestHeightCm, mapper.apply(avatarUrl));
+    }
+}

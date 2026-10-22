@@ -1,6 +1,7 @@
 package com.gymio.performance;
 
 import com.gymio.auth.security.AuthenticatedUser;
+import com.gymio.performance.dto.ExerciseLevelResponse;
 import com.gymio.performance.dto.LastPerformanceResponse;
 import com.gymio.performance.dto.PersonalRecordsResponse;
 import com.gymio.performance.dto.ProgressionPointResponse;
@@ -18,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PerformanceController {
 
     private final PerformanceService performanceService;
+    private final ExerciseLevelService exerciseLevelService;
 
-    public PerformanceController(PerformanceService performanceService) {
+    public PerformanceController(PerformanceService performanceService, ExerciseLevelService exerciseLevelService) {
         this.performanceService = performanceService;
+        this.exerciseLevelService = exerciseLevelService;
     }
 
     @GetMapping("/last")
@@ -42,5 +45,12 @@ public class PerformanceController {
             @RequestParam ProgressionMetric metric,
             @RequestParam(defaultValue = "ALL") ProgressionPeriod period) {
         return performanceService.getProgression(authenticatedUser.id(), exerciseId, metric, period);
+    }
+
+    /** Level of the current user on this exercise (Besoin.txt section 9), always an estimate. */
+    @GetMapping("/level")
+    public ExerciseLevelResponse getLevel(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID exerciseId) {
+        return exerciseLevelService.getLevel(authenticatedUser.id(), exerciseId);
     }
 }
