@@ -1,0 +1,39 @@
+databaseChangeLog:
+  - changeSet:
+      id: 028-set-equipment
+      author: gymio
+      comment: >
+        KAN-49 (modèle du matériel, BESOIN.md section 20). Contexte de la charge d'une série :
+        matériel utilisé (enum Equipment) et nombre d'unités (ex. 2 haltères). Colonnes
+        nullables : NULL veut dire "non renseigné", jamais une valeur inventée. Les séries
+        existantes ne sont pas modifiées. Un nombre d'unités sans matériel est refusé.
+      changes:
+        - addColumn:
+            tableName: sets
+            columns:
+              - column:
+                  name: equipment
+                  type: varchar(30)
+              - column:
+                  name: equipment_count
+                  type: integer
+        - sql:
+            sql: >
+              ALTER TABLE sets ADD CONSTRAINT chk_sets_equipment
+              CHECK (equipment IS NULL OR equipment IN
+              ('BARBELL', 'DUMBBELL', 'MACHINE', 'BODYWEIGHT', 'ADDED_WEIGHT', 'CABLE', 'OTHER'));
+        - sql:
+            sql: >
+              ALTER TABLE sets ADD CONSTRAINT chk_sets_equipment_count
+              CHECK (equipment_count IS NULL OR (equipment_count >= 1 AND equipment IS NOT NULL));
+      rollback:
+        - sql:
+            sql: ALTER TABLE sets DROP CONSTRAINT IF EXISTS chk_sets_equipment_count;
+        - sql:
+            sql: ALTER TABLE sets DROP CONSTRAINT IF EXISTS chk_sets_equipment;
+        - dropColumn:
+            tableName: sets
+            columnName: equipment_count
+        - dropColumn:
+            tableName: sets
+            columnName: equipment

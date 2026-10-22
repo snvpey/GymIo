@@ -23,6 +23,7 @@ import { ApiError } from "@/services/apiClient";
 import { sessionService } from "@/services/sessionService";
 import {
   isRetryableError,
+  mergeSetsWithQueue,
   upgradeLegacyActions,
   useOfflineQueueStore,
   type PendingAction,
@@ -121,5 +122,23 @@ describe("offlineSetQueue (KAN-60)", () => {
     if (upgraded.type !== "create") throw new Error("expected create action");
     expect(upgraded.input.clientRequestId).toMatch(UUID_PATTERN);
     expect(upgraded.input.performedAt).toBe("2026-10-19T10:00:00.000Z");
+  });
+
+  it("shows the equipment of a queued set before it is synced (KAN-49)", () => {
+    const actions: PendingAction[] = [
+      {
+        type: "create",
+        localId: "local-1",
+        sessionId: "s1",
+        sessionExerciseId: "se1",
+        input: { repetitions: 10, externalLoadKg: 20, equipment: "DUMBBELL", equipmentCount: 2 },
+        createdAt: "2026-10-20T10:00:00.000Z",
+      },
+    ];
+
+    const [row] = mergeSetsWithQueue([], actions, "se1");
+
+    expect(row.equipment).toBe("DUMBBELL");
+    expect(row.equipmentCount).toBe(2);
   });
 });

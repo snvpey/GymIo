@@ -1,7 +1,10 @@
 package com.gymio.session;
 
+import com.gymio.common.enums.Equipment;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -54,6 +57,21 @@ public class Set {
 
     @Column(columnDefinition = "text")
     private String notes;
+
+    /**
+     * Matériel utilisé (KAN-49, BESOIN.md section 20). Optionnel : {@code NULL} = non renseigné.
+     * Aucun calcul ne l'utilise encore.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private Equipment equipment;
+
+    /**
+     * Nombre d'unités du matériel (ex. 2 haltères). {@code NULL} = non renseigné ; toujours
+     * {@code NULL} si {@link #equipment} l'est (contrainte {@code chk_sets_equipment_count}).
+     */
+    @Column(name = "equipment_count")
+    private Integer equipmentCount;
 
     /**
      * Identifiant généré par l'app au moment de la saisie (KAN-60). Il rend la création
@@ -146,5 +164,21 @@ public class Set {
 
     public void setClientRequestId(UUID clientRequestId) {
         this.clientRequestId = clientRequestId;
+    }
+
+    public Equipment getEquipment() {
+        return equipment;
+    }
+
+    public void setEquipment(Equipment equipment) {
+        this.equipment = equipment;
+    }
+
+    public Integer getEquipmentCount() {
+        return equipmentCount;
+    }
+
+    public void setEquipmentCount(Integer equipmentCount) {
+        this.equipmentCount = equipmentCount;
     }
 }

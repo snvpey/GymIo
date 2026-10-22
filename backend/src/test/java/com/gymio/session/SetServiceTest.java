@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.gymio.common.enums.Equipment;
 import com.gymio.common.enums.MeasurementProfile;
 import com.gymio.common.enums.SessionStatus;
 import com.gymio.common.error.BusinessRuleException;
@@ -333,5 +334,134 @@ class SetServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .extracting("errorCode")
                 .isEqualTo("set.performed-at-before-session");
+    }
+
+    // --- KAN-49 : matériel de la série ---
+
+    @Test
+    void create_withEquipment_storesEquipmentAndCount() {
+        UUID userId = UUID.randomUUID();
+        UUID exerciseId = UUID.randomUUID();
+        SessionExercise sessionExercise = buildInProgressSessionExercise(userId, exerciseId);
+
+        when(sessionExerciseRepository.findById(sessionExercise.getId())).thenReturn(Optional.of(sessionExercise));
+        when(exerciseMeasurementProfileRepository.findByExerciseId(exerciseId))
+                .thenReturn(List.of(profile(MeasurementProfile.WEIGHTED_REPS)));
+        when(setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId())).thenReturn(List.of());
+        when(setRepository.save(any(Set.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = setService.create(
+                userId,
+                sessionExercise.getId(),
+                new CreateSetRequest(10, null, new BigDecimal("20"), null, null, null, Equipment.DUMBBELL, 2));
+
+        assertThat(response.equipment()).isEqualTo(Equipment.DUMBBELL);
+        assertThat(response.equipmentCount()).isEqualTo(2);
+        // Le matériel ne change aucun calcul en V1 : la charge reste celle saisie.
+        assertThat(response.estimatedTotalLoadKg()).isEqualTo(new BigDecimal("20"));
+    }
+
+    @Test
+    void create_withoutEquipment_leavesBothFieldsNull() {
+        UUID userId = UUID.randomUUID();
+        UUID exerciseId = UUID.randomUUID();
+        SessionExercise sessionExercise = buildInProgressSessionExercise(userId, exerciseId);
+
+        when(sessionExerciseRepository.findById(sessionExercise.getId())).thenReturn(Optional.of(sessionExercise));
+        when(exerciseMeasurementProfileRepository.findByExerciseId(exerciseId))
+                .thenReturn(List.of(profile(MeasurementProfile.WEIGHTED_REPS)));
+        when(setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId())).thenReturn(List.of());
+        when(setRepository.save(any(Set.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response =
+                setService.create(userId, sessionExercise.getId(), new CreateSetRequest(8, null, new BigDecimal("50"), null));
+
+        assertThat(response.equipment()).isNull();
+        assertThat(response.equipmentCount()).isNull();
+    }
+
+    @Test
+    void create_equipmentWithoutCount_keepsCountNull() {
+        UUID userId = UUID.randomUUID();
+        UUID exerciseId = UUID.randomUUID();
+        SessionExercise sessionExercise = buildInProgressSessionExercise(userId, exerciseId);
+
+        when(sessionExerciseRepository.findById(sessionExercise.getId())).thenReturn(Optional.of(sessionExercise));
+        when(exerciseMeasurementProfileRepository.findByExerciseId(exerciseId))
+                .thenReturn(List.of(profile(MeasurementProfile.WEIGHTED_REPS)));
+        when(setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId())).thenReturn(List.of());
+        when(setRepository.save(any(Set.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = setService.create(
+                userId,
+                sessionExercise.getId(),
+                new CreateSetRequest(8, null, new BigDecimal("60"), null, null, null, Equipment.BARBELL, null));
+
+        assertThat(response.equipment()).isEqualTo(Equipment.BARBELL);
+        assertThat(response.equipmentCount()).isNull();
+    }
+
+    @Test
+    void create_rejectsEquipmentCountWithoutEquipment() {
+        UUID userId = UUID.randomUUID();
+        SessionExercise sessionExercise = buildInProgressSessionExercise(userId, UUID.randomUUID());
+
+        when(sessionExerciseRepository.findById(sessionExercise.getId())).thenReturn(Optional.of(sessionExercise));
+
+        assertThatThrownBy(() -> setService.create(
+                        userId,
+                        sessionExercise.getId(),
+                        new CreateSetRequest(8, null, new BigDecimal("20"), null, null, null, null, 2)))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting("errorCode")
+                .isEqualTo("set.equipment-count-without-equipment");
+        verify(setRepository, never()).save(any(Set.class));
+    }
+
+    @Test
+    void update_replacesEquipment() {
+        UUID userId = UUID.randomUUID();
+        UUID exerciseId = UUID.randomUUID();
+        SessionExercise sessionExercise = buildInProgressSessionExercise(userId, exerciseId);
+
+        Set existingSet = new Set();
+        setId(existingSet, UUID.randomUUID());
+        existingSet.setSessionExercise(sessionExercise);
+        existingSet.setRepetitions(10);
+        existingSet.setExternalLoadKg(new BigDecimal("20"));
+        existingSet.setEstimatedTotalLoadKg(new BigDecimal("20"));
+        existingSet.setEquipment(Equipment.DUMBBELL);
+        existingSet.setEquipmentCount(1);
+
+        when(setRepository.findById(existingSet.getId())).thenReturn(Optional.of(existingSet));
+        when(exerciseMeasurementProfileRepository.findByExerciseId(exerciseId))
+                .thenReturn(List.of(profile(MeasurementProfile.WEIGHTED_REPS)));
+        when(setRepository.save(any(Set.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = setService.update(
+                userId,
+                existingSet.getId(),
+                new CreateSetRequest(10, null, new BigDecimal("20"), null, null, null, Equipment.DUMBBELL, 2));
+
+        assertThat(response.equipment()).isEqualTo(Equipment.DUMBBELL);
+        assertThat(response.equipmentCount()).isEqualTo(2);
+    }
+
+    @Test
+    void update_rejectsEquipmentCountWithoutEquipment() {
+        UUID userId = UUID.randomUUID();
+        SessionExercise sessionExercise = buildInProgressSessionExercise(userId, UUID.randomUUID());
+        Set existingSet = new Set();
+        setId(existingSet, UUID.randomUUID());
+        existingSet.setSessionExercise(sessionExercise);
+
+        when(setRepository.findById(existingSet.getId())).thenReturn(Optional.of(existingSet));
+
+        assertThatThrownBy(() -> setService.update(
+                        userId, existingSet.getId(), new CreateSetRequest(8, null, null, null, null, null, null, 1)))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting("errorCode")
+                .isEqualTo("set.equipment-count-without-equipment");
+        verify(setRepository, never()).save(any(Set.class));
     }
 }

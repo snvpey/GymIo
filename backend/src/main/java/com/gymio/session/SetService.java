@@ -69,6 +69,7 @@ public class SetService {
 
         WorkoutSession session = sessionExercise.getSession();
         requireInProgress(session);
+        requireConsistentEquipment(request);
         Instant performedAt = resolvePerformedAt(request.performedAt(), session);
 
         Set<MeasurementProfile> allowedProfiles = exerciseMeasurementProfileRepository
@@ -111,6 +112,8 @@ public class SetService {
         set.setBodyWeightAtSetKg(bodyWeightAtSet);
         set.setEstimatedTotalLoadKg(estimatedTotalLoad);
         set.setNotes(request.notes());
+        set.setEquipment(request.equipment());
+        set.setEquipmentCount(request.equipmentCount());
         set.setClientRequestId(request.clientRequestId());
 
         return new SetCreationResult(SetResponse.from(setRepository.save(set)), true);
@@ -147,6 +150,7 @@ public class SetService {
         com.gymio.session.Set set = requireOwnedSet(userId, setId);
         SessionExercise sessionExercise = set.getSessionExercise();
         requireInProgress(sessionExercise.getSession());
+        requireConsistentEquipment(request);
 
         Set<MeasurementProfile> allowedProfiles = exerciseMeasurementProfileRepository
                 .findByExerciseId(sessionExercise.getExercise().getId())
@@ -169,6 +173,8 @@ public class SetService {
         set.setExternalLoadKg(externalLoad);
         set.setEstimatedTotalLoadKg(estimatedTotalLoad);
         set.setNotes(request.notes());
+        set.setEquipment(request.equipment());
+        set.setEquipmentCount(request.equipmentCount());
 
         return SetResponse.from(setRepository.save(set));
     }
@@ -178,6 +184,19 @@ public class SetService {
         com.gymio.session.Set set = requireOwnedSet(userId, setId);
         requireInProgress(set.getSessionExercise().getSession());
         setRepository.delete(set);
+    }
+
+    /**
+     * Matériel (KAN-49, BESOIN.md section 20) : les deux champs sont optionnels, mais un nombre
+     * d'unités n'a pas de sens sans le matériel auquel il se rapporte. Pas de valeur par défaut :
+     * un matériel sans nombre reste "nombre non renseigné". Le positif est vérifié par
+     * {@code @Positive} sur le DTO (et par la contrainte en base).
+     */
+    private void requireConsistentEquipment(CreateSetRequest request) {
+        if (request.equipmentCount() != null && request.equipment() == null) {
+            throw new BusinessRuleException(
+                    "set.equipment-count-without-equipment", "equipmentCount requires equipment");
+        }
     }
 
     /** No reps, no duration and no (positive) load entered at all - a deliberately empty/zero set. */
