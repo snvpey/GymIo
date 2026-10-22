@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.RegisterRequest;
+import com.gymio.support.LegacyExerciseFixtures;
 import com.gymio.common.enums.ExperienceLevel;
 import com.gymio.performance.dto.ExerciseLevelResponse;
 import com.gymio.performance.dto.PersonalRecordsResponse;
@@ -186,10 +187,9 @@ class PerformanceControllerTest {
     }
 
     private String findExerciseIdByCode(String token, String code) {
-        // The catalog holds ~1,000 OpenGym exercises since 017, so a paged API call no longer
-        // finds the hand-seeded codes reliably. Exercise codes are unique: read the id directly.
-        return jdbcTemplate.queryForObject(
-                "SELECT CAST(id AS varchar) FROM exercises WHERE code = ?", String.class, code);
+        // The hand-seeded exercises (011) are deleted by 020 outside dev and the paged catalog
+        // would not reliably return them anyway: restore them and read the id directly.
+        return LegacyExerciseFixtures.idOf(jdbcTemplate, code);
     }
 
     private String registerAndGetToken(String email, String displayName) {
