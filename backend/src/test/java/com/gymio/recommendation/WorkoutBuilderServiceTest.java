@@ -157,4 +157,40 @@ class WorkoutBuilderServiceTest {
                 .extracting(ProposedExerciseResponse::exerciseId)
                 .containsExactly(pushUpId);
     }
+
+    @Test
+    void generate_exposesRankedCandidatesAsAlternatives() {
+        when(aiService.isAvailable()).thenReturn(false);
+
+        WorkoutBuilderResponse response = service.generate(UUID.randomUUID(), request());
+
+        assertThat(response.alternatives())
+                .extracting(ProposedExerciseResponse::exerciseId)
+                .containsExactly(benchPressId, pushUpId);
+    }
+
+    @Test
+    void buildSession_variationSeedShiftsTheProposal() {
+        List<ProposedExerciseResponse> ranked = java.util.stream.IntStream.range(0, 10)
+                .mapToObj(i -> new ProposedExerciseResponse(UUID.randomUUID(), "EX_" + i, "Ex " + i, "PUSH", 10 - i))
+                .toList();
+
+        List<ProposedExerciseResponse> base = WorkoutBuilderService.buildSession(ranked, 3, 0, VarietyPreference.LOW, 0);
+        List<ProposedExerciseResponse> regenerated =
+                WorkoutBuilderService.buildSession(ranked, 3, 0, VarietyPreference.LOW, 1);
+
+        assertThat(base).extracting(ProposedExerciseResponse::code).containsExactly("EX_0", "EX_1", "EX_2");
+        assertThat(regenerated).extracting(ProposedExerciseResponse::code).containsExactly("EX_3", "EX_4", "EX_5");
+    }
+
+    @Test
+    void buildSession_highVarietyShiftsEachDayAndWrapsAround() {
+        List<ProposedExerciseResponse> ranked = java.util.stream.IntStream.range(0, 4)
+                .mapToObj(i -> new ProposedExerciseResponse(UUID.randomUUID(), "EX_" + i, "Ex " + i, "PUSH", 10 - i))
+                .toList();
+
+        List<ProposedExerciseResponse> dayTwo = WorkoutBuilderService.buildSession(ranked, 3, 1, VarietyPreference.HIGH, 0);
+
+        assertThat(dayTwo).extracting(ProposedExerciseResponse::code).containsExactly("EX_3", "EX_0", "EX_1");
+    }
 }

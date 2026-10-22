@@ -1,0 +1,91 @@
+databaseChangeLog:
+  - changeSet:
+      id: 035-create-programs
+      author: gymio
+      comment: >
+        KAN-75 (BESOIN.md section 42) : programme multi-jours sauvegardé depuis le Workout
+        Builder. Chaque jour pointe vers un workout normal. Supprimer l'utilisateur supprime ses
+        programmes ; supprimer un workout retire seulement le jour correspondant.
+      changes:
+        - createTable:
+            tableName: programs
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: owner_user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_programs_owner
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: name
+                  type: varchar(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_programs_owner_user_id
+            tableName: programs
+            columns:
+              - column:
+                  name: owner_user_id
+        - createTable:
+            tableName: program_days
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: program_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_program_days_program
+                    references: programs(id)
+                    deleteCascade: true
+              - column:
+                  name: day_index
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: workout_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_program_days_workout
+                    references: workouts(id)
+                    deleteCascade: true
+        - addUniqueConstraint:
+            tableName: program_days
+            columnNames: program_id, day_index
+            constraintName: uq_program_days_program_day
+        - createIndex:
+            indexName: idx_program_days_workout_id
+            tableName: program_days
+            columns:
+              - column:
+                  name: workout_id
