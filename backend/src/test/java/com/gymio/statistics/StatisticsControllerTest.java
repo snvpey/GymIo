@@ -25,6 +25,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -52,6 +53,9 @@ class StatisticsControllerTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void muscleStatistics_reflectsRealizedSetsOnly() {
@@ -98,14 +102,10 @@ class StatisticsControllerTest {
     }
 
     private String findExerciseIdByCode(String token, String code) {
-        ResponseEntity<Map> response =
-                restTemplate.exchange(url("/api/exercises?size=50"), HttpMethod.GET, authorized(token), Map.class);
-        List<Map<String, Object>> content = (List<Map<String, Object>>) response.getBody().get("content");
-        return content.stream()
-                .filter(e -> code.equals(e.get("code")))
-                .map(e -> (String) e.get("id"))
-                .findFirst()
-                .orElseThrow();
+        // The catalog holds ~1,000 OpenGym exercises since 017, so a paged API call no longer
+        // finds the hand-seeded codes reliably. Exercise codes are unique: read the id directly.
+        return jdbcTemplate.queryForObject(
+                "SELECT CAST(id AS varchar) FROM exercises WHERE code = ?", String.class, code);
     }
 
     private String registerAndGetToken(String email, String displayName) {

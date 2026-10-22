@@ -52,7 +52,7 @@ class AuthServiceTest {
     void register_createsUserAndReturnsToken() {
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
         when(userRepository.existsByDisplayNameIgnoreCase("alice_w")).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.generateToken(any(User.class))).thenReturn("fake-token");
         when(jwtService.expirationSeconds()).thenReturn(3600L);
 
