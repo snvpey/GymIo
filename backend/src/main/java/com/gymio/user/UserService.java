@@ -3,6 +3,8 @@ package com.gymio.user;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.media.MediaUrls;
+import com.gymio.privacy.ConsentRepository;
+import com.gymio.privacy.ConsentTypes;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
@@ -21,14 +23,17 @@ public class UserService {
     private final UserRepository userRepository;
     private final BodyMeasurementRepository bodyMeasurementRepository;
     private final CalculatedLevelService calculatedLevelService;
+    private final ConsentRepository consentRepository;
 
     public UserService(
             UserRepository userRepository,
             BodyMeasurementRepository bodyMeasurementRepository,
-            CalculatedLevelService calculatedLevelService) {
+            CalculatedLevelService calculatedLevelService,
+            ConsentRepository consentRepository) {
         this.userRepository = userRepository;
         this.bodyMeasurementRepository = bodyMeasurementRepository;
         this.calculatedLevelService = calculatedLevelService;
+        this.consentRepository = consentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +69,12 @@ public class UserService {
                 && request.waistCircumferenceCm() == null) {
             throw new BusinessRuleException("body-measurement.empty", "At least one measurement value is required");
         }
+        // KAN-106: body data is health data (GDPR art. 9), only stored with explicit BODY_DATA consent.
+        // Reads stay open so measurements recorded before this rule remain visible.
+        if (!consentRepository.existsByUserIdAndConsentTypeAndGrantedTrue(userId, ConsentTypes.BODY_DATA)) {
+            throw new BusinessRuleException(
+                    ConsentTypes.BODY_DATA_CONSENT_REQUIRED_ERROR, "Body data consent (BODY_DATA) is required");
+        }
 
         User user = requireUser(userId);
 
@@ -76,6 +87,15 @@ public class UserService {
         measurement.setWaistCircumferenceCm(request.waistCircumferenceCm());
 
         return BodyMeasurementResponse.from(bodyMeasurementRepository.save(measurement));
+    }
+
+    /**
+     * Deletes every body measurement of the user. Called explicitly by the client when the user
+     * chooses to erase their data after revoking BODY_DATA (never done silently on revocation).
+     */
+    @Transactional
+    public int deleteAllBodyMeasurements(UUID userId) {
+        return bodyMeasurementRepository.deleteAllByUserId(userId);
     }
 
     @Transactional(readOnly = true)

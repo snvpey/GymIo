@@ -118,7 +118,7 @@ class ExerciseControllerTest {
 
     private String registerAndGetToken(String email, String displayName) {
         AuthResponse response = restTemplate
-                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null), AuthResponse.class)
+                .postForEntity(url("/api/auth/register"), new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null, null), AuthResponse.class)
                 .getBody();
         return response.accessToken();
     }

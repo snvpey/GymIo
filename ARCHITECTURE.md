@@ -584,6 +584,20 @@ repository/service/controller — cette étape complète le module.
   `ProfileAccountScreen` avec confirmation par mot de passe en deux
   temps pour la suppression de compte.
 
+- **Consentement `BODY_DATA` (KAN-106)** : seul type de consentement
+  vérifié côté backend (constantes dans `com.gymio.privacy.ConsentTypes`).
+  Poids + taille = donnée de santé par croisement (RGPD art. 9), donc
+  `POST /api/users/me/body-measurements` et l'inscription avec
+  `weightKg`/`heightCm` renvoient 422 `privacy.body-data-consent-required`
+  tant que `BODY_DATA` n'est pas accordé (l'inscription l'accorde si
+  `bodyDataConsent: true`). Le poids/la taille du profil sont lus depuis
+  la dernière mensuration, il n'y a donc pas d'autre point d'écriture.
+  Les lectures restent ouvertes : les mesures déjà en base restent
+  visibles après un retrait. La suppression n'est jamais implicite :
+  le client propose `DELETE /api/users/me/body-measurements` après un
+  retrait. Le compte démo reçoit le consentement via
+  `028-demo-account-body-data-consent.yaml` (contexte dev).
+
 ## 15. Subscription (étape 12) : décisions
 
 Sections 49-50. `com.gymio.subscription` avait déjà l'entité

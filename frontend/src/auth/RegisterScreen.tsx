@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/tokens";
 import { ApiError } from "@/services/apiClient";
+import { BODY_DATA_CONSENT_REQUIRED_ERROR } from "@/services/privacyService";
 import { authService, ExperienceLevel, RegisterInput } from "@/services/authService";
 import { Sex } from "@/services/userService";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
@@ -53,6 +54,7 @@ type FormState = {
   birthDate: string | null;
   weightKg: string;
   heightCm: string;
+  bodyDataConsent: boolean;
   phoneCountryIso2: string;
   phoneLocalNumber: string;
   declaredLevel: ExperienceLevel | null;
@@ -69,6 +71,7 @@ const INITIAL_FORM: FormState = {
   birthDate: null,
   weightKg: "",
   heightCm: "",
+  bodyDataConsent: false,
   phoneCountryIso2: DEFAULT_COUNTRY_DIAL_CODE.iso2,
   phoneLocalNumber: "",
   declaredLevel: null,
@@ -159,10 +162,13 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
         displayName: form.displayName.trim(),
         sex: toSex(form.sexChoice),
         birthDate: form.birthDate,
-        weightKg: toNumber(form.weightKg),
-        heightCm: toNumber(form.heightCm),
+        // Weight + height are health data (KAN-106): only sent with the explicit BODY_DATA consent.
+        // Without it the account is still created, the measurements can be added later from the profile.
+        weightKg: form.bodyDataConsent ? toNumber(form.weightKg) : null,
+        heightCm: form.bodyDataConsent ? toNumber(form.heightCm) : null,
         declaredLevel: form.declaredLevel,
         phoneNumber,
+        bodyDataConsent: form.bodyDataConsent,
       };
       await register(input);
     } catch (e) {
@@ -171,6 +177,8 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
         setError(t("auth.errorEmailAlreadyUsed"));
       } else if (code === "auth.username-already-used") {
         setError(t("auth.errorUsernameAlreadyUsed"));
+      } else if (code === BODY_DATA_CONSENT_REQUIRED_ERROR) {
+        setError(t("auth.errorBodyDataConsentRequired"));
       } else if (code === "validation.failed" && e instanceof ApiError && e.problem.fieldErrors?.length) {
         // Surfaces exactly which field(s) the backend rejected instead of a dead-end generic
         // message - e.g. "email: must be a well-formed email address".
@@ -407,6 +415,25 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
                   </Text>
                   <Text style={{ color: tokens.textPrimary, fontSize: 13, lineHeight: 18 }}>{t("auth.registerStep4Tip")}</Text>
                 </View>
+                {/* Explicit BODY_DATA consent (KAN-106). Off by default: leaving it off still lets the
+                    user finish signing up, the measurements are simply not sent. */}
+                <View style={[styles.tipCard, styles.consentRow, { backgroundColor: tokens.surface }]}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={{ color: tokens.textPrimary, fontSize: 14, fontWeight: "600" }}>
+                      {t("privacy.bodyDataConsentTitle")}
+                    </Text>
+                    <Text style={{ color: tokens.textSecondary, fontSize: 12, lineHeight: 17 }}>
+                      {t("privacy.bodyDataConsentExplanation")}
+                    </Text>
+                  </View>
+                  <Switch
+                    testID="register-body-data-consent"
+                    value={form.bodyDataConsent}
+                    onValueChange={(v) => setForm((c) => ({ ...c, bodyDataConsent: v }))}
+                    trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
+                    thumbColor={form.bodyDataConsent ? tokens.onAccent : tokens.surface}
+                  />
+                </View>
               </View>
             )}
 
@@ -537,6 +564,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     width: "100%",
   },
+  consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   wheelRow: { flexDirection: "row", gap: spacing.md, width: "100%" },
   wheelColumn: { flex: 1 },
   phoneRow: {

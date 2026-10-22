@@ -9,6 +9,8 @@ import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.auth.security.JwtService;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.privacy.ConsentTypes;
+import com.gymio.privacy.PrivacyService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
 import com.gymio.user.UserService;
@@ -26,21 +28,29 @@ public class AuthService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final PrivacyService privacyService;
 
     public AuthService(
             UserRepository userRepository,
             UserService userService,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            PrivacyService privacyService) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.privacyService = privacyService;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
+        boolean hasBodyData = request.weightKg() != null || request.heightCm() != null;
+        if (hasBodyData && !Boolean.TRUE.equals(request.bodyDataConsent())) {
+            throw new BusinessRuleException(
+                    ConsentTypes.BODY_DATA_CONSENT_REQUIRED_ERROR, "Body data consent (BODY_DATA) is required");
+        }
 
         if (userRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new BusinessRuleException("auth.email-already-used", "This email is already registered");
@@ -65,7 +75,10 @@ public class AuthService {
             throw new BusinessRuleException("auth.username-already-used", "This pseudo is already taken");
         }
 
-        if (request.weightKg() != null || request.heightCm() != null) {
+        if (Boolean.TRUE.equals(request.bodyDataConsent())) {
+            privacyService.updateConsent(user.getId(), ConsentTypes.BODY_DATA, true);
+        }
+        if (hasBodyData) {
             userService.recordBodyMeasurement(
                     user.getId(), new BodyMeasurementRequest(request.weightKg(), request.heightCm(), null, null, null));
         }

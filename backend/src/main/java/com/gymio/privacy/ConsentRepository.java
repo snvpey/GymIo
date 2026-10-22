@@ -10,4 +10,6 @@ public interface ConsentRepository extends JpaRepository<Consent, UUID> {
     List<Consent> findByUserId(UUID userId);
 
     Optional<Consent> findByUserIdAndConsentType(UUID userId, String consentType);
+
+    boolean existsByUserIdAndConsentTypeAndGrantedTrue(UUID userId, String consentType);
 }

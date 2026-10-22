@@ -10,7 +10,10 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** sex/birthDate/weightKg/heightCm/declaredLevel/phoneNumber are optional — never force them (Besoin.txt section 7). */
+/**
+ * sex/birthDate/weightKg/heightCm/declaredLevel/phoneNumber are optional — never force them (Besoin.txt section 7).
+ * bodyDataConsent must be true when weightKg or heightCm is sent (explicit BODY_DATA consent, KAN-106).
+ */
 public record RegisterRequest(
         @NotBlank @Email String email,
         @NotBlank @Size(min = 8, max = 100) String password,
@@ -22,4 +25,5 @@ public record RegisterRequest(
         @Positive BigDecimal weightKg,
         @Positive BigDecimal heightCm,
         ExperienceLevel declaredLevel,
-        @Size(max = 30) String phoneNumber) {}
+        @Size(max = 30) String phoneNumber,
+        Boolean bodyDataConsent) {}
