@@ -26,6 +26,10 @@ import { SessionDetail, SessionSummary, sessionService } from "@/services/sessio
 import { formatEstimatedCalories, monthBounds } from "@/utils/calories";
 import { AchievementsScreen } from "./AchievementsScreen";
 import { MUSCLE_GAUGE_COLORS } from "@/profile/profileDesign";
+import { Body3DView } from "@/components/body3d/Body3DView";
+import { heatmapColors } from "@/components/body3d/bodyModel";
+import { MuscleStatistics } from "@/services/statisticsService";
+import { muscleService } from "@/services/muscleService";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unit: string }[] = [
   { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unit: " kg" },
@@ -667,6 +671,7 @@ function EvolutionTab({
   });
   // Scoped to the last 30 days per the product request ("les 3 muscles les plus ciblés ces 30
   // derniers jours") - the backend also serves an all-time view, not used here.
+  const [body3DVisible, setBody3DVisible] = useState(false);
   const muscleStatsQuery = useQuery({
     queryKey: ["muscle-statistics", 30],
     queryFn: () => statisticsService.getMuscleStatistics(30),
@@ -865,9 +870,14 @@ function EvolutionTab({
           </View>
           {muscleStatsQuery.data && muscleStatsQuery.data.length > 0 ? (
             <View style={styles.muscleAnalysisRow}>
-              <View style={[styles.silhouetteBox, { backgroundColor: tokens.surfaceSecondary }]}>
+              <Pressable
+                onPress={() => setBody3DVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("body3d.open")}
+                style={[styles.silhouetteBox, { backgroundColor: tokens.surfaceSecondary }]}>
                 <Ionicons name="body-outline" size={40} color={tokens.textSecondary} />
-              </View>
+                <Text style={{ color: tokens.accent, ...typography.caption, marginTop: spacing.xs }}>{t("body3d.badge")}</Text>
+              </Pressable>
               <View style={{ flex: 1, gap: spacing.sm }}>
                 {(() => {
                   const maxVolume = Math.max(...muscleStatsQuery.data.map((s) => s.weightedVolumeKg), 1);
@@ -899,7 +909,86 @@ function EvolutionTab({
         </Card>
       </FadeSlideIn>
 
+      <Muscle3DModal
+        visible={body3DVisible}
+        stats={muscleStatsQuery.data ?? []}
+        onClose={() => setBody3DVisible(false)}
+      />
+
     </>
+  );
+}
+
+/**
+ * KAN-71: 30-day muscle analysis on the 3D model. Each muscle is colored by its weighted volume
+ * (busiest = MUSCLE_GAUGE_COLORS[0], same scale as the gauges), tapping one shows its numbers.
+ */
+function Muscle3DModal({
+  visible,
+  stats,
+  onClose,
+}: {
+  visible: boolean;
+  stats: MuscleStatistics[];
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll, enabled: visible });
+
+  const colors = React.useMemo(
+    () =>
+      heatmapColors(
+        Object.fromEntries(stats.map((stat) => [stat.muscleCode, stat.weightedVolumeKg])),
+        "#5b4a46",
+        MUSCLE_GAUGE_COLORS[0],
+      ),
+    [stats],
+  );
+
+  const selectedStat = stats.find((stat) => stat.muscleCode === selectedCode);
+  const selectedName =
+    selectedStat?.muscleName ?? musclesQuery.data?.find((muscle) => muscle.code === selectedCode)?.name ?? selectedCode;
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <View style={[styles.modalCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+          <View style={styles.modalHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: tokens.textPrimary }]}>{t("performance.muscleAnalysis")}</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t("body3d.close")}
+              style={[styles.closeButton, { backgroundColor: tokens.surfaceSecondary }]}>
+              <Ionicons name="close" size={18} color={tokens.textPrimary} />
+            </Pressable>
+          </View>
+          {visible && (
+            <Body3DView colors={colors} selectedCode={selectedCode} onSelect={setSelectedCode} height={340} />
+          )}
+          <View style={{ minHeight: 44, marginTop: spacing.sm }}>
+            {selectedCode ? (
+              <>
+                <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{selectedName}</Text>
+                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                  {selectedStat
+                    ? t("body3d.muscleStats", {
+                        sessions: selectedStat.sessionsCount,
+                        sets: selectedStat.setsCount,
+                        volume: Math.round(selectedStat.weightedVolumeKg),
+                      })
+                    : t("body3d.muscleNotWorked")}
+                </Text>
+              </>
+            ) : (
+              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.muscleAnalysisLast30Days")}</Text>
+            )}
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 

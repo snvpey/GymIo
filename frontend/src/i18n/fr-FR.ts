@@ -506,6 +506,14 @@ export default {
     restTimerNotificationBody: "C'est reparti : {{exercise}}",
     restTimerChannelName: "Minuteur de repos",
   },
+  body3d: {
+    hint: "Fais glisser pour tourner, touche un muscle pour le détail",
+    open: "Ouvrir le modèle 3D",
+    badge: "3D",
+    close: "Fermer",
+    muscleStats: "{{sessions}} séances · {{sets}} séries · {{volume}} kg soulevés (30 jours)",
+    muscleNotWorked: "Pas travaillé ces 30 derniers jours",
+  },
   performance: {
     bodyWeight: "Poids corporel",
     selectExercise: "Choisir un exercice",

@@ -1252,3 +1252,25 @@ sauvegarder le programme proposé par le Workout Builder.
 - **Accepter** = sauvegarder la proposition telle quelle. Les jours vides
   sont ignorés à la sauvegarde.
 - Endpoints : `GET/POST /api/programs`, `GET/DELETE /api/programs/{id}`.
+## 32. KAN-71 : modèle musculaire 3D, décisions
+
+- **Modèle fait dans Blender** (`tools/body-model/`) : un script Blender
+  construit une silhouette stylisée, un objet par groupe musculaire nommé
+  par son code métier (les 14 muscles de la silhouette 2D + `CORE` pour
+  les obliques), `BODY` pour le reste. Le `.blend` est versionné pour être
+  retouché à la main, le script sait réexporter depuis le `.blend`.
+- **Format app** : `bodyModelData.ts` généré (positions Float32 et indices
+  Uint16 en base64, normales recalculées côté app). Pas de chargement de
+  fichier ni de GLTFLoader : fonctionne pareil sur iOS, Android et web,
+  sans `TextDecoder` ni lecture d'asset.
+- **Rendu** : `expo-gl` + `three` (`components/body3d/Body3DView.tsx`).
+  Rendu à la demande uniquement (rotation, changement de couleur), aucune
+  boucle continue. Glisser = rotation (inclinaison limitée), tap =
+  sélection par raycast. Logique pure testée dans `bodyModel.ts`.
+- **Intégration** : dans Performance, la vignette "Analyse musculaire"
+  ouvre une modale 3D colorée par volume pondéré sur 30 jours (même
+  échelle que les jauges), un tap sur un muscle affiche séances, séries et
+  volume. La silhouette 2D reste le sélecteur principal (Exercices,
+  Workout Builder).
+- `expo-gl` est un module natif : il faut un nouveau build de développement
+  (comme pour `expo-notifications`).
