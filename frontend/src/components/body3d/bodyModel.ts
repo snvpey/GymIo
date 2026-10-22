@@ -1,0 +1,101 @@
+import { BODY_MODEL_MESHES } from "./bodyModelData";
+
+// KAN-71: decoding and coloring helpers for the Blender-generated body model. No three.js here,
+// so the logic stays testable in Jest without a GL context.
+
+export const BODY_MESH_KEY = "BODY";
+
+/** Muscle codes present in the 3D model (every mesh except the neutral body). */
+export const MODEL_MUSCLE_CODES = Object.keys(BODY_MODEL_MESHES).filter((key) => key !== BODY_MESH_KEY);
+
+const BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const BASE64_LOOKUP = (() => {
+  const table = new Uint8Array(128);
+  for (let i = 0; i < BASE64_ALPHABET.length; i++) {
+    table[BASE64_ALPHABET.charCodeAt(i)] = i;
+  }
+  return table;
+})();
+
+/** Plain base64 decoder: avoids relying on atob/Buffer, whose availability differs per platform. */
+export function decodeBase64(input: string): ArrayBuffer {
+  const clean = input.replace(/=+$/, "");
+  const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let byteIndex = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = BASE64_LOOKUP[clean.charCodeAt(i)];
+    const b = BASE64_LOOKUP[clean.charCodeAt(i + 1)];
+    const c = i + 2 < clean.length ? BASE64_LOOKUP[clean.charCodeAt(i + 2)] : 0;
+    const d = i + 3 < clean.length ? BASE64_LOOKUP[clean.charCodeAt(i + 3)] : 0;
+    const chunk = (a << 18) | (b << 12) | (c << 6) | d;
+    if (byteIndex < bytes.length) bytes[byteIndex++] = (chunk >> 16) & 0xff;
+    if (byteIndex < bytes.length) bytes[byteIndex++] = (chunk >> 8) & 0xff;
+    if (byteIndex < bytes.length) bytes[byteIndex++] = chunk & 0xff;
+  }
+  return bytes.buffer;
+}
+
+export interface DecodedMesh {
+  positions: Float32Array;
+  indices: Uint16Array;
+}
+
+export function decodeMesh(key: string): DecodedMesh | null {
+  const raw = BODY_MODEL_MESHES[key];
+  if (!raw) return null;
+  return {
+    positions: new Float32Array(decodeBase64(raw.positions)),
+    indices: new Uint16Array(decodeBase64(raw.indices)),
+  };
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const value = parseInt(hex.replace("#", ""), 16);
+  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+}
+
+function rgbToHex([r, g, b]: [number, number, number]): string {
+  return "#" + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
+}
+
+/** Linear blend between two hex colors, ratio clamped to [0, 1]. */
+export function mixColor(from: string, to: string, ratio: number): string {
+  const t = Math.max(0, Math.min(1, ratio));
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  return rgbToHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+}
+
+/**
+ * Heatmap colors per muscle from a value per code (e.g. 30-day weighted volume): the busiest
+ * muscle gets {@code hot}, the others are blended from {@code cold} proportionally. Muscles with
+ * no value are left out, so the view keeps its neutral muscle color for them.
+ */
+export function heatmapColors(
+  values: Record<string, number>,
+  cold: string,
+  hot: string,
+): Record<string, string> {
+  const max = Math.max(0, ...Object.values(values));
+  if (max <= 0) return {};
+  const colors: Record<string, string> = {};
+  for (const [code, value] of Object.entries(values)) {
+    if (value > 0) {
+      // Never fully cold: a worked muscle must stay visibly different from an untouched one.
+      colors[code] = mixColor(cold, hot, 0.25 + 0.75 * (value / max));
+    }
+  }
+  return colors;
+}
+
+/** Tap vs drag: a gesture shorter than this (in points) is a tap that selects a muscle. */
+export const TAP_SLOP = 6;
+
+export function isTap(dx: number, dy: number): boolean {
+  return Math.abs(dx) < TAP_SLOP && Math.abs(dy) < TAP_SLOP;
+}
+
+/** Keeps the body readable: a small tilt only, never upside down. */
+export function clampPitch(pitch: number): number {
+  return Math.max(-0.5, Math.min(0.5, pitch));
+}
