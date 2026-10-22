@@ -13,6 +13,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { CreateSetInput, SessionExercise, sessionService } from "@/services/sessionService";
+import { formatEstimatedCalories } from "@/utils/calories";
 import { WorkoutExercise, workoutService } from "@/services/workoutService";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
@@ -152,6 +153,7 @@ export function SessionScreen({
   const totalDoneSets = session.exercises.reduce((sum, e) => sum + e.sets.length, 0);
   const progressRatio = totalPlannedSets > 0 ? Math.min(1, totalDoneSets / totalPlannedSets) : 0;
   const progressPercent = Math.round(progressRatio * 100);
+  const sessionCalories = formatEstimatedCalories(session.estimatedCalories);
 
   const goToNextExercise = () => {
     const nextIncomplete = session.exercises.findIndex((e) => e.sets.length === 0);
@@ -181,6 +183,11 @@ export function SessionScreen({
                 {t("session.exercisesProgress", { done: performedCount, total: totalCount })}
                 {inProgress ? ` · ${t("session.progressPercent", { percent: progressPercent })}` : ""}
               </Text>
+              {sessionCalories != null && (
+                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                  {t("session.estimatedCalories", { value: sessionCalories })}
+                </Text>
+              )}
             </View>
             {inProgress && (
               <View style={{ alignItems: "flex-end", gap: 2 }}>

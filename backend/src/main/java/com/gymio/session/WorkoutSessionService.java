@@ -410,14 +410,18 @@ public class WorkoutSessionService {
                         Collectors.mapping(SetResponse::from, Collectors.toList())));
 
         List<SessionExerciseResponse> exercises = sessionExercises.stream()
-                .map(se -> new SessionExerciseResponse(
-                        se.getId(),
-                        se.getExercise().getId(),
-                        se.getExercise().getCode(),
-                        namesById.getOrDefault(se.getExercise().getId(), se.getExercise().getCode()),
-                        se.getOrderIndex(),
-                        se.getPlannedRestSeconds(),
-                        setsBySessionExerciseId.getOrDefault(se.getId(), List.of())))
+                .map(se -> {
+                    List<SetResponse> sets = setsBySessionExerciseId.getOrDefault(se.getId(), List.of());
+                    return new SessionExerciseResponse(
+                            se.getId(),
+                            se.getExercise().getId(),
+                            se.getExercise().getCode(),
+                            namesById.getOrDefault(se.getExercise().getId(), se.getExercise().getCode()),
+                            se.getOrderIndex(),
+                            se.getPlannedRestSeconds(),
+                            sets,
+                            CalorieEstimator.sum(sets.stream().map(SetResponse::estimatedCalories).toList()));
+                })
                 .toList();
 
         return new SessionDetailResponse(
@@ -427,6 +431,7 @@ public class WorkoutSessionService {
                 session.getStatus(),
                 session.getStartedAt(),
                 session.getEndedAt(),
-                exercises);
+                exercises,
+                CalorieEstimator.sum(exercises.stream().map(SessionExerciseResponse::estimatedCalories).toList()));
     }
 }
