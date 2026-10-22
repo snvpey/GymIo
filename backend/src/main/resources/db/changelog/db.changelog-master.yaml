@@ -52,3 +52,4 @@ databaseChangeLog:
       file: db/changelog/modules/028-user-role.yaml
       file: db/changelog/modules/028-set-equipment.yaml
       file: db/changelog/modules/028-physical-constraints.yaml
+      file: db/changelog/modules/028-ai-training-dataset.yaml

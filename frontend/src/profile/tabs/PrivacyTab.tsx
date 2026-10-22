@@ -25,6 +25,8 @@ const CONSENT_TYPES = [
   { type: "PERSONALIZATION", labelKey: "privacy.consentTypePersonalization", descriptionKey: "privacy.consentTypePersonalizationDescription" },
   { type: "ANALYTICS", labelKey: "privacy.consentTypeAnalytics", descriptionKey: "privacy.consentTypeAnalyticsDescription" },
   { type: "MARKETING", labelKey: "privacy.consentTypeMarketing", descriptionKey: "privacy.consentTypeMarketingDescription" },
+  // KAN-77: gates the separated AI training dataset (backend AiTrainingConsent.CONSENT_TYPE).
+  { type: "AI_TRAINING", labelKey: "privacy.consentTypeAiTraining", descriptionKey: "privacy.consentTypeAiTrainingDescription" },
 ];
 
 // PHYSICAL_CONSTRAINTS (KAN-76) is managed by PhysicalConstraintsCard, not a bare toggle: revoking it

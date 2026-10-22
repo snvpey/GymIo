@@ -1175,3 +1175,37 @@ contraintes : elles filtrent désormais réellement les exercices.
   favorisés tant que `Exercise` n'a pas de champ posture.
 - **Pas de diagnostic** : l'app affiche un avis "GymIo ne pose aucun
   diagnostic médical". Les contraintes stockées ne sont pas envoyées à l'IA.
+## 25. KAN-77 : séparation du dataset d'entraînement IA, décisions
+
+Besoin section 44 (et 78 pour le consentement). Avant ce ticket la section 44 était
+"respectée par absence" (section 18). Ce ticket pose l'architecture du dataset séparé sans
+construire d'entraînement ni d'export.
+
+- **Stockage séparé** : table `ai_training_samples` (migration `028`), entité
+  `com.gymio.ai.dataset.TrainingSample`. Aucune clé étrangère vers `users`,
+  `workout_sessions` ou `exercises` : un échantillon est une copie, jamais une vue sur les
+  tables métier. Le code opérationnel ne lit jamais cette table.
+- **Pseudonymisation** : `contributor_key` = HMAC-SHA256(`gymio.ai-dataset.pseudonymization-secret`,
+  id utilisateur). Sans le secret, le dataset ne peut pas être rejoint à `users`. Changer le
+  secret casse la purge des anciens échantillons : purger la table avant toute rotation.
+- **Minimisation** : la charge utile (`payload`, JSON versionné par `format_version`) ne
+  contient que la durée en minutes, les codes d'exercices du catalogue (`CUSTOM` pour un
+  exercice créé par l'utilisateur), l'ordre, le repos prévu, et par série répétitions /
+  durée / charge externe. Ni id, ni nom de workout, ni notes, ni poids de corps, ni horodatage
+  exact (`collected_on` au jour près).
+- **Consentement** : code `AI_TRAINING` dans la table `consents` existante (pas de nouvelle
+  table). Collecte seulement si `gymio.ai-dataset.enabled=true` **et** secret configuré
+  **et** consentement accordé. Désactivé par défaut.
+- **Découplage par événements** : `WorkoutSessionService.complete` publie
+  `SessionCompletedEvent` ; `TrainingDatasetListener` collecte en `AFTER_COMMIT`, dans sa
+  propre transaction (`REQUIRES_NEW`), et avale toute erreur : une panne du dataset ne peut
+  jamais faire échouer la fin d'une séance. `PrivacyService` publie `ConsentRevokedEvent`
+  (retrait d'un consentement accordé) et `AccountDeletionEvent` (avant `delete(user)`),
+  traités de façon synchrone : le retrait de `AI_TRAINING` ou la suppression du compte purge
+  tous les échantillons de l'utilisateur dans la même transaction.
+- **Frontend** : toggle "Amélioration de l'IA" (`AI_TRAINING`) dans `PrivacyTab`, textes en
+  i18n.
+- **Non couvert ici** : export du dataset pour un entraînement, suppression d'un échantillon
+  quand la séance source est supprimée ou exclue des statistiques (la copie reste tant que le
+  consentement est actif), durée de conservation. Décisions produit à prendre avant d'activer
+  la collecte en production.

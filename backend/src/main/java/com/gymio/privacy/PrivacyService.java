@@ -13,6 +13,7 @@ import com.gymio.workout.WorkoutService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class PrivacyService {
     private final WorkoutSessionService workoutSessionService;
     private final PasswordEncoder passwordEncoder;
     private final PhysicalConstraintService physicalConstraintService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PrivacyService(
             ConsentRepository consentRepository,
@@ -36,7 +38,8 @@ public class PrivacyService {
             WorkoutService workoutService,
             WorkoutSessionService workoutSessionService,
             PasswordEncoder passwordEncoder,
-            PhysicalConstraintService physicalConstraintService) {
+            PhysicalConstraintService physicalConstraintService,
+            ApplicationEventPublisher eventPublisher) {
         this.consentRepository = consentRepository;
         this.userRepository = userRepository;
         this.userService = userService;
@@ -44,6 +47,7 @@ public class PrivacyService {
         this.workoutSessionService = workoutSessionService;
         this.passwordEncoder = passwordEncoder;
         this.physicalConstraintService = physicalConstraintService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +81,10 @@ public class PrivacyService {
             // warns before the toggle is switched off, so this is never a silent deletion.
             physicalConstraintService.deleteAll(userId);
         }
+        if (!granted && wasGranted) {
+            // Synchronous listeners (e.g. AI training dataset purge, KAN-77) run in this transaction.
+            eventPublisher.publishEvent(new ConsentRevokedEvent(userId, consentType));
+        }
         return response;
     }
 
@@ -98,6 +106,8 @@ public class PrivacyService {
         if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
+        // Stores without a cascading FK to users (AI training dataset, KAN-77) purge themselves here.
+        eventPublisher.publishEvent(new AccountDeletionEvent(userId));
         userRepository.delete(user);
     }
 
