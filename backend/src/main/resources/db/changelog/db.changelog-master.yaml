@@ -49,8 +49,15 @@ databaseChangeLog:
       file: db/changelog/modules/027-set-client-request-id.yaml
   - include:
       file: db/changelog/modules/028-media-url-canonical.yaml
-      file: db/changelog/modules/028-user-role.yaml
-      file: db/changelog/modules/028-set-equipment.yaml
-      file: db/changelog/modules/028-physical-constraints.yaml
-      file: db/changelog/modules/028-ai-training-dataset.yaml
-      file: db/changelog/modules/028-demo-account-body-data-consent.yaml
+  - include:
+      file: db/changelog/modules/029-user-role.yaml
+  - include:
+      file: db/changelog/modules/030-set-equipment.yaml
+  - include:
+      file: db/changelog/modules/031-physical-constraints.yaml
+  - include:
+      file: db/changelog/modules/032-ai-training-dataset.yaml
+  - include:
+      file: db/changelog/modules/033-demo-account-body-data-consent.yaml
+  - include:
+      file: db/changelog/modules/034-demo-account-admin-role.yaml

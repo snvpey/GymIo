@@ -4,7 +4,7 @@ export type SessionStatus = "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
 // KAN-49: equipment used for a set (backend enum com.gymio.common.enums.Equipment). Optional,
 // not used by any calculation yet.
-export type Equipment = "BARBELL" | "DUMBBELL" | "MACHINE" | "BODYWEIGHT" | "ADDED_WEIGHT" | "CABLE" | "OTHER";
+export type Equipment = "BARBELL" | "DUMBBELL" | "MACHINE" | "BODYWEIGHT" | "ADDED_WEIGHT" | "CABLE" | "KETTLEBELL" | "BAND" | "OTHER";
 
 export interface SetEntry {
   id: string;

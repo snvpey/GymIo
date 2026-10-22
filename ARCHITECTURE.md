@@ -248,7 +248,7 @@ Décisions prises et documentées explicitement (règle section 80) :
   mobile (vérifier qu'un token stocké est encore valide et récupérer
   l'identité). Renvoie `id`/`email`/`displayName`/`role`.
 - **Rôles USER / ADMIN (KAN-32, section 61).** Colonne `users.role`
-  (migration `028-user-role.yaml`, défaut `USER`, contrainte CHECK). Le JWT
+  (migration `029-user-role.yaml`, défaut `USER`, contrainte CHECK). Le JWT
   porte un claim `role` ; un ancien token sans claim (ou avec une valeur
   inconnue) est lu comme `USER`. Un ADMIN reçoit `ROLE_USER` + `ROLE_ADMIN`.
   Les chemins `/api/admin/**` exigent `ROLE_ADMIN` (403 `auth.forbidden`
@@ -257,7 +257,7 @@ Décisions prises et documentées explicitement (règle section 80) :
   rétrogradation est immédiate ; une promotion prend effet à la connexion
   suivante. Aucun endpoint public ne change le rôle : `ADMIN` s'attribue
   uniquement en base (`UPDATE users SET role = 'ADMIN' WHERE email = ...`).
-  Le compte démo reste `USER`. `GET /api/auth/me` et les réponses d'auth
+  En dev, le compte démo est `ADMIN` (`034-demo-account-admin-role.yaml`, contexte dev uniquement). `GET /api/auth/me` et les réponses d'auth
   exposent `role` (indication d'affichage pour le frontend, jamais une
   sécurité). Aucun endpoint d'administration n'existe encore : la règle est
   testée via un contrôleur de test (`RoleAuthorizationTest`).
@@ -596,7 +596,7 @@ repository/service/controller — cette étape complète le module.
   visibles après un retrait. La suppression n'est jamais implicite :
   le client propose `DELETE /api/users/me/body-measurements` après un
   retrait. Le compte démo reçoit le consentement via
-  `028-demo-account-body-data-consent.yaml` (contexte dev).
+  `033-demo-account-body-data-consent.yaml` (contexte dev).
 
 ## 15. Subscription (étape 12) : décisions
 
@@ -1076,7 +1076,7 @@ file, sans changer le contrat pour les clients existants.
   L'UUID n'est jamais exposé à un autre utilisateur, le risque est donc
   théorique ; une table de propriété des médias le fermerait complètement.
 
-## 25. KAN-39 : niveau global calculé, décisions
+## 26. KAN-39 : niveau global calculé, décisions
 
 - **Calculé à la volée, jamais stocké** (`CalculatedLevelService`, package
   `user`), cohérent avec "tout est calculé à la volée". La colonne
@@ -1102,7 +1102,7 @@ file, sans changer le contrat pour les clients existants.
 - **Côté app** : ligne en lecture seule "Niveau calculé" sous le niveau
   déclaré dans l'onglet Identité, avec une phrase qui rappelle qu'il ne
   remplace pas le niveau déclaré.
-## 25. KAN-40 : niveau par exercice, décisions
+## 27. KAN-40 : niveau par exercice, décisions
 
 - **Calculé à la lecture, jamais stocké** (section 10 : pas de table pour une
   donnée calculable). Aucune migration Liquibase. `ExerciseLevelService`
@@ -1137,7 +1137,7 @@ file, sans changer le contrat pour les clients existants.
   séparé.
 - **App** : carte "Niveau sur cet exercice" dans l'onglet Évolution quand un
   exercice est choisi, toujours présentée comme une estimation.
-## 25. KAN-62 : calories estimées, décisions
+## 28. KAN-62 : calories estimées, décisions
 
 Besoin.txt section 28 (et 24/30) : calories par série, par exercice, par séance et sur une
 période, toujours présentées comme une estimation.
@@ -1157,7 +1157,7 @@ période, toujours présentées comme une estimation.
 - **Frontend** : affichage arrondi au kcal avec "≈" et "(estimation)" (clés i18n), dans
   l'en-tête de la séance, le détail d'une séance (Performance › Activité) et la carte "Ce
   mois-ci".
-## 25. KAN-76 : contraintes physiques, décisions
+## 29. KAN-76 : contraintes physiques, décisions
 
 BESOIN.md section 41. Remplace le "passthrough" de la section 17 pour les
 contraintes : elles filtrent désormais réellement les exercices.
@@ -1189,7 +1189,7 @@ contraintes : elles filtrent désormais réellement les exercices.
   favorisés tant que `Exercise` n'a pas de champ posture.
 - **Pas de diagnostic** : l'app affiche un avis "GymIo ne pose aucun
   diagnostic médical". Les contraintes stockées ne sont pas envoyées à l'IA.
-## 25. KAN-77 : séparation du dataset d'entraînement IA, décisions
+## 30. KAN-77 : séparation du dataset d'entraînement IA, décisions
 
 Besoin section 44 (et 78 pour le consentement). Avant ce ticket la section 44 était
 "respectée par absence" (section 18). Ce ticket pose l'architecture du dataset séparé sans

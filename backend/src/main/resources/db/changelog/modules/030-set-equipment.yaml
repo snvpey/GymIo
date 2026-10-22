@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 028-set-equipment
+      id: 030-set-equipment
       author: gymio
       comment: >
         KAN-49 (modèle du matériel, BESOIN.md section 20). Contexte de la charge d'une série :
@@ -21,7 +21,7 @@ databaseChangeLog:
             sql: >
               ALTER TABLE sets ADD CONSTRAINT chk_sets_equipment
               CHECK (equipment IS NULL OR equipment IN
-              ('BARBELL', 'DUMBBELL', 'MACHINE', 'BODYWEIGHT', 'ADDED_WEIGHT', 'CABLE', 'OTHER'));
+              ('BARBELL', 'DUMBBELL', 'MACHINE', 'BODYWEIGHT', 'ADDED_WEIGHT', 'CABLE', 'KETTLEBELL', 'BAND', 'OTHER'));
         - sql:
             sql: >
               ALTER TABLE sets ADD CONSTRAINT chk_sets_equipment_count

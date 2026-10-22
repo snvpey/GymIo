@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 028-create-user-physical-constraints
+      id: 031-create-user-physical-constraints
       author: gymio
       comment: >
         KAN-76 (contraintes physiques, BESOIN.md section 41). Collecte minimale : une ligne par

@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 028-create-ai-training-samples
+      id: 032-create-ai-training-samples
       author: gymio
       comment: >
         KAN-77 (Besoin section 44). Dataset d'entraînement IA séparé des données
