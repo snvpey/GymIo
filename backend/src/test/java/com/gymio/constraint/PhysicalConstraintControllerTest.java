@@ -84,7 +84,7 @@ class PhysicalConstraintControllerTest {
 
         ResponseEntity<Map> export =
                 restTemplate.exchange(url("/api/privacy/export"), HttpMethod.GET, authorized(token), Map.class);
-        assertThat((List<?>) export.getBody().get("physicalConstraints")).containsExactlyInAnyOrder("ANKLE", "KNEE");
+        assertThat((List<Object>) export.getBody().get("physicalConstraints")).containsExactlyInAnyOrder("ANKLE", "KNEE");
     }
 
     @Test
