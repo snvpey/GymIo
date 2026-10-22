@@ -1,10 +1,14 @@
 import { apiClient } from "./apiClient";
 import { Sex } from "./userService";
 
+export type UserRole = "USER" | "ADMIN";
+
 export interface UserSummary {
   id: string;
   email: string;
   displayName: string;
+  /** KAN-32. Display/navigation hint only: access control is enforced by the backend. */
+  role?: UserRole;
 }
 
 export interface AuthResponse {

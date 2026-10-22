@@ -49,3 +49,4 @@ databaseChangeLog:
       file: db/changelog/modules/027-set-client-request-id.yaml
   - include:
       file: db/changelog/modules/028-media-url-canonical.yaml
+      file: db/changelog/modules/028-user-role.yaml

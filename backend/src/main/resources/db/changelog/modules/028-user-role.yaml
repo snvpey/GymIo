@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 028-user-role
+      author: gymio
+      comment: >
+        KAN-32 (gestion des rôles, Besoin section 61). Rôle applicatif USER / ADMIN. Tous les
+        comptes existants et nouveaux sont USER par défaut ; ADMIN n'est attribué que
+        directement en base (aucun endpoint public ne permet de changer son rôle).
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: role
+                  type: varchar(20)
+                  defaultValue: USER
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('USER', 'ADMIN'))
