@@ -219,7 +219,7 @@ class MediaAccessControllerTest {
         AuthResponse response = restTemplate
                 .postForEntity(
                         url("/api/auth/register"),
-                        new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null),
+                        new RegisterRequest(email, "password123", "Test", "User", displayName, null, null, null, null, null, null, null),
                         AuthResponse.class)
                 .getBody();
         return response.accessToken();

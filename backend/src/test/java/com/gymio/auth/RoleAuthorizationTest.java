@@ -144,7 +144,7 @@ class RoleAuthorizationTest {
 
     private AuthResponse register(String email, String displayName) {
         RegisterRequest request =
-                new RegisterRequest(email, "password123", "Rita", "Role", displayName, null, null, null, null, null, null);
+                new RegisterRequest(email, "password123", "Rita", "Role", displayName, null, null, null, null, null, null, null);
         ResponseEntity<AuthResponse> response =
                 restTemplate.postForEntity(url("/api/auth/register"), request, AuthResponse.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);

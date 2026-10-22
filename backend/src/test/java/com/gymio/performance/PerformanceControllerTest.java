@@ -154,11 +154,18 @@ class PerformanceControllerTest {
         assertThat(withoutWeight.getBody().unavailableReason())
                 .isEqualTo(ExerciseLevelUnavailableReason.BODY_WEIGHT_REQUIRED);
 
+        // KAN-106: recording a body measurement requires the BODY_DATA consent.
         restTemplate.exchange(
+                url("/api/privacy/consents/BODY_DATA"),
+                HttpMethod.PUT,
+                authorized(token, Map.of("granted", true)),
+                String.class);
+        ResponseEntity<Object> recorded = restTemplate.exchange(
                 url("/api/users/me/body-measurements"),
                 HttpMethod.POST,
                 authorized(token, new BodyMeasurementRequest(new BigDecimal("80"), null, null, null, null)),
                 Object.class);
+        assertThat(recorded.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
         ResponseEntity<ExerciseLevelResponse> level = restTemplate.exchange(
                 url("/api/performance/exercises/" + benchPressId + "/level"),
