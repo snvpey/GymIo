@@ -21,7 +21,11 @@ public final class LegacyExerciseFixtures {
         if (present != null && present > 0) {
             return;
         }
-        new ResourceDatabasePopulator(new ClassPathResource(SCRIPT)).execute(jdbcTemplate.getDataSource());
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource(SCRIPT));
+        // Explicit: the default is the platform charset (windows-1252 on Windows), which would
+        // store "Développé couché" as mojibake and break the name search.
+        populator.setSqlScriptEncoding("UTF-8");
+        populator.execute(jdbcTemplate.getDataSource());
     }
 
     public static String idOf(JdbcTemplate jdbcTemplate, String code) {
