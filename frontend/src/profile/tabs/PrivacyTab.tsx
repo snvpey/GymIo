@@ -15,6 +15,7 @@ import { privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { UserProfile } from "@/services/userService";
 import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
 
 // Health data & personalization match the Figma "Confidentialité" frame's two consent toggles;
 // analytics/marketing are kept too since they're real, already-working consent types the Figma
@@ -25,6 +26,12 @@ const CONSENT_TYPES = [
   { type: "ANALYTICS", labelKey: "privacy.consentTypeAnalytics", descriptionKey: "privacy.consentTypeAnalyticsDescription" },
   { type: "MARKETING", labelKey: "privacy.consentTypeMarketing", descriptionKey: "privacy.consentTypeMarketingDescription" },
 ];
+
+// PHYSICAL_CONSTRAINTS (KAN-76) is managed by PhysicalConstraintsCard, not a bare toggle: revoking it
+// deletes data, so it needs its own confirmation. Listed here only for the consent history labels.
+const HISTORY_ONLY_CONSENT_LABELS: Record<string, string> = {
+  PHYSICAL_CONSTRAINTS: "privacy.consentTypePhysicalConstraints",
+};
 
 // The Figma "Formule" section (Formule actuelle / Vos avantages / Gestion & montée en gamme /
 // Historique) mocks a paid Premium subscription with fake billing data. There is no payment
@@ -131,6 +138,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
       </FadeSlideIn>
 
       <FadeSlideIn index={2}>
+        <PhysicalConstraintsCard />
+      </FadeSlideIn>
+
+      <FadeSlideIn index={3}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.subscriptionTitle")}</Text>
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <View style={styles.subscriptionPlanRow}>
@@ -161,7 +172,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn index={3}>
+      <FadeSlideIn index={4}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.dataManagementTitle")}</Text>
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <View style={styles.dataRow}>
@@ -217,7 +228,11 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                   />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>
-                      {t(CONSENT_TYPES.find((c) => c.type === consent.consentType)?.labelKey ?? consent.consentType)}
+                      {t(
+                        CONSENT_TYPES.find((c) => c.type === consent.consentType)?.labelKey ??
+                          HISTORY_ONLY_CONSENT_LABELS[consent.consentType] ??
+                          consent.consentType,
+                      )}
                     </Text>
                     <Text style={{ color: tokens.textSecondary, fontSize: 11 }}>
                       {consent.granted && consent.grantedAt
@@ -234,7 +249,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn index={4}>
+      <FadeSlideIn index={5}>
         {!confirmingDelete ? (
           <Button
             label={t("profile.deleteAccount")}

@@ -1,8 +1,11 @@
 package com.gymio.recommendation;
 
 import com.gymio.common.enums.MuscleRole;
+import com.gymio.constraint.BodyArea;
 import com.gymio.recommendation.dto.ProposedExerciseResponse;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,11 +21,11 @@ import java.util.stream.Collectors;
  * performances, contraintes, exercices disponibles, fréquence, autres règles
  * métier. Covered here: muscles (scoring), durée (exercise count per session,
  * in {@code WorkoutBuilderService}), historique (recency deprioritization),
- * fréquence (per-muscle weekly frequency warning). Not covered, by design:
+ * fréquence (per-muscle weekly frequency warning), contraintes (KAN-76: exercises
+ * working a muscle loaded by a body area the user flagged, with consent, are
+ * excluded before scoring, see {@link BodyArea}). Not covered, by design:
  * niveau/équipement — {@code Exercise} has no such fields yet, nothing to
- * filter on without inventing data; contraintes — kept as request passthrough
- * only, section 41 requires deliberate care around this sensitive data
- * category before it drives any filtering.
+ * filter on without inventing data.
  */
 final class RulesEngine {
 
@@ -31,6 +34,38 @@ final class RulesEngine {
     private RulesEngine() {}
 
     record Candidate(UUID exerciseId, String code, String name, String movementType, Map<String, MuscleRole> rolesByMuscleCode) {}
+
+    record ConstraintFilterResult(List<Candidate> compatible, List<String> warnings) {}
+
+    /**
+     * Drops every candidate that works (PRIMARY or SECONDARY) a muscle loaded by one of the user's
+     * constrained body areas. This is a hard filter, not a score penalty: the AI only ever sees
+     * what is left. One {@code physical-constraint-filtered:<AREA>} warning per area that actually
+     * removed something, so the user knows why some exercises are missing.
+     */
+    static ConstraintFilterResult excludeIncompatibleWithConstraints(List<Candidate> candidates, Set<BodyArea> constrainedAreas) {
+        if (constrainedAreas.isEmpty()) {
+            return new ConstraintFilterResult(candidates, List.of());
+        }
+        EnumSet<BodyArea> areasThatFiltered = EnumSet.noneOf(BodyArea.class);
+        List<Candidate> compatible = new ArrayList<>();
+        for (Candidate candidate : candidates) {
+            boolean incompatible = false;
+            for (BodyArea area : constrainedAreas) {
+                if (candidate.rolesByMuscleCode().keySet().stream().anyMatch(area.loadedMuscleCodes()::contains)) {
+                    areasThatFiltered.add(area);
+                    incompatible = true;
+                }
+            }
+            if (!incompatible) {
+                compatible.add(candidate);
+            }
+        }
+        List<String> warnings = areasThatFiltered.stream()
+                .map(area -> "physical-constraint-filtered:" + area.name())
+                .toList();
+        return new ConstraintFilterResult(List.copyOf(compatible), warnings);
+    }
 
     /**
      * Score = 2 per requested muscle matched as PRIMARY, 1 per SECONDARY. Compound exercises hitting

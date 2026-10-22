@@ -1143,3 +1143,35 @@ période, toujours présentées comme une estimation.
 - **Frontend** : affichage arrondi au kcal avec "≈" et "(estimation)" (clés i18n), dans
   l'en-tête de la séance, le détail d'une séance (Performance › Activité) et la carte "Ce
   mois-ci".
+## 25. KAN-76 : contraintes physiques, décisions
+
+BESOIN.md section 41. Remplace le "passthrough" de la section 17 pour les
+contraintes : elles filtrent désormais réellement les exercices.
+
+- **Collecte minimale** : table `user_physical_constraints` (migration 028),
+  une ligne par zone du corps, code fermé `BodyArea` (ANKLE, KNEE, HIP,
+  LOWER_BACK, SHOULDER, ELBOW, WRIST, NECK). Pas de texte libre, pas de
+  gravité, pas de vocabulaire médical.
+- **Consentement** : type `PHYSICAL_CONSTRAINTS` (système `consentType`
+  existant, pas de nouvelle table). `PUT /api/users/me/physical-constraints`
+  est refusé sans consentement (422, `errorCode`
+  `privacy.physicalConstraintsConsentRequired`). Le retrait du consentement
+  supprime les contraintes dans la même transaction ; l'app demande une
+  confirmation avant, ce n'est jamais une suppression silencieuse.
+  `activeBodyAreas` renvoie vide sans consentement (double garde).
+- **Suppression** : `DELETE /api/users/me/physical-constraints`, cascade à la
+  suppression du compte. **Export** : champ `physicalConstraints` dans
+  `GET /api/privacy/export`.
+- **Rules Engine** : `RulesEngine.excludeIncompatibleWithConstraints` retire,
+  avant le scoring, tout exercice qui travaille (PRIMARY ou SECONDARY) un
+  muscle chargé par une zone déclarée (`BodyArea.loadedMuscleCodes`). C'est
+  un filtre dur, l'IA ne voit que ce qui reste. Avertissement
+  `physical-constraint-filtered:<ZONE>` pour chaque zone qui a retiré
+  quelque chose.
+- **Heuristique à valider** : le catalogue ne connaît que les muscles (pas de
+  posture, d'équipement ni d'articulation), donc la correspondance zone vers
+  muscles est volontairement prudente (elle filtre trop plutôt que pas
+  assez). Les "exercices assis" de l'exemple de BESOIN.md ne peuvent pas être
+  favorisés tant que `Exercise` n'a pas de champ posture.
+- **Pas de diagnostic** : l'app affiche un avis "GymIo ne pose aucun
+  diagnostic médical". Les contraintes stockées ne sont pas envoyées à l'IA.

@@ -2,6 +2,7 @@ package com.gymio.privacy;
 
 import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.constraint.PhysicalConstraintService;
 import com.gymio.privacy.dto.ConsentResponse;
 import com.gymio.privacy.dto.DataExportResponse;
 import com.gymio.session.WorkoutSessionService;
@@ -26,6 +27,7 @@ public class PrivacyService {
     private final WorkoutService workoutService;
     private final WorkoutSessionService workoutSessionService;
     private final PasswordEncoder passwordEncoder;
+    private final PhysicalConstraintService physicalConstraintService;
 
     public PrivacyService(
             ConsentRepository consentRepository,
@@ -33,13 +35,15 @@ public class PrivacyService {
             UserService userService,
             WorkoutService workoutService,
             WorkoutSessionService workoutSessionService,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            PhysicalConstraintService physicalConstraintService) {
         this.consentRepository = consentRepository;
         this.userRepository = userRepository;
         this.userService = userService;
         this.workoutService = workoutService;
         this.workoutSessionService = workoutSessionService;
         this.passwordEncoder = passwordEncoder;
+        this.physicalConstraintService = physicalConstraintService;
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +71,13 @@ public class PrivacyService {
             consent.setRevokedAt(now);
         }
 
-        return ConsentResponse.from(consentRepository.save(consent));
+        ConsentResponse response = ConsentResponse.from(consentRepository.save(consent));
+        if (!granted && PhysicalConstraintService.CONSENT_TYPE.equals(consentType)) {
+            // KAN-76: physical constraints are only kept while their consent is granted. The app
+            // warns before the toggle is switched off, so this is never a silent deletion.
+            physicalConstraintService.deleteAll(userId);
+        }
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +85,7 @@ public class PrivacyService {
         return new DataExportResponse(
                 userService.getProfile(userId),
                 userService.getBodyMeasurementHistory(userId, Pageable.unpaged()).getContent(),
+                physicalConstraintService.storedBodyAreas(userId),
                 workoutService.list(userId, Pageable.unpaged()).getContent(),
                 workoutSessionService.list(userId, Pageable.unpaged()).getContent(),
                 getConsents(userId),

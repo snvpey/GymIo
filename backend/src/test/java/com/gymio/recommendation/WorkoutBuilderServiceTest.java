@@ -9,6 +9,8 @@ import com.gymio.ai.AIRankingContext;
 import com.gymio.ai.AIService;
 import com.gymio.common.enums.MuscleRole;
 import com.gymio.common.enums.VarietyPreference;
+import com.gymio.constraint.BodyArea;
+import com.gymio.constraint.PhysicalConstraintService;
 import com.gymio.exercise.ExerciseService;
 import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleTargetResponse;
@@ -43,6 +45,9 @@ class WorkoutBuilderServiceTest {
     @Mock
     private AIService aiService;
 
+    @Mock
+    private PhysicalConstraintService physicalConstraintService;
+
     private WorkoutBuilderService service;
 
     private UUID benchPressId;
@@ -50,17 +55,22 @@ class WorkoutBuilderServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WorkoutBuilderService(exerciseService, sessionExerciseRepository, setRepository, aiService);
+        service = new WorkoutBuilderService(
+                exerciseService, sessionExerciseRepository, setRepository, aiService, physicalConstraintService);
 
         benchPressId = UUID.randomUUID();
         pushUpId = UUID.randomUUID();
 
-        ExerciseSummaryResponse benchPress = new ExerciseSummaryResponse(
-                benchPressId, "BENCH_PRESS", "Développé couché", true, "PUSH", Set.of(),
-                List.of(new MuscleTargetResponse("CHEST", MuscleRole.PRIMARY)), null, null, null);
         ExerciseSummaryResponse pushUp = new ExerciseSummaryResponse(
                 pushUpId, "PUSH_UP", "Pompe", true, "PUSH", Set.of(),
                 List.of(new MuscleTargetResponse("CHEST", MuscleRole.PRIMARY)), null, null, null);
+        // Bench press also works the triceps (SECONDARY) in this fixture, so an ELBOW constraint
+        // removes it while the push-up (CHEST only here) stays.
+        ExerciseSummaryResponse benchPress = new ExerciseSummaryResponse(
+                benchPressId, "BENCH_PRESS", "Développé couché", true, "PUSH", Set.of(),
+                List.of(new MuscleTargetResponse("CHEST", MuscleRole.PRIMARY),
+                        new MuscleTargetResponse("TRICEPS", MuscleRole.SECONDARY)),
+                null, null, null);
 
         Page<ExerciseSummaryResponse> page = new PageImpl<>(List.of(benchPress, pushUp));
         when(exerciseService.search(any(), eq("CHEST"), any(), any(), any())).thenReturn(page);
@@ -116,5 +126,35 @@ class WorkoutBuilderServiceTest {
         assertThat(response.sessions().get(0).exercises())
                 .extracting(ProposedExerciseResponse::exerciseId)
                 .containsExactly(benchPressId, pushUpId);
+    }
+
+    @Test
+    void generate_excludesExercisesIncompatibleWithConsentedConstraints() {
+        when(aiService.isAvailable()).thenReturn(false);
+        UUID userId = UUID.randomUUID();
+        when(physicalConstraintService.activeBodyAreas(userId)).thenReturn(Set.of(BodyArea.ELBOW));
+
+        WorkoutBuilderResponse response = service.generate(userId, request());
+
+        assertThat(response.sessions().get(0).exercises())
+                .extracting(ProposedExerciseResponse::exerciseId)
+                .containsExactly(pushUpId);
+        assertThat(response.warnings()).contains("physical-constraint-filtered:ELBOW");
+    }
+
+    @Test
+    void generate_aiNeverSeesExercisesRemovedByConstraints() {
+        when(aiService.isAvailable()).thenReturn(true);
+        UUID userId = UUID.randomUUID();
+        when(physicalConstraintService.activeBodyAreas(userId)).thenReturn(Set.of(BodyArea.ELBOW));
+        when(aiService.selectPreferredOrder(any(AIRankingContext.class))).thenReturn(List.of(pushUpId, benchPressId));
+
+        WorkoutBuilderResponse response = service.generate(userId, request());
+
+        // AI answer is not a permutation of the filtered list, so the Rules Engine order is kept
+        // and the filtered-out bench press never comes back.
+        assertThat(response.sessions().get(0).exercises())
+                .extracting(ProposedExerciseResponse::exerciseId)
+                .containsExactly(pushUpId);
     }
 }
