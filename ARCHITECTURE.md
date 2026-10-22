@@ -1062,3 +1062,29 @@ file, sans changer le contrat pour les clients existants.
   L'UUID n'est jamais exposé à un autre utilisateur, le risque est donc
   théorique ; une table de propriété des médias le fermerait complètement.
 
+## 25. KAN-39 : niveau global calculé, décisions
+
+- **Calculé à la volée, jamais stocké** (`CalculatedLevelService`, package
+  `user`), cohérent avec "tout est calculé à la volée". La colonne
+  `users.calculated_level` existe toujours mais n'est ni lue ni écrite ; pas
+  de migration Liquibase.
+- **Jamais accepté en entrée** : toujours absent de `UpdateProfileRequest`,
+  le niveau déclaré reste un champ séparé que le calcul ne touche pas
+  (section 8 du besoin).
+- **Règle v1 (historique d'entraînement)** sur les séances `COMPLETED`
+  uniquement (une séance exclue des stats ou supprimée sort du calcul) :
+  - moins de 6 séances : `null` (pas assez de données, l'app affiche
+    "Pas encore assez de séances") ;
+  - `ADVANCED` : au moins 150 séances ET au moins 365 jours entre la
+    première et la dernière ;
+  - `INTERMEDIATE` : au moins 36 séances ET au moins 84 jours ;
+  - sinon `BEGINNER`.
+  Les deux critères sont requis pour qu'un rattrapage intensif sur quelques
+  semaines ne suffise pas. Seuils en constantes dans le service, à ajuster
+  après retour produit.
+- **Évolution prévue** : quand le niveau par exercice existera (KAN-40,
+  section 9), il pourra alimenter ce calcul sans changer le contrat
+  (`ExperienceLevel` ou `null` dans `GET /api/users/me`).
+- **Côté app** : ligne en lecture seule "Niveau calculé" sous le niveau
+  déclaré dans l'onglet Identité, avec une phrase qui rappelle qu'il ne
+  remplace pas le niveau déclaré.
