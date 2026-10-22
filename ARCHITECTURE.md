@@ -1224,6 +1224,34 @@ construire d'entraînement ni d'export.
   consentement est actif), durée de conservation. Décisions produit à prendre avant d'activer
   la collecte en production.
 
+## 31. KAN-75 : programme multi-jours, décisions
+
+BESOIN.md section 42 : l'utilisateur peut accepter, modifier, régénérer et
+sauvegarder le programme proposé par le Workout Builder.
+
+- **Un jour = un workout normal.** Nouveau module `com.gymio.program`
+  (tables `programs` et `program_days`, migration `035-programs.yaml`).
+  `ProgramService.create` crée chaque jour via `WorkoutService.create`, qui
+  vérifie déjà la visibilité des exercices : rien n'est dupliqué, et chaque
+  jour se lance, se modifie et apparaît dans la liste des workouts comme
+  les autres. Création transactionnelle : un exercice invalide annule tout
+  le programme. Nom d'un jour par défaut : `<programme> · Jour N`.
+- **Suppression** : supprimer un programme garde ses workouts (ils peuvent
+  déjà avoir des séances). Supprimer le workout d'un jour retire seulement
+  ce jour (`ON DELETE CASCADE` sur `program_days.workout_id`).
+- **Régénérer** : `WorkoutBuilderRequest.variationSeed` (0 ou absent =
+  proposition de base). Chaque incrément décale tout le programme d'un bloc
+  d'exercices dans la liste classée par le Rules Engine. Les candidats
+  restent ceux validés par le Rules Engine (contraintes physiques
+  comprises), l'IA ne fait toujours que réordonner.
+- **Modifier** : la réponse du builder expose `alternatives` (les 40
+  premiers candidats classés). Le frontend édite une copie locale
+  (`workouts/programDraft.ts`, fonctions pures testées) : retirer, monter,
+  descendre, remplacer, ajouter un exercice, supprimer un jour. Pas d'appel
+  serveur avant la sauvegarde.
+- **Accepter** = sauvegarder la proposition telle quelle. Les jours vides
+  sont ignorés à la sauvegarde.
+- Endpoints : `GET/POST /api/programs`, `GET/DELETE /api/programs/{id}`.
 ## 32. KAN-71 : modèle musculaire 3D, décisions
 
 - **Modèle fait dans Blender** (`tools/body-model/`) : un script Blender

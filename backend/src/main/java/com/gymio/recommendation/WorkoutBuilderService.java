@@ -36,6 +36,7 @@ public class WorkoutBuilderService {
     private static final int MAX_EXERCISES_PER_SESSION = 8;
     private static final int MINUTES_PER_EXERCISE = 10;
     private static final int RECENCY_WINDOW_DAYS = 14;
+    static final int MAX_ALTERNATIVES = 40;
 
     private final ExerciseService exerciseService;
     private final SessionExerciseRepository sessionExerciseRepository;
@@ -91,21 +92,38 @@ public class WorkoutBuilderService {
         List<ProposedSessionResponse> sessions = new ArrayList<>();
         for (int sessionIndex = 0; sessionIndex < request.sessionsPerWeek(); sessionIndex++) {
             sessions.add(new ProposedSessionResponse(
-                    sessionIndex, buildSession(ranked, exercisesPerSession, sessionIndex, request.varietyPreference())));
+                    sessionIndex,
+                    buildSession(
+                            ranked,
+                            exercisesPerSession,
+                            sessionIndex,
+                            request.varietyPreference(),
+                            request.variationSeedOrZero())));
         }
 
-        return new WorkoutBuilderResponse(sessions, warnings);
+        return new WorkoutBuilderResponse(
+                sessions, warnings, List.copyOf(ranked.subList(0, Math.min(MAX_ALTERNATIVES, ranked.size()))));
     }
 
-    private List<ProposedExerciseResponse> buildSession(
-            List<ProposedExerciseResponse> ranked, int exercisesPerSession, int sessionIndex, VarietyPreference varietyPreference) {
+    /**
+     * Prend {@code exercisesPerSession} exercices consécutifs dans la liste classée (circulaire).
+     * Variété HIGH : chaque jour commence plus loin. Graine de variation (régénérer) : tout le
+     * programme est décalé d'un bloc de plus par incrément, donc une nouvelle génération propose
+     * d'autres exercices dès que le catalogue en a assez.
+     */
+    static List<ProposedExerciseResponse> buildSession(
+            List<ProposedExerciseResponse> ranked,
+            int exercisesPerSession,
+            int sessionIndex,
+            VarietyPreference varietyPreference,
+            int variationSeed) {
         if (ranked.isEmpty()) {
             return List.of();
         }
 
-        int offset = varietyPreference == VarietyPreference.HIGH
-                ? (sessionIndex * exercisesPerSession) % ranked.size()
-                : 0;
+        int dayShift = varietyPreference == VarietyPreference.HIGH ? sessionIndex * exercisesPerSession : 0;
+        int seedShift = variationSeed * exercisesPerSession;
+        int offset = Math.floorMod(dayShift + seedShift, ranked.size());
 
         List<ProposedExerciseResponse> session = new ArrayList<>();
         for (int i = 0; i < Math.min(exercisesPerSession, ranked.size()); i++) {

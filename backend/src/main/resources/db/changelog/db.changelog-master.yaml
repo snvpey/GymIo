@@ -61,3 +61,5 @@ databaseChangeLog:
       file: db/changelog/modules/033-demo-account-body-data-consent.yaml
   - include:
       file: db/changelog/modules/034-demo-account-admin-role.yaml
+  - include:
+      file: db/changelog/modules/035-programs.yaml
