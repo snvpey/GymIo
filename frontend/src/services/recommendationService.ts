@@ -10,6 +10,8 @@ export interface WorkoutBuilderInput {
   level?: string | null;
   objectives?: string[];
   constraints?: string[];
+  // KAN-75 "régénérer": 0 or absent = base proposal, each increment proposes other exercises.
+  variationSeed?: number;
 }
 
 export interface ProposedExercise {
@@ -28,6 +30,8 @@ export interface ProposedSession {
 export interface WorkoutBuilderResult {
   sessions: ProposedSession[];
   warnings: string[];
+  // KAN-75 "modifier": Rules-Engine-validated candidates, in ranking order, to swap in.
+  alternatives: ProposedExercise[];
 }
 
 export const recommendationService = {
