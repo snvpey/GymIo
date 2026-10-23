@@ -7,6 +7,8 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Optional;
+import java.time.Instant;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Set;
@@ -76,6 +78,25 @@ public class MediaStorageService {
 
         return new MediaUploadResponse(MediaUrls.FILES_PATH + filename);
     }
+
+    /** File facts for the data export (KAN-109); empty if the name is invalid or the file is gone. */
+    public Optional<StoredMediaInfo> describe(String filename) {
+        if (!MediaUrls.isValidFilename(filename)) {
+            return Optional.empty();
+        }
+        Path file = storageRoot.resolve(filename).normalize();
+        if (!file.getParent().equals(storageRoot) || !Files.isRegularFile(file)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new StoredMediaInfo(
+                    Files.probeContentType(file), Files.size(file), Files.getLastModifiedTime(file).toInstant()));
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+    }
+
+    public record StoredMediaInfo(String contentType, long sizeBytes, Instant storedAt) {}
 
     public ResponseEntity<Resource> load(String filename) {
         Path file = storageRoot.resolve(filename).normalize();

@@ -4,18 +4,13 @@ import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.constraint.PhysicalConstraintService;
 import com.gymio.privacy.dto.ConsentResponse;
-import com.gymio.privacy.dto.DataExportResponse;
 import com.gymio.privacy.dto.PolicyVersionResponse;
-import com.gymio.session.WorkoutSessionService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
-import com.gymio.user.UserService;
-import com.gymio.workout.WorkoutService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,9 +20,6 @@ public class PrivacyService {
 
     private final ConsentRepository consentRepository;
     private final UserRepository userRepository;
-    private final UserService userService;
-    private final WorkoutService workoutService;
-    private final WorkoutSessionService workoutSessionService;
     private final PasswordEncoder passwordEncoder;
     private final PhysicalConstraintService physicalConstraintService;
     private final ApplicationEventPublisher eventPublisher;
@@ -36,18 +28,12 @@ public class PrivacyService {
     public PrivacyService(
             ConsentRepository consentRepository,
             UserRepository userRepository,
-            UserService userService,
-            WorkoutService workoutService,
-            WorkoutSessionService workoutSessionService,
             PasswordEncoder passwordEncoder,
             PhysicalConstraintService physicalConstraintService,
             ApplicationEventPublisher eventPublisher,
             LegalProperties legalProperties) {
         this.consentRepository = consentRepository;
         this.userRepository = userRepository;
-        this.userService = userService;
-        this.workoutService = workoutService;
-        this.workoutSessionService = workoutSessionService;
         this.passwordEncoder = passwordEncoder;
         this.physicalConstraintService = physicalConstraintService;
         this.eventPublisher = eventPublisher;
@@ -103,26 +89,27 @@ public class PrivacyService {
         return response;
     }
 
-    @Transactional(readOnly = true)
-    public DataExportResponse exportData(UUID userId) {
-        return new DataExportResponse(
-                userService.getProfile(userId),
-                userService.getBodyMeasurementHistory(userId, Pageable.unpaged()).getContent(),
-                physicalConstraintService.storedBodyAreas(userId),
-                workoutService.list(userId, Pageable.unpaged()).getContent(),
-                workoutSessionService.list(userId, Pageable.unpaged()).getContent(),
-                getConsents(userId),
-                Instant.now());
-    }
-
     @Transactional
     public void deleteAccount(UUID userId, String rawPassword) {
         User user = requireUser(userId);
         if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
+        removeAccount(user);
+    }
+
+    /**
+     * Deletion by the inactive account purge (KAN-108): same path as a user-requested deletion,
+     * without the password check (the user is, by definition, not there).
+     */
+    @Transactional
+    public void deleteInactiveAccount(UUID userId) {
+        removeAccount(requireUser(userId));
+    }
+
+    private void removeAccount(User user) {
         // Stores without a cascading FK to users (AI training dataset, KAN-77) purge themselves here.
-        eventPublisher.publishEvent(new AccountDeletionEvent(userId));
+        eventPublisher.publishEvent(new AccountDeletionEvent(user.getId()));
         userRepository.delete(user);
     }
 

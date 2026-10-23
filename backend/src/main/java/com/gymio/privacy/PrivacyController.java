@@ -3,6 +3,7 @@ package com.gymio.privacy;
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.privacy.dto.ConsentResponse;
 import com.gymio.privacy.dto.ConsentUpdateRequest;
+import com.gymio.media.MediaUrlSigner;
 import com.gymio.privacy.dto.DataExportResponse;
 import com.gymio.privacy.dto.DeleteAccountRequest;
 import com.gymio.privacy.dto.PolicyVersionResponse;
@@ -24,9 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class PrivacyController {
 
     private final PrivacyService privacyService;
+    private final DataExportService dataExportService;
+    private final MediaUrlSigner mediaUrlSigner;
 
-    public PrivacyController(PrivacyService privacyService) {
+    public PrivacyController(
+            PrivacyService privacyService, DataExportService dataExportService, MediaUrlSigner mediaUrlSigner) {
         this.privacyService = privacyService;
+        this.dataExportService = dataExportService;
+        this.mediaUrlSigner = mediaUrlSigner;
     }
 
     /** Public (see SecurityConfig): the current terms/privacy policy version, KAN-105. */
@@ -50,7 +56,8 @@ public class PrivacyController {
 
     @GetMapping("/export")
     public DataExportResponse exportData(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-        return privacyService.exportData(authenticatedUser.id());
+        // Media URLs are signed for the requesting user only, like everywhere else (KAN-107).
+        return dataExportService.export(authenticatedUser.id()).withMediaUrls(mediaUrlSigner::toClientUrl);
     }
 
     @DeleteMapping("/account")

@@ -8,11 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gymio.auth.exception.InvalidCredentialsException;
-import com.gymio.session.WorkoutSessionService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
-import com.gymio.user.UserService;
-import com.gymio.workout.WorkoutService;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,14 +32,8 @@ class PrivacyServiceEventsTest {
     @Mock
     private UserRepository userRepository;
 
-    @Mock
-    private UserService userService;
 
-    @Mock
-    private WorkoutService workoutService;
 
-    @Mock
-    private WorkoutSessionService workoutSessionService;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -60,9 +51,6 @@ class PrivacyServiceEventsTest {
         service = new PrivacyService(
                 consentRepository,
                 userRepository,
-                userService,
-                workoutService,
-                workoutSessionService,
                 passwordEncoder,
                 physicalConstraintService,
                 eventPublisher,

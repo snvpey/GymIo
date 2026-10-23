@@ -1274,3 +1274,117 @@ sauvegarder le programme proposé par le Workout Builder.
   Workout Builder).
 - `expo-gl` est un module natif : il faut un nouveau build de développement
   (comme pour `expo-notifications`).
+
+## 33. KAN-99 : Apple Santé (HealthKit) et config EAS ramenées de `main`
+
+Code repris de `main` (commits `eb79b44` et `d31d907`, cherry-pick) sur `vfg`.
+L'écran `ProfileHealthScreen` est accessible depuis une icône coeur dans l'en-tête
+du profil, uniquement sur iOS. L'import du poids respecte le consentement
+`BODY_DATA` (KAN-106) : sans accord, la même carte de consentement que dans
+Mensurations s'affiche, l'import n'est jamais un accord implicite.
+
+
+- **Package** `@kingstinct/react-native-healthkit` (MIT, TypeScript,
+  moteur Nitro Modules) + son plugin de config Expo — choisi plutôt que
+  l'alternative plus ancienne `react-native-health` car son plugin
+  s'intègre nativement à `app.json` (`ios.bundleIdentifier` +
+  entitlement `com.apple.developer.healthkit` posés automatiquement).
+  Toutes les fonctions HealthKit (`healthKitService.ts`) ne s'exécutent
+  que sur iOS (`Platform.OS === "ios"`) et via `import()` dynamique
+  seulement — jamais d'import statique — pour ne jamais toucher le
+  module natif sur Android.
+- **⚠️ Conséquence majeure pour la suite du développement** : dès
+  qu'un module natif hors du socle fixe d'Expo Go est ajouté au projet,
+  **toute l'app** doit désormais tourner via un dev client (`expo-dev-
+  client`, déjà ajouté aux dépendances) plutôt que dans l'app Expo Go —
+  pas seulement pour tester Apple Santé, pour tout développement futur.
+  `eas.json` (profils `development`/`preview`/`production`) a été créé
+  en conséquence.
+- **⚠️ Cette machine est sous Windows** : aucune compilation iOS locale
+  possible (pas de Xcode/macOS). Seul le service cloud EAS Build
+  (`eas build --platform ios`) peut produire un build iOS depuis cette
+  machine — nécessite un compte Expo (`eas login`) et un compte Apple
+  Developer Program (obligatoire pour l'entitlement HealthKit).
+- **⚠️ Données réelles = iPhone physique requis** : le simulateur iOS a
+  une appli Santé qui ne contient jamais de vraies données utilisateur.
+  Tester une vraie synchronisation nécessite un build installé sur un
+  iPhone physique.
+- **Lecture seule** : seuls le nombre de pas
+  (`HKQuantityTypeIdentifierStepCount`) et le poids
+  (`HKQuantityTypeIdentifierBodyMass`) sont lus ; l'app n'écrit jamais
+  dans Apple Santé (`NSHealthUpdateUsageDescription` volontairement
+  désactivée dans le plugin de config, `background: false` — pas de
+  livraison en arrière-plan, non utilisée).
+- **Import du poids** réutilise `BodyMeasurementRequest.measuredAt`
+  (`Instant` optionnel, déjà présent côté backend mais jamais exposé
+  côté frontend avant ce changement) pour enregistrer la vraie date de
+  la mesure Apple Santé plutôt que "maintenant".
+- **Consentement réutilisé, pas dupliqué** : le type de consentement
+  générique `HEALTH_DATA` existait déjà (aujourd'hui dans `tabs/PrivacyTab.tsx`,
+  textes i18n déjà présents avant cette session) sans jamais être
+  déclenché nulle part. Autoriser l'accès HealthKit sur le nouvel écran
+  `ProfileHealthScreen` enregistre aussi ce consentement — le retirer
+  reste possible uniquement depuis Profil > Confidentialité, pas de
+  deuxième bascule créée pour ce cas précis.
+- **Honnêteté sur la vie privée** : HealthKit ne permet jamais à une
+  application de savoir si l'accès en LECTURE a été accordé ou refusé,
+  seulement que la demande a été faite (`AuthorizationRequestStatus`).
+  `ProfileHealthScreen` le dit explicitement plutôt que d'afficher un
+  faux badge "connecté", et renvoie vers Réglages > Confidentialité et
+  sécurité > Santé si rien ne s'affiche.
+
+## 34. KAN-108 : purge des comptes inactifs, décisions
+
+- **Activité** : nouvelle colonne `users.last_active_at` (migration 036, valeur de
+  départ = date de la migration pour les comptes existants). Elle est mise à jour à
+  l'inscription, à la connexion et sur `GET /api/auth/me`, que l'app appelle à
+  chaque démarrage. La connexion seule ne suffit pas : les tokens durent 90 jours.
+  `UserActivityService` écrit au plus une fois par jour et par utilisateur, dans sa
+  propre transaction, et n'échoue jamais (une panne ne bloque pas une connexion).
+- **Cycle** (`InactiveAccountPurgeService`, job quotidien à 03:30 UTC) :
+  1. inactif depuis `retention - notice-period` et pas encore prévenu : prévenance
+     envoyée une seule fois, date stockée dans `inactivity_notice_sent_at` ;
+  2. inactif depuis `retention` ET prévenu depuis au moins `notice-period` :
+     suppression par le même chemin que la suppression demandée par l'utilisateur
+     (`PrivacyService.deleteInactiveAccount`, événement `AccountDeletionEvent` puis
+     cascades). Un compte jamais prévenu n'est jamais supprimé.
+  Toute activité remet `inactivity_notice_sent_at` à NULL : le cycle repart à zéro.
+- **Config** `gymio.privacy.inactive-accounts` : `enabled` (défaut true),
+  `retention` (défaut 1095d), `notice-period` (défaut 30d), `cron`,
+  `excluded-emails` (compte démo `admin@gymio.app`). Durées à confirmer côté
+  produit, la politique de confidentialité doit reprendre les mêmes valeurs.
+- **E-mail** : derrière l'interface `NotificationSender`. Aucun fournisseur choisi :
+  `LoggingNotificationSender` logge seulement l'id utilisateur et la date prévue.
+  Un vrai fournisseur se branche en déclarant son propre bean.
+
+## 35. KAN-109 : export complet des données, décisions
+
+- `GET /api/privacy/export` passe en `formatVersion` 2 et est construit par
+  `DataExportService` (sorti de `PrivacyService`). Ajouts :
+  - `sessionDetails` : chaque séance avec ses exercices et séries (charge,
+    répétitions, durée, distance, matériel, calories estimées), du plus ancien au
+    plus récent. Les noms d'exercices sont chargés une seule fois pour tout
+    l'export ;
+  - `customExercises` : les exercices créés par l'utilisateur, au format du
+    détail d'exercice ;
+  - `media` : avatar, photos et vidéos des exercices perso, avec nom de fichier,
+    usage, type, taille, date du fichier et URL de téléchargement. Jamais le
+    binaire. Les URL sont signées pour le demandeur seulement (KAN-107), l'app les
+    rend absolues avant de partager le JSON. Les médias externes du catalogue ne
+    sont pas listés.
+- `sessions` garde les résumés de la version 1 pour ne rien casser.
+- **Abonnement** : aucune donnée d'abonnement n'existe sur `vfg` (module sur `v2`),
+  donc pas de section. À ajouter au merge de `v2` (KAN-82).
+
+## 36. Seuils de niveau par exercice sur les codes openGym (suite de KAN-40)
+
+Les seuils de KAN-40 étaient rangés par code des exercices seedés à la main
+(`BENCH_PRESS`, `SQUAT`...). Depuis la migration 020, ces exercices n'existent plus
+hors dev : le catalogue réel est celui d'openGym (`OG_<id>_<slug>`), qui retombait
+donc toujours sur les seuils par défaut. `ExerciseLevelStandards.BY_CODE` associe
+maintenant les équivalents exacts openGym aux mêmes seuils (développé couché barre,
+squat complet barre, soulevé de terre classique et sumo, développé militaire barre
+assis et debout, curl barre et barre EZ, tractions, chin-up, pompes, dips). Les
+variantes (haltères, assisté, incliné...) gardent les seuils par défaut. Aucun
+exercice openGym n'est un gainage simple : `PLANK` reste uniquement pour l'ancien
+code. Un test vérifie que chaque code associé existe bien dans l'import 017.

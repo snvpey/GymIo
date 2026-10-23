@@ -1,9 +1,12 @@
 package com.gymio.user;
 
 import com.gymio.common.enums.UserRole;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,4 +23,19 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     /** Current role straight from the database, used to re-check an ADMIN claim on each request (KAN-32). */
     @Query("select u.role from User u where u.id = :id")
     Optional<UserRole> findRoleById(@Param("id") UUID id);
+
+    /** Accounts inactive since before {@code cutoff} that have not been warned yet (KAN-108). */
+    List<User> findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNull(Instant cutoff);
+
+    /** Accounts inactive since before {@code cutoff} and warned before {@code noticeCutoff} (KAN-108). */
+    List<User> findByLastActiveAtBeforeAndInactivityNoticeSentAtBefore(Instant cutoff, Instant noticeCutoff);
+
+    /**
+     * Records activity at most once per {@code staleBefore} window, so a normal app start does not
+     * write on every call. Any activity also cancels a pending inactivity notice (KAN-108).
+     */
+    @Modifying
+    @Query("update User u set u.lastActiveAt = :now, u.inactivityNoticeSentAt = null "
+            + "where u.id = :id and (u.lastActiveAt < :staleBefore or u.inactivityNoticeSentAt is not null)")
+    int touchLastActive(@Param("id") UUID id, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore);
 }

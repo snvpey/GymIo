@@ -63,3 +63,5 @@ databaseChangeLog:
       file: db/changelog/modules/034-demo-account-admin-role.yaml
   - include:
       file: db/changelog/modules/035-programs.yaml
+  - include:
+      file: db/changelog/modules/036-user-inactivity.yaml
