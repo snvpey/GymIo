@@ -231,7 +231,7 @@ export default {
     consentGranted: "Accordé",
     consentRevoked: "Refusé",
     exportTitle: "Export des données",
-    exportDescription: "Récupère une copie de toutes tes données (profil, mensurations, contraintes physiques, workouts, séances, consentements) au format JSON.",
+    exportDescription: "Récupère une copie de toutes tes données au format JSON : profil, mensurations, contraintes physiques, workouts, séances avec le détail des exercices et des séries, exercices personnalisés, liste de tes photos et vidéos (avec un lien de téléchargement valable quelques jours) et consentements.",
     exportAction: "Exporter",
     exportSuccess: "Export prêt, partage-le où tu veux",
     exportError: "L'export a échoué, réessaie",

@@ -39,6 +39,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -401,13 +402,35 @@ public class WorkoutSessionService {
         return session;
     }
 
+    /**
+     * Every session of the user with exercises and sets, oldest first, for the data export
+     * (KAN-109). Exercise names are loaded once for the whole export instead of once per session.
+     */
+    @Transactional(readOnly = true)
+    public List<SessionDetailResponse> listDetails(UUID userId) {
+        Map<UUID, String> allNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()
+                .collect(Collectors.toMap(t -> t.getExercise().getId(), t -> t.getName(), (first, second) -> first));
+        return workoutSessionRepository
+                .findByUserId(userId, Pageable.unpaged(Sort.by(Sort.Direction.ASC, "startedAt")))
+                .getContent()
+                .stream()
+                .map(session -> toDetail(session, allNames))
+                .toList();
+    }
+
     private SessionDetailResponse toDetail(WorkoutSession session) {
+        return toDetail(session, null);
+    }
+
+    private SessionDetailResponse toDetail(WorkoutSession session, Map<UUID, String> preloadedNames) {
         List<SessionExercise> sessionExercises = sessionExerciseRepository.findBySessionIdOrderByOrderIndex(session.getId());
         List<UUID> exerciseIds = sessionExercises.stream().map(se -> se.getExercise().getId()).toList();
 
-        Map<UUID, String> namesById = exerciseTranslationRepository.findByLocale(LOCALE).stream()
-                .filter(t -> exerciseIds.contains(t.getExercise().getId()))
-                .collect(Collectors.toMap(t -> t.getExercise().getId(), t -> t.getName()));
+        Map<UUID, String> namesById = preloadedNames != null
+                ? preloadedNames
+                : exerciseTranslationRepository.findByLocale(LOCALE).stream()
+                        .filter(t -> exerciseIds.contains(t.getExercise().getId()))
+                        .collect(Collectors.toMap(t -> t.getExercise().getId(), t -> t.getName()));
 
         List<UUID> sessionExerciseIds = sessionExercises.stream().map(SessionExercise::getId).toList();
         Map<UUID, List<SetResponse>> setsBySessionExerciseId = setRepository.findBySessionExerciseIdIn(sessionExerciseIds).stream()

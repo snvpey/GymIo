@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient";
+import { resolveMediaUrl } from "./mediaService";
 
 /**
  * Consent gating every body measurement write (weight, height, circumferences). The backend
@@ -16,11 +17,27 @@ export interface Consent {
   policyVersion: string | null;
 }
 
+export interface ExportedMedia {
+  filename: string;
+  usage: "AVATAR" | "EXERCISE_PHOTO" | "EXERCISE_VIDEO";
+  exerciseId: string | null;
+  contentType: string | null;
+  sizeBytes: number | null;
+  storedAt: string | null;
+  url: string;
+}
+
+/** GET /privacy/export, formatVersion 2 since KAN-109 (session details, custom exercises, media). */
 export interface DataExport {
+  formatVersion: number;
   profile: unknown;
   bodyMeasurements: unknown[];
+  physicalConstraints: string[];
   workouts: unknown[];
   sessions: unknown[];
+  sessionDetails: unknown[];
+  customExercises: unknown[];
+  media: ExportedMedia[];
   consents: Consent[];
   exportedAt: string;
 }
@@ -34,6 +51,12 @@ export const privacyService = {
   getConsents: () => apiClient.get<Consent[]>("/privacy/consents"),
   updateConsent: (consentType: string, granted: boolean) =>
     apiClient.put<Consent>(`/privacy/consents/${consentType}`, { granted }),
-  exportData: () => apiClient.get<DataExport>("/privacy/export"),
+  // Media URLs come back relative and signed: made absolute so the shared JSON links really download.
+  exportData: () =>
+    apiClient.get<DataExport>("/privacy/export").then((data) => withAbsoluteMediaUrls(data)),
   deleteAccount: (password: string) => apiClient.delete<void>("/privacy/account", { password }),
 };
+
+export function withAbsoluteMediaUrls(data: DataExport): DataExport {
+  return { ...data, media: (data.media ?? []).map((item) => ({ ...item, url: resolveMediaUrl(item.url) })) };
+}

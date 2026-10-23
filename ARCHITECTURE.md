@@ -1332,3 +1332,46 @@ Mensurations s'affiche, l'import n'est jamais un accord implicite.
   `ProfileHealthScreen` le dit explicitement plutôt que d'afficher un
   faux badge "connecté", et renvoie vers Réglages > Confidentialité et
   sécurité > Santé si rien ne s'affiche.
+
+## 34. KAN-108 : purge des comptes inactifs, décisions
+
+- **Activité** : nouvelle colonne `users.last_active_at` (migration 036, valeur de
+  départ = date de la migration pour les comptes existants). Elle est mise à jour à
+  l'inscription, à la connexion et sur `GET /api/auth/me`, que l'app appelle à
+  chaque démarrage. La connexion seule ne suffit pas : les tokens durent 90 jours.
+  `UserActivityService` écrit au plus une fois par jour et par utilisateur, dans sa
+  propre transaction, et n'échoue jamais (une panne ne bloque pas une connexion).
+- **Cycle** (`InactiveAccountPurgeService`, job quotidien à 03:30 UTC) :
+  1. inactif depuis `retention - notice-period` et pas encore prévenu : prévenance
+     envoyée une seule fois, date stockée dans `inactivity_notice_sent_at` ;
+  2. inactif depuis `retention` ET prévenu depuis au moins `notice-period` :
+     suppression par le même chemin que la suppression demandée par l'utilisateur
+     (`PrivacyService.deleteInactiveAccount`, événement `AccountDeletionEvent` puis
+     cascades). Un compte jamais prévenu n'est jamais supprimé.
+  Toute activité remet `inactivity_notice_sent_at` à NULL : le cycle repart à zéro.
+- **Config** `gymio.privacy.inactive-accounts` : `enabled` (défaut true),
+  `retention` (défaut 1095d), `notice-period` (défaut 30d), `cron`,
+  `excluded-emails` (compte démo `admin@gymio.app`). Durées à confirmer côté
+  produit, la politique de confidentialité doit reprendre les mêmes valeurs.
+- **E-mail** : derrière l'interface `NotificationSender`. Aucun fournisseur choisi :
+  `LoggingNotificationSender` logge seulement l'id utilisateur et la date prévue.
+  Un vrai fournisseur se branche en déclarant son propre bean.
+
+## 35. KAN-109 : export complet des données, décisions
+
+- `GET /api/privacy/export` passe en `formatVersion` 2 et est construit par
+  `DataExportService` (sorti de `PrivacyService`). Ajouts :
+  - `sessionDetails` : chaque séance avec ses exercices et séries (charge,
+    répétitions, durée, distance, matériel, calories estimées), du plus ancien au
+    plus récent. Les noms d'exercices sont chargés une seule fois pour tout
+    l'export ;
+  - `customExercises` : les exercices créés par l'utilisateur, au format du
+    détail d'exercice ;
+  - `media` : avatar, photos et vidéos des exercices perso, avec nom de fichier,
+    usage, type, taille, date du fichier et URL de téléchargement. Jamais le
+    binaire. Les URL sont signées pour le demandeur seulement (KAN-107), l'app les
+    rend absolues avant de partager le JSON. Les médias externes du catalogue ne
+    sont pas listés.
+- `sessions` garde les résumés de la version 1 pour ne rien casser.
+- **Abonnement** : aucune donnée d'abonnement n'existe sur `vfg` (module sur `v2`),
+  donc pas de section. À ajouter au merge de `v2` (KAN-82).

@@ -6,11 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import com.gymio.privacy.dto.ConsentResponse;
-import com.gymio.session.WorkoutSessionService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
-import com.gymio.user.UserService;
-import com.gymio.workout.WorkoutService;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,14 +31,8 @@ class PrivacyServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @Mock
-    private UserService userService;
 
-    @Mock
-    private WorkoutService workoutService;
 
-    @Mock
-    private WorkoutSessionService workoutSessionService;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -58,9 +49,6 @@ class PrivacyServiceTest {
         return new PrivacyService(
                 consentRepository,
                 userRepository,
-                userService,
-                workoutService,
-                workoutSessionService,
                 passwordEncoder,
                 physicalConstraintService,
                 eventPublisher,
