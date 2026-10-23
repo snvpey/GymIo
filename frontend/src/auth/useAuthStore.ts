@@ -1,9 +1,14 @@
 import { secureStorage } from "@/utils/secureStorage";
 import { create } from "zustand";
-import { setAuthTokenProvider } from "@/services/apiClient";
+import { ApiError, setAuthTokenProvider } from "@/services/apiClient";
 import { authService, RegisterInput, UserSummary } from "@/services/authService";
 
 const TOKEN_STORAGE_KEY = "gymio.auth.token";
+
+/** 401/403 from the backend: the stored token is invalid, expired or belongs to a deleted account. */
+export function isTokenRejected(error: unknown): boolean {
+  return error instanceof ApiError && (error.problem.status === 401 || error.problem.status === 403);
+}
 
 export type AuthStatus = "restoring" | "authenticated" | "unauthenticated";
 
@@ -35,9 +40,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const user = await authService.me();
       set({ status: "authenticated", user });
-    } catch {
-      await secureStorage.removeItem(TOKEN_STORAGE_KEY);
-      set({ status: "unauthenticated", token: null, user: null });
+    } catch (error) {
+      // Only an explicit refusal of the token ends the session. No network, a timeout or a 5xx
+      // at app start must not log the user out: the app works offline (sets queue, cached
+      // catalogue) and the token is checked again on the next request anyway.
+      if (isTokenRejected(error)) {
+        await secureStorage.removeItem(TOKEN_STORAGE_KEY);
+        set({ status: "unauthenticated", token: null, user: null });
+        return;
+      }
+      set({ status: "authenticated" });
     }
   },
 
