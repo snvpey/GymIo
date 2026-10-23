@@ -1375,3 +1375,16 @@ Mensurations s'affiche, l'import n'est jamais un accord implicite.
 - `sessions` garde les résumés de la version 1 pour ne rien casser.
 - **Abonnement** : aucune donnée d'abonnement n'existe sur `vfg` (module sur `v2`),
   donc pas de section. À ajouter au merge de `v2` (KAN-82).
+
+## 36. Seuils de niveau par exercice sur les codes openGym (suite de KAN-40)
+
+Les seuils de KAN-40 étaient rangés par code des exercices seedés à la main
+(`BENCH_PRESS`, `SQUAT`...). Depuis la migration 020, ces exercices n'existent plus
+hors dev : le catalogue réel est celui d'openGym (`OG_<id>_<slug>`), qui retombait
+donc toujours sur les seuils par défaut. `ExerciseLevelStandards.BY_CODE` associe
+maintenant les équivalents exacts openGym aux mêmes seuils (développé couché barre,
+squat complet barre, soulevé de terre classique et sumo, développé militaire barre
+assis et debout, curl barre et barre EZ, tractions, chin-up, pompes, dips). Les
+variantes (haltères, assisté, incliné...) gardent les seuils par défaut. Aucun
+exercice openGym n'est un gainage simple : `PLANK` reste uniquement pour l'ancien
+code. Un test vérifie que chaque code associé existe bien dans l'import 017.
