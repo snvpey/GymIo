@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 036-user-inactivity
+      author: gymio
+      comment: >
+        KAN-108 (purge des comptes inactifs). last_active_at = dernière activité connue
+        (connexion, inscription, ouverture de l'app via /api/auth/me), inactivity_notice_sent_at =
+        date d'envoi de la prévenance avant suppression. Les comptes existants partent de la date
+        de la migration : personne n'est considéré inactif depuis plus longtemps que ça.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: last_active_at
+                  type: timestamp with time zone
+                  valueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: inactivity_notice_sent_at
+                  type: timestamp with time zone
+        - createIndex:
+            tableName: users
+            indexName: idx_users_last_active_at
+            columns:
+              - column:
+                  name: last_active_at

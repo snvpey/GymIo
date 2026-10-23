@@ -70,6 +70,14 @@ public class User {
     @Column(name = "role", nullable = false, length = 20)
     private UserRole role = UserRole.USER;
 
+    /** Last known activity (login, register, app start through /api/auth/me), KAN-108. */
+    @Column(name = "last_active_at", nullable = false)
+    private Instant lastActiveAt;
+
+    /** When the "your account will be deleted" notice was sent, null if not sent (KAN-108). */
+    @Column(name = "inactivity_notice_sent_at")
+    private Instant inactivityNoticeSentAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -81,6 +89,9 @@ public class User {
         Instant now = Instant.now();
         createdAt = now;
         updatedAt = now;
+        if (lastActiveAt == null) {
+            lastActiveAt = now;
+        }
     }
 
     @PreUpdate
@@ -194,5 +205,21 @@ public class User {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Instant getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public void setLastActiveAt(Instant lastActiveAt) {
+        this.lastActiveAt = lastActiveAt;
+    }
+
+    public Instant getInactivityNoticeSentAt() {
+        return inactivityNoticeSentAt;
+    }
+
+    public void setInactivityNoticeSentAt(Instant inactivityNoticeSentAt) {
+        this.inactivityNoticeSentAt = inactivityNoticeSentAt;
     }
 }

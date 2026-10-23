@@ -31,6 +31,17 @@ springdoc:
   swagger-ui:
     path: /docs
 gymio:
+  privacy:
+    inactive-accounts:
+      # KAN-108. Daily purge of inactive accounts, with a notice sent before deletion. Durations
+      # are a product decision still to confirm (3 years / 30 days proposed). No e-mail provider
+      # yet: the notice is only logged (LoggingNotificationSender).
+      enabled: ${GYMIO_INACTIVE_PURGE_ENABLED:true}
+      retention: ${GYMIO_INACTIVE_RETENTION:1095d}
+      notice-period: ${GYMIO_INACTIVE_NOTICE:30d}
+      cron: "0 30 3 * * *"
+      excluded-emails:
+        - admin@gymio.app
   legal:
     # Version of the terms of use / privacy policy in force (docs/legal/README.md). Stored on each
     # consent when granted; changing it makes the terms screen reappear for every user (KAN-105).

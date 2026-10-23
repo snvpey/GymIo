@@ -12,6 +12,7 @@ import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.privacy.ConsentTypes;
 import com.gymio.privacy.PrivacyService;
 import com.gymio.user.User;
+import com.gymio.user.UserActivityService;
 import com.gymio.user.UserRepository;
 import com.gymio.user.UserService;
 import com.gymio.user.dto.BodyMeasurementRequest;
@@ -29,18 +30,21 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final PrivacyService privacyService;
+    private final UserActivityService userActivityService;
 
     public AuthService(
             UserRepository userRepository,
             UserService userService,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            PrivacyService privacyService) {
+            PrivacyService privacyService,
+            UserActivityService userActivityService) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.privacyService = privacyService;
+        this.userActivityService = userActivityService;
     }
 
     @Transactional
@@ -97,6 +101,7 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
 
+        userActivityService.recordActivity(user.getId());
         return issueAuthResponse(user);
     }
 
@@ -114,6 +119,8 @@ public class AuthService {
     public UserSummaryResponse getCurrentUser(UUID userId) {
         User user =
                 userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        // The app calls /api/auth/me at every start: this is what keeps a 90-day token user active (KAN-108).
+        userActivityService.recordActivity(userId);
         return UserSummaryResponse.from(user);
     }
 

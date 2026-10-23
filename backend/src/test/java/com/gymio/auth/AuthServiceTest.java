@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.gymio.auth.dto.AuthResponse;
@@ -18,6 +19,7 @@ import com.gymio.common.error.BusinessRuleException;
 import com.gymio.privacy.ConsentTypes;
 import com.gymio.privacy.PrivacyService;
 import com.gymio.user.User;
+import com.gymio.user.UserActivityService;
 import com.gymio.user.UserRepository;
 import com.gymio.user.UserService;
 import java.math.BigDecimal;
@@ -46,13 +48,16 @@ class AuthServiceTest {
     @Mock
     private PrivacyService privacyService;
 
+    @Mock
+    private UserActivityService userActivityService;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, userService, passwordEncoder, jwtService, privacyService);
+        authService = new AuthService(userRepository, userService, passwordEncoder, jwtService, privacyService, userActivityService);
     }
 
     private static RegisterRequest registerRequest(String email, String displayName) {
@@ -159,6 +164,7 @@ class AuthServiceTest {
         AuthResponse response = authService.login(new LoginRequest("alice@example.com", "password123"));
 
         assertThat(response.accessToken()).isEqualTo("fake-token");
+        verify(userActivityService).recordActivity(user.getId());
     }
 
     @Test
@@ -188,6 +194,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("alice@example.com", "wrong-password")))
                 .isInstanceOf(InvalidCredentialsException.class);
+        verifyNoInteractions(userActivityService);
     }
 
     @Test
