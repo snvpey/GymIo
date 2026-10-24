@@ -1,12 +1,19 @@
-import { BODY_MODEL_MESHES } from "./bodyModelData";
+import { BODY_MODEL_MESHES, BODY_MODEL_POSITION_UNIT } from "./bodyModelData";
 
-// KAN-71: decoding and coloring helpers for the Blender-generated body model. No three.js here,
-// so the logic stays testable in Jest without a GL context.
+// Decoding, coloring and selection helpers for the Blender-generated body model
+// (tools/body-model/v2). No three.js here, so the logic stays testable in Jest without a GL context.
 
 export const BODY_MESH_KEY = "BODY";
 
 /** Muscle codes present in the 3D model (every mesh except the neutral body). */
 export const MODEL_MUSCLE_CODES = Object.keys(BODY_MODEL_MESHES).filter((key) => key !== BODY_MESH_KEY);
+
+/** Fixed app colors: primary = red, secondary = orange (same values as the former 2D map). */
+export const MAIN_COLOR = "#FF3B30";
+export const SUB_COLOR = "#FF9500";
+/** Unselected muscle and neutral body grays: the muscles stay a bit lighter so the groups read. */
+export const MUSCLE_COLOR = "#A1A1A6";
+export const BODY_COLOR = "#6C6C72";
 
 const BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const BASE64_LOOKUP = (() => {
@@ -36,17 +43,46 @@ export function decodeBase64(input: string): ArrayBuffer {
 }
 
 export interface DecodedMesh {
+  /** x, y, z in meters (three.js frame: Y up, facing +Z). */
   positions: Float32Array;
+  /** Unit normals computed on the whole body in Blender, so there is no shading seam between groups. */
+  normals: Float32Array;
+  /**
+   * Brightness factor per vertex as an RGB triplet (1 = normal): a darker rim follows every
+   * border between two muscle groups. It multiplies the group color, so the rim stays visible
+   * whether the muscle is gray, red or orange.
+   */
+  shade: Float32Array;
   indices: Uint16Array;
 }
 
+const decodedCache = new Map<string, DecodedMesh>();
+
+/** Decodes one group of the model (cached: several views share the same typed arrays). */
 export function decodeMesh(key: string): DecodedMesh | null {
+  const cached = decodedCache.get(key);
+  if (cached) return cached;
   const raw = BODY_MODEL_MESHES[key];
   if (!raw) return null;
-  return {
-    positions: new Float32Array(decodeBase64(raw.positions)),
-    indices: new Uint16Array(decodeBase64(raw.indices)),
-  };
+  const packedPositions = new Int16Array(decodeBase64(raw.positions));
+  const positions = new Float32Array(packedPositions.length);
+  for (let i = 0; i < packedPositions.length; i++) positions[i] = packedPositions[i] * BODY_MODEL_POSITION_UNIT;
+  const packedNormals = new Int8Array(decodeBase64(raw.normals));
+  const normals = new Float32Array(packedNormals.length);
+  for (let i = 0; i < packedNormals.length; i++) normals[i] = packedNormals[i] / 127;
+  const packedShade = new Uint8Array(decodeBase64(raw.shade));
+  const shade = new Float32Array(packedShade.length * 3);
+  for (let i = 0; i < packedShade.length; i++) {
+    // The factor is meant on screen (sRGB); three.js multiplies vertex colors in linear space,
+    // where the same rim would look much paler, hence the gamma.
+    const value = Math.pow(packedShade[i] / 255, 2.2);
+    shade[i * 3] = value;
+    shade[i * 3 + 1] = value;
+    shade[i * 3 + 2] = value;
+  }
+  const mesh = { positions, normals, shade, indices: new Uint16Array(decodeBase64(raw.indices)) };
+  decodedCache.set(key, mesh);
+  return mesh;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -88,6 +124,75 @@ export function heatmapColors(
   return colors;
 }
 
+// ---------------------------------------------------------------- selection
+
+export type MuscleSelectionState = "none" | "main" | "sub";
+
+/** Tap cycle on a muscle: none -> main (primary, red) -> sub (secondary, orange) -> none. */
+export function nextSelectionState(state: MuscleSelectionState | undefined): MuscleSelectionState {
+  if (!state || state === "none") return "main";
+  if (state === "main") return "sub";
+  return "none";
+}
+
+/**
+ * Backend muscles that have no zone of their own on the model but cover several zones: the
+ * generic BACK code (still used by imported exercises) is shown on the three back groups.
+ */
+const DISPLAY_ALIASES: Record<string, string[]> = {
+  BACK: ["UPPER_BACK", "LATS", "LOWER_BACK"],
+};
+
+/**
+ * Zones whose own code is not always offered (CORE is a top-level muscle, so the leaf-only
+ * selectors don't list it): a tap there selects the closest muscle that is offered instead.
+ */
+const TAP_FALLBACKS: Record<string, string> = {
+  CORE: "ABS",
+};
+
+/**
+ * Which backend muscle code a tap on a model zone selects, given the codes the screen offers.
+ * Returns null when the zone maps to nothing selectable (neutral body, or not offered).
+ */
+export function selectableCodeForZone(zone: string, selectable: ReadonlySet<string>): string | null {
+  if (zone === BODY_MESH_KEY) return null;
+  if (selectable.has(zone)) return zone;
+  const fallback = TAP_FALLBACKS[zone];
+  return fallback && selectable.has(fallback) ? fallback : null;
+}
+
+/**
+ * Color of every model zone for a selection (code -> state). A zone takes the state of the code
+ * a tap on it would select, plus any alias covering it (BACK); primary always wins over secondary.
+ */
+export function selectionColors(
+  selection: Record<string, MuscleSelectionState>,
+  selectable: ReadonlySet<string>,
+): Record<string, string> {
+  const rank: Record<MuscleSelectionState, number> = { none: 0, sub: 1, main: 2 };
+  const best: Record<string, MuscleSelectionState> = {};
+  const raise = (zone: string, state: MuscleSelectionState | undefined) => {
+    if (!state || state === "none") return;
+    if (rank[state] > rank[best[zone] ?? "none"]) best[zone] = state;
+  };
+  for (const zone of MODEL_MUSCLE_CODES) {
+    raise(zone, selection[zone]);
+    const tapCode = selectableCodeForZone(zone, selectable);
+    if (tapCode) raise(zone, selection[tapCode]);
+  }
+  for (const [alias, zones] of Object.entries(DISPLAY_ALIASES)) {
+    for (const zone of zones) raise(zone, selection[alias]);
+  }
+  const colors: Record<string, string> = {};
+  for (const [zone, state] of Object.entries(best)) {
+    colors[zone] = state === "main" ? MAIN_COLOR : SUB_COLOR;
+  }
+  return colors;
+}
+
+// ---------------------------------------------------------------- gestures and camera
+
 /** Tap vs drag: a gesture shorter than this (in points) is a tap that selects a muscle. */
 export const TAP_SLOP = 6;
 
@@ -98,4 +203,20 @@ export function isTap(dx: number, dy: number): boolean {
 /** Keeps the body readable: a small tilt only, never upside down. */
 export function clampPitch(pitch: number): number {
   return Math.max(-0.5, Math.min(0.5, pitch));
+}
+
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 4;
+
+export function clampZoom(zoom: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+}
+
+/** Model height in the app frame (meters): the camera target can move from the feet to the head. */
+export const MODEL_HEIGHT = 1.8;
+
+/** Vertical camera target: stays on the body; at zoom 1 the whole body is framed, so it is centered. */
+export function clampTargetY(y: number, zoom: number): number {
+  if (zoom <= MIN_ZOOM + 1e-3) return MODEL_HEIGHT / 2;
+  return Math.max(0.12, Math.min(MODEL_HEIGHT - 0.08, y));
 }

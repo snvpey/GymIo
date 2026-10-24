@@ -14,6 +14,7 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { BodyMap, BodyMapView, MuscleSelectionState } from "@/components/BodyMap";
+import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
 import { muscleService } from "@/services/muscleService";
 import {
   ProposedExercise,
@@ -43,6 +44,8 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
 
   const [selectedMuscles, setSelectedMuscles] = useState<string[]>([]);
   const [bodyView, setBodyView] = useState<BodyMapView>("front");
+  // True while a finger is on the 3D body: the scroll pauses so the body can be handled.
+  const bodyLocked = useBodyGestureLock((state) => state.locked);
   const [sessionsPerWeek, setSessionsPerWeek] = useState("3");
   const [averageDuration, setAverageDuration] = useState("45");
   const [variety, setVariety] = useState<VarietyPreference>("HIGH");
@@ -88,6 +91,7 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
 
   return (
     <ScrollView
+      scrollEnabled={!bodyLocked}
       style={[styles.container, { backgroundColor: tokens.groupedBackground }]}
       contentContainerStyle={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl }}>
       <Pressable onPress={onBack}>
