@@ -3,6 +3,7 @@ package com.gymio.recommendation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import com.gymio.ai.AIRankingContext;
@@ -73,8 +74,8 @@ class WorkoutBuilderServiceTest {
                 null, null, null);
 
         Page<ExerciseSummaryResponse> page = new PageImpl<>(List.of(benchPress, pushUp));
-        when(exerciseService.search(any(), eq("CHEST"), any(), any(), any())).thenReturn(page);
-        when(sessionExerciseRepository.findBySession_UserId(any())).thenReturn(List.of());
+        lenient().when(exerciseService.search(any(), eq("CHEST"), any(), any(), any())).thenReturn(page);
+        lenient().when(sessionExerciseRepository.findBySession_UserId(any())).thenReturn(List.of());
     }
 
     private WorkoutBuilderRequest request() {
