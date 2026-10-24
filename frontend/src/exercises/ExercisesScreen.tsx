@@ -27,6 +27,11 @@ import { ExerciseCardSkeletonGrid, ExerciseRowSkeletonList } from "./ExerciseSke
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Card } from "@/components/Card";
 import { BodyMap, BodyMapView, BodySelectorThumbnail, MuscleSelectionState, WorkoutMuscleVisualization } from "@/components/BodyMap";
+import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
+import { MAIN_COLOR, SUB_COLOR } from "@/components/body3d/bodyModel";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { RowDivider, Section } from "@/components/Section";
+import { ExerciseSearchResult, useExerciseSearch } from "./exerciseSearch";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -35,7 +40,7 @@ import {
   CreateExerciseInput,
   ExerciseDetail,
   ExerciseSummary,
-  MuscleSearchResult,
+  MeasurementProfile,
   EXERCISE_PAGE_SIZE,
   exerciseService,
 } from "@/services/exerciseService";
@@ -54,36 +59,9 @@ const TIER_LABEL_KEYS: Record<number, string> = {
 // Same amber Figma uses for every match-quality badge in the name-search panel (19:404),
 // regardless of tier — a single fixed accent, not a per-tier color scale.
 const TIER_BADGE_COLOR = "#F5B84B";
-/** Normalizes for accent/case-insensitive substring matching ("pectoraux" ~ "Pectoraux"). */
-function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
-/**
- * Figma's "Recherche par nom" (19:404) types a muscle name ("chest") and gets the same
- * exact/même-groupe/principal-seul tiers the body map produces when that muscle is tapped
- * directly — so this resolves the typed text against real muscle names (leaves and top-level
- * groups alike) and reuses the existing by-muscles tier search rather than inventing a separate
- * exercise-name index.
- */
-function resolveMuscleCodes(muscles: Muscle[], text: string): string[] {
-  const needle = normalize(text);
-  if (!needle) return [];
-  const codes = new Set<string>();
-  for (const muscle of muscles) {
-    if (!normalize(muscle.name).includes(needle)) continue;
-    if (muscle.parentCode === null) {
-      muscles.filter((m) => m.parentCode === muscle.code).forEach((child) => codes.add(child.code));
-    } else {
-      codes.add(muscle.code);
-    }
-  }
-  return Array.from(codes);
-}
+/** Stable empty body map selection for the name-only search modal. */
+const NO_SELECTION: Record<string, MuscleSelectionState> = {};
 
 export function ExercisesScreen() {
   const { t } = useTranslation();
@@ -99,6 +77,8 @@ export function ExercisesScreen() {
 
   const [bodyMapView, setBodyMapView] = useState<BodyMapView>("front");
   const [selection, setSelection] = useState<Record<string, MuscleSelectionState>>({});
+  // True while a finger is on the 3D body: scroll and tab swipe pause so the body can be handled.
+  const bodyLocked = useBodyGestureLock((state) => state.locked);
   const [showNameSearch, setShowNameSearch] = useState(false);
 
   const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll });
@@ -181,9 +161,9 @@ export function ExercisesScreen() {
   useEffect(() => {
     navigation.setOptions({
       tabBarStyle: mode === "list" ? undefined : { display: "none" },
-      swipeEnabled: mode === "list",
+      swipeEnabled: mode === "list" && !bodyLocked,
     });
-  }, [mode, navigation]);
+  }, [bodyLocked, mode, navigation]);
 
   if (mode === "detail") {
     return (
@@ -232,6 +212,7 @@ export function ExercisesScreen() {
       </View>
 
       <ScrollView
+        scrollEnabled={!bodyLocked}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
         onScroll={onExercisesScroll}
         scrollEventThrottle={16}>
@@ -347,16 +328,11 @@ function NameSearchModal({
   const { tokens } = useTheme();
   const [searchText, setSearchText] = useState("");
 
-  const matchedCodes = useMemo(() => resolveMuscleCodes(muscles, searchText), [muscles, searchText]);
-
-  const resultsQuery = useQuery({
-    queryKey: ["exercises-name-search", matchedCodes],
-    queryFn: () => exerciseService.searchByMuscles(matchedCodes, []),
-    enabled: visible && matchedCodes.length > 0,
-  });
+  // Exercise name or muscle name, same search as the workout form's exercise picker.
+  const search = useExerciseSearch({ text: visible ? searchText : "", selection: NO_SELECTION, muscles });
 
   const muscleName = (code: string) => muscles.find((m) => m.code === code)?.name ?? code;
-  const muscleSummary = (result: MuscleSearchResult) => result.exercise.muscles.map((m) => muscleName(m.muscleCode)).join(" · ");
+  const muscleSummary = (result: ExerciseSearchResult) => result.exercise.muscles.map((m) => muscleName(m.muscleCode)).join(" · ");
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -387,12 +363,11 @@ function NameSearchModal({
 
           <ScrollView style={styles.modalResults}>
             {searchText.trim() === "" && <EmptyState icon="search-outline" message={t("exercises.searchEmptyHint")} />}
-            {searchText.trim() !== "" && matchedCodes.length === 0 && <EmptyState icon="search-outline" message={t("exercises.noResults")} />}
-            {resultsQuery.isLoading && <ExerciseRowSkeletonList />}
-            {resultsQuery.data && resultsQuery.data.length === 0 && matchedCodes.length > 0 && (
+            {search.isLoading && <ExerciseRowSkeletonList />}
+            {search.hasQuery && !search.isLoading && search.results.length === 0 && (
               <EmptyState icon="search-outline" message={t("exercises.noResults")} />
             )}
-            {resultsQuery.data?.map((result) => (
+            {search.results.map((result) => (
               <Pressable
                 key={result.exercise.id}
                 onPress={() => onSelect(result.exercise)}
@@ -407,12 +382,14 @@ function NameSearchModal({
                   </Text>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{muscleSummary(result)}</Text>
                 </View>
-                <Text style={{ color: TIER_BADGE_COLOR, ...typography.caption }}>{t(TIER_LABEL_KEYS[result.matchTier])}</Text>
+                {result.matchTier != null && (
+                  <Text style={{ color: TIER_BADGE_COLOR, ...typography.caption }}>{t(TIER_LABEL_KEYS[result.matchTier])}</Text>
+                )}
               </Pressable>
             ))}
           </ScrollView>
 
-          {resultsQuery.data && resultsQuery.data.length > 0 && (
+          {search.results.some((result) => result.matchTier != null) && (
             <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.md }}>
               {t("exercises.matchSortCaption")}
             </Text>
@@ -441,116 +418,163 @@ function ExerciseDetailView({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
-  const insets = useSafeAreaInsets();
-  // Hook must run unconditionally (before the `detail &&` early branch below) — Rules of Hooks.
+  // Hook must run unconditionally (before the `detail &&` early branch below), Rules of Hooks.
   const [muscleView, setMuscleView] = useState<BodyMapView>("front");
+  const bodyLocked = useBodyGestureLock((state) => state.locked);
+
+  const primaryCodes = useMemo(
+    () => detail?.muscles.filter((m) => m.role === "PRIMARY").map((m) => m.muscleCode) ?? [],
+    [detail],
+  );
+  const secondaryCodes = useMemo(
+    () => detail?.muscles.filter((m) => m.role === "SECONDARY").map((m) => m.muscleCode) ?? [],
+    [detail],
+  );
+  // Primary muscles first, then secondary.
+  const orderedMuscles = useMemo(
+    () => [...(detail?.muscles ?? [])].sort((x, y) => (x.role === y.role ? 0 : x.role === "PRIMARY" ? -1 : 1)),
+    [detail],
+  );
+  const steps = useMemo(() => splitInstructions(detail?.instructions ?? null), [detail]);
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: tokens.groupedBackground }]}
-      contentContainerStyle={{ paddingTop: insets.top + spacing.md }}>
-      <Pressable
-        onPress={onBack}
-        style={({ pressed }) => [styles.backPill, { backgroundColor: tokens.surface, borderColor: tokens.surfaceSecondary }, pressed && { opacity: 0.85 }]}>
-        <Ionicons name="chevron-back" size={16} color={tokens.textPrimary} />
-        <Text style={{ color: tokens.textPrimary, fontSize: 14, fontWeight: "500" }}>{t("exercises.back")}</Text>
-      </Pressable>
+    <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
+      <ScreenHeader title={t("exercises.detailTitle")} onBack={onBack} />
 
       {isLoading && <LoadingState message={t("common.loading")} />}
 
       {detail && (
-        <FadeSlideIn index={0}>
-          <Text style={[styles.title, { color: tokens.textPrimary }]}>{detail.name}</Text>
-          {detail.description && (
-            <Text style={{ color: tokens.textSecondary, ...typography.callout, marginTop: spacing.xs, lineHeight: 20 }}>
-              {detail.description}
-            </Text>
-          )}
+        <ScrollView scrollEnabled={!bodyLocked} style={{ flex: 1 }} contentContainerStyle={styles.detailScroll}>
+          <FadeSlideIn index={0} style={{ gap: spacing.xl }}>
+            {/* Third-party media (Gym visual): the animated GIF when there is one, else the photo.
+                Drawn on white in both themes, the media itself has a white background. Kept at its
+                original resolution (contain, never upscaled past the frame). Its attribution stays
+                at the bottom of the page, as the media's redistribution terms require. */}
+            {detail.videoUrl || detail.photoUrl ? (
+              <View style={styles.mediaFrame}>
+                <Image
+                  source={{ uri: (detail.videoUrl ?? detail.photoUrl) as string }}
+                  style={styles.mediaImage}
+                  resizeMode="contain"
+                  accessibilityLabel={detail.name}
+                />
+              </View>
+            ) : null}
 
-          {/* Third-party media (Gym visual, via hasaneyldrm/exercises-dataset), kept at its
-              original resolution (never upscaled). The video (an animated GIF) is what the user
-              actually wants to see when opening an exercise (item 11), so it's shown as the single
-              hero image whenever available; the still photo is only a fallback for exercises whose
-              video didn't import. Its attribution caption moves to the very bottom of the page (see
-              below) rather than sitting right under the media, per item 11 - but it's still always
-              shown somewhere, which the media's redistribution terms require (018-exercise-media.yaml).
-              Framed in its own card (was a bare floating image on the screen background) so it reads
-              as a distinct block instead of blending into the page - part of the "polish" pass on
-              this screen's spacing/hierarchy. */}
-          {(detail.videoUrl || detail.photoUrl) && (
-            <View style={[styles.mediaBlock, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-              <Image source={{ uri: (detail.videoUrl ?? detail.photoUrl) as string }} style={styles.mediaHeroImage} resizeMode="contain" />
-            </View>
-          )}
-
-          <Button
-            label={t("exercises.viewPerformance")}
-            variant="secondary"
-            onPress={() => navigateToExercisePerformance(detail.id, detail.name)}
-            style={{ marginTop: spacing.md }}
-          />
-
-          <Text style={[styles.label, { color: tokens.textSecondary }]}>{t("exercises.muscles")}</Text>
-          <WorkoutMuscleVisualization
-            muscles={muscles}
-            targetedMuscleCodes={detail.muscles.map((m) => m.muscleCode)}
-            view={muscleView}
-            onViewChange={setMuscleView}
-          />
-          <Text style={{ color: tokens.textTertiary, ...typography.caption, marginTop: spacing.xs }}>
-            {t("exercises.muscleVisualizationHint")}
-          </Text>
-          <Card style={{ marginTop: spacing.sm, gap: 0 }}>
-            {detail.muscles.map((m, index) => {
-              const isPrimary = m.role === "PRIMARY";
-              return (
-                <View key={m.muscleCode}>
-                  {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
-                  <View style={styles.muscleRoleRow}>
-                    <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: isPrimary ? "600" : "400", flex: 1 }}>
-                      {muscleName(m.muscleCode)}
-                    </Text>
-                    <View
-                      style={[
-                        styles.muscleRoleBadge,
-                        { backgroundColor: isPrimary ? tokens.accent : tokens.surfaceSecondary },
-                      ]}>
-                      <Text style={{ color: isPrimary ? tokens.onAccent : tokens.textSecondary, fontSize: 11, fontWeight: "600" }}>
-                        {isPrimary ? t("exercises.primary") : t("exercises.secondary")}
-                      </Text>
-                    </View>
+            <View style={{ gap: spacing.sm }}>
+              <Text style={[styles.detailName, { color: tokens.textPrimary }]}>{detail.name}</Text>
+              {detail.description && (
+                <Text style={{ color: tokens.textSecondary, ...typography.callout, lineHeight: 21 }}>{detail.description}</Text>
+              )}
+              <View style={styles.tagRow}>
+                {detail.measurementProfiles.map((profile) => (
+                  <View key={profile} style={[styles.tag, { backgroundColor: tokens.surfaceSecondary }]}>
+                    <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t(PROFILE_LABEL_KEYS[profile])}</Text>
                   </View>
-                </View>
-              );
-            })}
-          </Card>
+                ))}
+                {!detail.systemExercise && (
+                  <View style={[styles.tag, { backgroundColor: tokens.surfaceSecondary }]}>
+                    <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("exercises.customBadge")}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
 
-          {detail.instructions && (
-            <>
-              <Text style={[styles.label, { color: tokens.textSecondary }]}>{t("exercises.description")}</Text>
-              <Text style={{ color: tokens.textPrimary, ...typography.callout, lineHeight: 21 }}>{detail.instructions}</Text>
-            </>
-          )}
+            <Pressable
+              onPress={() => navigateToExercisePerformance(detail.id, detail.name)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.linkRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+              <View style={[styles.linkRowIcon, { backgroundColor: tokens.surfaceSecondary }]}>
+                <Ionicons name="stats-chart-outline" size={16} color={tokens.textPrimary} />
+              </View>
+              <Text style={{ color: tokens.textPrimary, ...typography.body, flex: 1 }}>{t("exercises.viewPerformanceShort")}</Text>
+              <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
+            </Pressable>
 
-          {detail.mediaAttribution && (
-            <Text style={{ color: tokens.textTertiary, fontSize: 10, marginTop: spacing.lg, textAlign: "center" }}>
-              {detail.mediaAttribution}
-            </Text>
-          )}
-        </FadeSlideIn>
+            <Section title={t("exercises.muscles")} contentStyle={styles.musclesCard}>
+              <WorkoutMuscleVisualization
+                muscles={muscles}
+                targetedMuscleCodes={primaryCodes}
+                secondaryMuscleCodes={secondaryCodes}
+                view={muscleView}
+                onViewChange={setMuscleView}
+                height={300}
+                showLegend
+              />
+              <View>
+                {orderedMuscles.map((m, index) => {
+                  const isPrimary = m.role === "PRIMARY";
+                  return (
+                    <View key={m.muscleCode}>
+                      {index > 0 && <RowDivider inset={spacing.lg + spacing.sm} />}
+                      <View style={styles.muscleRoleRow}>
+                        <View style={[styles.muscleDot, { backgroundColor: isPrimary ? MAIN_COLOR : SUB_COLOR }]} />
+                        <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: isPrimary ? "600" : "400", flex: 1 }}>
+                          {muscleName(m.muscleCode)}
+                        </Text>
+                        <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                          {isPrimary ? t("exercises.primary") : t("exercises.secondary")}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+              <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("exercises.muscleVisualizationHint")}</Text>
+            </Section>
+
+            {steps.length > 0 && (
+              <Section title={t("exercises.instructions")} contentStyle={styles.stepsCard}>
+                {steps.length === 1 ? (
+                  <Text style={{ color: tokens.textPrimary, ...typography.callout, lineHeight: 22 }}>{steps[0]}</Text>
+                ) : (
+                  steps.map((step, index) => (
+                    <View key={index} style={styles.stepRow}>
+                      <View style={[styles.stepBadge, { backgroundColor: tokens.surfaceSecondary }]}>
+                        <Text style={[styles.stepBadgeText, { color: tokens.textPrimary }]}>{index + 1}</Text>
+                      </View>
+                      <Text style={{ color: tokens.textPrimary, ...typography.callout, lineHeight: 22, flex: 1 }}>{step}</Text>
+                    </View>
+                  ))
+                )}
+              </Section>
+            )}
+
+            {detail.mediaAttribution && (
+              <Text style={{ color: tokens.textTertiary, fontSize: 11, textAlign: "center" }}>{detail.mediaAttribution}</Text>
+            )}
+          </FadeSlideIn>
+        </ScrollView>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
-function CreateExerciseForm({
+const PROFILE_LABEL_KEYS: Record<MeasurementProfile, string> = {
+  WEIGHTED_REPS: "workouts.measurementProfileWeightedReps",
+  BODYWEIGHT_REPS: "workouts.measurementProfileBodyweightReps",
+  TIME: "workouts.measurementProfileTime",
+  WEIGHTED_TIME: "workouts.measurementProfileWeightedTime",
+};
+
+/** Splits the instructions paragraph into steps, one per sentence (kept whole when it is short). */
+function splitInstructions(text: string | null): string[] {
+  if (!text) return [];
+  const sentences = (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 1);
+  return sentences.length >= 2 ? sentences : [text.trim()];
+}
+
+/** Custom exercise form, also opened from the workout form (which adds the created exercise). */
+export function CreateExerciseForm({
   muscles,
   onCancel,
   onCreated,
 }: {
   muscles: Muscle[];
   onCancel: () => void;
-  onCreated: () => void;
+  onCreated: (exercise: ExerciseDetail) => void;
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
@@ -559,6 +583,8 @@ function CreateExerciseForm({
   const [name, setName] = useState("");
   const [bodyMapView, setBodyMapView] = useState<BodyMapView>("front");
   const [selection, setSelection] = useState<Record<string, MuscleSelectionState>>({});
+  // True while a finger is on the 3D body: scroll and tab swipe pause so the body can be handled.
+  const bodyLocked = useBodyGestureLock((state) => state.locked);
   const [bodyweight, setBodyweight] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -571,7 +597,7 @@ function CreateExerciseForm({
 
   const createMutation = useMutation({
     mutationFn: (input: CreateExerciseInput) => exerciseService.create(input),
-    onSuccess: onCreated,
+    onSuccess: (created) => onCreated(created),
   });
 
   const handlePickPhoto = async () => {
@@ -659,7 +685,7 @@ function CreateExerciseForm({
         </Text>
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <ScrollView scrollEnabled={!bodyLocked} style={styles.container} contentContainerStyle={{ paddingBottom: spacing.xl }}>
         <Text style={[styles.fieldLabel, { color: tokens.textPrimary }]}>{t("exercises.name")}</Text>
         <View style={[styles.fieldBox, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
           <TextInput
@@ -787,6 +813,21 @@ function CreateExerciseForm({
 }
 
 const styles = StyleSheet.create({
+  detailScroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  detailName: { fontSize: 28, fontWeight: "700", lineHeight: 34 },
+  mediaFrame: { backgroundColor: "#FFFFFF", borderRadius: radius.lg, overflow: "hidden", height: 260, alignItems: "center", justifyContent: "center" },
+  mediaImage: { width: "100%", height: "100%" },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
+  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52, paddingHorizontal: spacing.lg, borderRadius: radius.lg },
+  linkRowIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  musclesCard: { padding: spacing.lg, gap: spacing.md },
+  muscleRoleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
+  muscleDot: { width: 10, height: 10, borderRadius: 5 },
+  stepsCard: { padding: spacing.lg, gap: spacing.md },
+  stepRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
+  stepBadge: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  stepBadgeText: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
   mediaBlock: {
     alignItems: "center",
     marginTop: spacing.md,
@@ -795,7 +836,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   mediaHeroImage: { width: 220, height: 220, borderRadius: radius.md },
-  muscleRoleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   muscleRoleBadge: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
   exoList: { gap: spacing.sm, marginTop: spacing.sm },
   exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },

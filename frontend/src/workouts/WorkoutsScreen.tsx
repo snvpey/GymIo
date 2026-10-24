@@ -19,7 +19,10 @@ import { TagRow } from "@/components/TagRow";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button, IconButton } from "@/components/Button";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { RowDivider, Section } from "@/components/Section";
+import { MAIN_COLOR } from "@/components/body3d/bodyModel";
 import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
+import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
 import { ExerciseSummary, MeasurementProfile, MuscleTarget, exerciseService } from "@/services/exerciseService";
 import { sessionService } from "@/services/sessionService";
 import { muscleService } from "@/services/muscleService";
@@ -27,6 +30,8 @@ import { ApiError } from "@/services/apiClient";
 import { SessionScreen } from "@/sessions/SessionScreen";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { WorkoutBuilderScreen } from "./WorkoutBuilderScreen";
+import { ExercisePicker } from "./ExercisePicker";
+import { CreateExerciseForm } from "@/exercises/ExercisesScreen";
 import {
   CreateOrUpdateWorkoutInput,
   WorkoutDetail,
@@ -392,10 +397,27 @@ function WorkoutDetailView({
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const [anatomyView, setAnatomyView] = useState<BodyMapView>("front");
+  // True while a finger is on the 3D body: the scroll pauses so the body can be handled.
+  const bodyLocked = useBodyGestureLock((state) => state.locked);
   const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll });
+
+  const muscleNames = useMemo(() => {
+    const byCode = new Map((musclesQuery.data ?? []).map((m) => [m.code, m.name]));
+    return (detail?.targetedMuscleCodes ?? []).map((code) => byCode.get(code) ?? code);
+  }, [detail, musclesQuery.data]);
+  const totalSets = detail?.exercises.reduce((sum, e) => sum + (e.targetSets ?? 0), 0) ?? 0;
+
+  const confirmDelete = () => {
+    if (!detail) return;
+    showAlert(t("workouts.deleteConfirmTitle"), t("workouts.deleteConfirmMessage", { name: detail.name }), [
+      { text: t("workouts.cancel"), style: "cancel" },
+      { text: t("workouts.delete"), style: "destructive", onPress: onDelete },
+    ]);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
+      {/* One edit entry point (header), instead of a pencil on every block. */}
       <ScreenHeader
         title={t("workouts.detailTitle")}
         onBack={onBack}
@@ -407,94 +429,74 @@ function WorkoutDetailView({
 
       {detail && (
         <ScrollView
+          scrollEnabled={!bodyLocked}
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md }}>
-          <FadeSlideIn index={0} style={{ gap: spacing.md }}>
-            <View style={styles.detailNameRow}>
+          contentContainerStyle={styles.detailScroll}>
+          <FadeSlideIn index={0} style={{ gap: spacing.xl }}>
+            <View style={{ gap: spacing.sm }}>
               <Text style={[styles.detailName, { color: tokens.textPrimary }]}>{detail.name}</Text>
-              <Pressable
-                onPress={onEdit}
-                style={[styles.editPill, { backgroundColor: tokens.surfaceSecondary }]}
-                hitSlop={8}>
-                <Ionicons name="pencil" size={16} color={tokens.textPrimary} />
-              </Pressable>
+              {detail.description && (
+                <Text style={[styles.detailDescription, { color: tokens.textSecondary }]}>{detail.description}</Text>
+              )}
+              <View style={styles.metaRow}>
+                <MetaItem icon="barbell-outline" label={t("workouts.metaExercises", { count: detail.exercises.length })} />
+                {totalSets > 0 && <MetaItem icon="layers-outline" label={t("workouts.metaSets", { count: totalSets })} />}
+                {detail.estimatedDurationMinutes != null && (
+                  <MetaItem icon="time-outline" label={t("workouts.metaMinutes", { count: detail.estimatedDurationMinutes })} />
+                )}
+              </View>
             </View>
 
-            <View style={[styles.detailCard, { backgroundColor: tokens.surface }]}>
-              <View style={styles.detailCardHeading}>
-                <Ionicons name="pulse-outline" size={24} color={tokens.textPrimary} />
-                <Text style={[styles.detailCardTitle, { color: tokens.textPrimary }]}>{t("workouts.targetedMuscles")}</Text>
-                <Pressable
-                  onPress={onEdit}
-                  style={[styles.editPill, { backgroundColor: tokens.surfaceSecondary }]}
-                  hitSlop={8}>
-                  <Ionicons name="pencil" size={16} color={tokens.textPrimary} />
-                </Pressable>
-              </View>
+            <Section title={t("workouts.exercises")}>
+              {detail.exercises.map((exercise, index) => (
+                <View key={`${exercise.exerciseId}-${index}`}>
+                  {index > 0 && <RowDivider inset={spacing.lg + 28 + spacing.md} />}
+                  <View style={styles.detailExerciseRow}>
+                    <View style={[styles.orderBadge, { backgroundColor: tokens.surfaceSecondary }]}>
+                      <Text style={[styles.orderBadgeText, { color: tokens.textPrimary }]}>{index + 1}</Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }} numberOfLines={2}>
+                        {exercise.exerciseName}
+                      </Text>
+                      <Text style={[styles.targetLine, { color: tokens.textSecondary }]}>{exerciseTargetSummary(exercise, t)}</Text>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </Section>
+
+            <Section title={t("workouts.targetedMuscles")} contentStyle={styles.musclesCard}>
               {musclesQuery.data && (
                 <WorkoutMuscleVisualization
                   muscles={musclesQuery.data}
                   targetedMuscleCodes={detail.targetedMuscleCodes}
                   view={anatomyView}
                   onViewChange={setAnatomyView}
+                  height={300}
                 />
               )}
+              {muscleNames.length > 0 && (
+                <View style={styles.chipRow}>
+                  {muscleNames.map((name) => (
+                    <View key={name} style={[styles.muscleChip, { backgroundColor: tokens.surfaceSecondary }]}>
+                      <View style={[styles.muscleChipDot, { backgroundColor: MAIN_COLOR }]} />
+                      <Text style={{ color: tokens.textPrimary, ...typography.caption }}>{name}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
               <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("workouts.muscleMapReadOnlyHint")}</Text>
-            </View>
+            </Section>
 
-            <View style={[styles.detailCard, { backgroundColor: tokens.surface }]}>
-              <DetailRow
-                icon="time-outline"
-                label={t("workouts.estimatedDurationLabel")}
-                value={detail.estimatedDurationMinutes != null ? `${detail.estimatedDurationMinutes} min` : "—"}
-                onEdit={onEdit}
-              />
-              <View style={[styles.divider, { backgroundColor: tokens.separator, marginVertical: spacing.md }]} />
-              <DetailRow
-                icon="reorder-three-outline"
-                label={t("workouts.programLabel")}
-                value={`${detail.exercises.length} ${t("workouts.exercises").toLowerCase()}`}
-                onEdit={onEdit}
-              />
-            </View>
+            {startError && <Text style={{ color: tokens.error, ...typography.callout }}>{startError}</Text>}
 
-            {/* Not part of the Figma mockup, which only summarizes the exercise count above —
-                kept as its own card so people can still see which exercises make up the workout
-                without leaving this screen. */}
-            <View style={[styles.detailCard, { backgroundColor: tokens.surface }]}>
-              <Text style={[styles.detailCardTitle, { color: tokens.textPrimary }]}>{t("workouts.exercises")}</Text>
-              {detail.exercises.map((exercise, index) => (
-                <View key={exercise.exerciseId}>
-                  {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
-                  <Text style={{ color: tokens.textPrimary, paddingVertical: spacing.xs }}>
-                    {index + 1}. {exercise.exerciseName}
-                    {exercise.targetSets ? ` — ${exercise.targetSets}×${exercise.targetReps ?? "?"}` : ""}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {detail.description && (
-              <View style={[styles.detailCard, { backgroundColor: tokens.surface }]}>
-                <View style={styles.detailCardHeadingSimple}>
-                  <Text style={[styles.detailCardTitle, { color: tokens.textPrimary }]}>{t("workouts.description")}</Text>
-                  <Pressable
-                    onPress={onEdit}
-                    style={[styles.editPill, { backgroundColor: tokens.surfaceSecondary }]}
-                    hitSlop={8}>
-                    <Ionicons name="pencil" size={16} color={tokens.textPrimary} />
-                  </Pressable>
-                </View>
-                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{detail.description}</Text>
-              </View>
-            )}
-
-            {startError && <Text style={{ color: tokens.error }}>{startError}</Text>}
-
-            {/* Deleting a workout isn't in the Figma mockup either — kept as an understated link
-                rather than dropped, so the action stays reachable. */}
-            <Pressable onPress={onDelete} style={styles.deleteLink} hitSlop={8}>
-              <Text style={{ color: tokens.error, ...typography.callout }}>{t("workouts.delete")}</Text>
+            <Pressable
+              onPress={confirmDelete}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.destructiveRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+              <Ionicons name="trash-outline" size={18} color={tokens.error} />
+              <Text style={{ color: tokens.error, ...typography.body }}>{t("workouts.deleteWorkout")}</Text>
             </Pressable>
           </FadeSlideIn>
         </ScrollView>
@@ -503,42 +505,41 @@ function WorkoutDetailView({
       {detail && (
         <View
           style={[
-            styles.detailCtaBar,
-            { backgroundColor: tokens.groupedBackground, paddingBottom: insets.bottom + spacing.md },
+            styles.bottomBar,
+            { backgroundColor: tokens.surface, borderTopColor: tokens.separator, paddingBottom: insets.bottom + spacing.sm },
           ]}>
-          <Button label={t("workouts.startWorkoutCta")} onPress={onStartSession} />
+          <Button label={t("workouts.startWorkoutCta")} onPress={onStartSession} style={styles.bottomBarButton} />
         </View>
       )}
     </View>
   );
 }
 
-function DetailRow({
-  icon,
-  label,
-  value,
-  onEdit,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-  onEdit: () => void;
-}) {
+function MetaItem({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
   const { tokens } = useTheme();
   return (
-    <View style={styles.detailRow}>
-      <View style={[styles.detailRowIcon, { backgroundColor: tokens.surfaceSecondary }]}>
-        <Ionicons name={icon} size={18} color={tokens.textPrimary} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{label}</Text>
-        <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{value}</Text>
-      </View>
-      <Pressable onPress={onEdit} style={[styles.editPill, { backgroundColor: tokens.surface }]} hitSlop={8}>
-        <Ionicons name="pencil" size={16} color={tokens.textPrimary} />
-      </Pressable>
+    <View style={styles.metaItem}>
+      <Ionicons name={icon} size={15} color={tokens.textSecondary} />
+      <Text style={{ color: tokens.textSecondary, ...typography.callout, fontVariant: ["tabular-nums"] }}>{label}</Text>
     </View>
   );
+}
+
+/** "3 × 10 · 40 kg · repos 90 s", from whatever targets the exercise has. */
+function exerciseTargetSummary(
+  exercise: Pick<WorkoutExerciseInput, "targetSets" | "targetReps" | "targetDurationSeconds" | "targetLoadKg" | "restSeconds">,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  const parts: string[] = [];
+  const sets = exercise.targetSets;
+  if (exercise.targetDurationSeconds) {
+    parts.push(sets ? `${sets} × ${exercise.targetDurationSeconds} s` : `${exercise.targetDurationSeconds} s`);
+  } else if (sets || exercise.targetReps) {
+    parts.push(`${sets ?? "?"} × ${exercise.targetReps ?? "?"}`);
+  }
+  if (exercise.targetLoadKg) parts.push(`${exercise.targetLoadKg} kg`);
+  if (exercise.restSeconds) parts.push(t("workouts.restShort", { seconds: exercise.restSeconds }));
+  return parts.length > 0 ? parts.join(" · ") : t("workouts.noTargets");
 }
 
 type FormExercise = WorkoutExerciseInput & {
@@ -555,16 +556,29 @@ function measurementProfileKey(profiles: MeasurementProfile[]): string {
   return "workouts.measurementProfileWeightedReps";
 }
 
-function FormField({ label, children }: { label: string; children: React.ReactNode }) {
+/** One labeled field inside the grouped "Informations" card of the workout form. */
+function InfoField({ label, children }: { label: string; children: React.ReactNode }) {
   const { tokens } = useTheme();
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{label}</Text>
-      <View style={[styles.fieldBox, { backgroundColor: tokens.surface, borderColor: tokens.surfaceSecondary }]}>
-        {children}
-      </View>
+    <View style={styles.infoField}>
+      <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{label}</Text>
+      {children}
     </View>
   );
+}
+
+type TargetField = "targetSets" | "targetReps" | "targetDurationSeconds" | "targetLoadKg" | "restSeconds";
+
+/** Target fields shown for an exercise, from how it is measured (reps or time, with or without load). */
+function targetFieldsFor(profiles: MeasurementProfile[]): { field: TargetField; labelKey: string; decimal?: boolean }[] {
+  const timed = profiles.includes("TIME") || profiles.includes("WEIGHTED_TIME");
+  const weighted = profiles.length === 0 || profiles.includes("WEIGHTED_REPS") || profiles.includes("WEIGHTED_TIME");
+  return [
+    { field: "targetSets", labelKey: "workouts.fieldSets" },
+    timed ? { field: "targetDurationSeconds", labelKey: "workouts.fieldDuration" } : { field: "targetReps", labelKey: "workouts.fieldReps" },
+    ...(weighted ? [{ field: "targetLoadKg" as const, labelKey: "workouts.fieldLoad", decimal: true }] : []),
+    { field: "restSeconds", labelKey: "workouts.fieldRest" },
+  ];
 }
 
 const EXERCISE_ROW_ESTIMATED_HEIGHT = 90;
@@ -628,6 +642,8 @@ function ExerciseRow({
     }),
   ).current;
 
+  const fields = targetFieldsFor(exercise.measurementProfiles);
+
   return (
     <Animated.View
       onLayout={(e) => {
@@ -635,46 +651,46 @@ function ExerciseRow({
       }}
       style={[styles.exerciseRow, { backgroundColor: tokens.surface, transform: [{ translateY }] }, dragging && styles.exerciseRowDragging]}>
       <View style={styles.exerciseRowTop}>
-        <View {...panResponder.panHandlers} hitSlop={8} style={styles.gripHandle}>
-          <Ionicons name="reorder-two-outline" size={20} color={tokens.textSecondary} />
+        <View
+          {...panResponder.panHandlers}
+          style={styles.gripHandle}
+          accessibilityLabel={t("workouts.reorderHandle")}>
+          <Ionicons name="reorder-three-outline" size={22} color={tokens.textTertiary} />
         </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{exercise.exerciseName}</Text>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
-            {exercise.targetSets ? t("workouts.exerciseSetsCount", { count: exercise.targetSets }) : t("workouts.targetSets")}
-            {exercise.measurementProfiles.length > 0 ? ` · ${t(measurementProfileKey(exercise.measurementProfiles))}` : ""}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }} numberOfLines={2}>
+            {exercise.exerciseName}
+          </Text>
+          <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+            {exercise.measurementProfiles.length > 0 ? t(measurementProfileKey(exercise.measurementProfiles)) : " "}
           </Text>
         </View>
-        <Pressable onPress={onRemove} hitSlop={8}>
+        <Pressable
+          onPress={onRemove}
+          accessibilityRole="button"
+          accessibilityLabel={t("workouts.removeExercise", { name: exercise.exerciseName })}
+          style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
           <Ionicons name="trash-outline" size={18} color={tokens.textSecondary} />
         </Pressable>
       </View>
 
       <View style={styles.exerciseFieldsRow}>
-        <TextInput
-          style={[styles.smallInput, { borderColor: tokens.separator, color: tokens.textPrimary }]}
-          placeholder={t("workouts.targetSets")}
-          placeholderTextColor={tokens.textTertiary}
-          keyboardType="number-pad"
-          value={exercise.targetSets?.toString() ?? ""}
-          onChangeText={(v) => onUpdateField(index, "targetSets", v)}
-        />
-        <TextInput
-          style={[styles.smallInput, { borderColor: tokens.separator, color: tokens.textPrimary }]}
-          placeholder={t("workouts.targetReps")}
-          placeholderTextColor={tokens.textTertiary}
-          keyboardType="number-pad"
-          value={exercise.targetReps?.toString() ?? ""}
-          onChangeText={(v) => onUpdateField(index, "targetReps", v)}
-        />
-        <TextInput
-          style={[styles.smallInput, { borderColor: tokens.separator, color: tokens.textPrimary }]}
-          placeholder={t("workouts.restSeconds")}
-          placeholderTextColor={tokens.textTertiary}
-          keyboardType="number-pad"
-          value={exercise.restSeconds?.toString() ?? ""}
-          onChangeText={(v) => onUpdateField(index, "restSeconds", v)}
-        />
+        {fields.map(({ field, labelKey, decimal }) => (
+          <View key={field} style={styles.targetCell}>
+            <Text style={[styles.targetLabel, { color: tokens.textSecondary }]} numberOfLines={1}>
+              {t(labelKey)}
+            </Text>
+            <TextInput
+              style={[styles.targetInput, { backgroundColor: tokens.surfaceSecondary, color: tokens.textPrimary }]}
+              placeholder="-"
+              placeholderTextColor={tokens.textTertiary}
+              keyboardType={decimal ? "decimal-pad" : "number-pad"}
+              value={exercise[field]?.toString() ?? ""}
+              onChangeText={(v) => onUpdateField(index, field, v)}
+              accessibilityLabel={`${t(labelKey)} ${exercise.exerciseName}`}
+            />
+          </View>
+        ))}
       </View>
     </Animated.View>
   );
@@ -695,6 +711,7 @@ function WorkoutForm({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -703,14 +720,12 @@ function WorkoutForm({
     initial?.exercises.map((e) => ({ ...e, exerciseName: e.exerciseName, muscles: [], measurementProfiles: [] })) ?? [],
   );
   const [anatomyView, setAnatomyView] = useState<BodyMapView>("front");
-  const [searchText, setSearchText] = useState("");
+  // True while a finger is on the 3D body: the scroll pauses so the body can be handled.
+  const bodyLocked = useBodyGestureLock((state) => state.locked);
   const [error, setError] = useState<string | null>(null);
-
-  const searchQuery = useQuery({
-    queryKey: ["exercises-picker", searchText],
-    queryFn: () => exerciseService.search({ q: searchText || null }),
-    enabled: searchText.length > 0,
-  });
+  // Custom exercise created from the form: shown in place of the form, then added to the workout.
+  const [creatingExercise, setCreatingExercise] = useState(false);
+  const queryClient = useQueryClient();
 
   const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll });
 
@@ -755,8 +770,9 @@ function WorkoutForm({
         measurementProfiles: exercise.measurementProfiles,
       },
     ]);
-    setSearchText("");
   };
+
+  const addedExerciseIds = useMemo(() => new Set(exercises.map((e) => e.exerciseId)), [exercises]);
 
   const removeExercise = (index: number) => {
     setExercises((current) => current.filter((_, i) => i !== index));
@@ -809,108 +825,86 @@ function WorkoutForm({
     return <LoadingState message={t("common.loading")} />;
   }
 
+  if (creatingExercise) {
+    // Same form as the Exercises tab; the form state above stays as is (same component).
+    return (
+      <CreateExerciseForm
+        muscles={(musclesQuery.data ?? []).filter((m) => m.parentCode !== null)}
+        onCancel={() => setCreatingExercise(false)}
+        onCreated={(created) => {
+          queryClient.invalidateQueries({ queryKey: ["exercises"] });
+          addExercise(created);
+          setCreatingExercise(false);
+        }}
+      />
+    );
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
-      <ScreenHeader title={t("workouts.formTitle")} onBack={onCancel} />
+      <ScreenHeader title={workoutId ? t("workouts.editTitle") : t("workouts.formTitle")} onBack={onCancel} />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.formScroll}>
+      <ScrollView
+        scrollEnabled={!bodyLocked}
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.formScroll}
+        keyboardShouldPersistTaps="handled">
         <FadeSlideIn index={0} style={{ gap: spacing.xl }}>
-          <View style={{ gap: spacing.xs }}>
-            <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("workouts.formHeading")}</Text>
-            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("workouts.formSubheading")}</Text>
-          </View>
-
-          <FormField label={t("workouts.nameLabel")}>
-            <TextInput
-              style={[styles.fieldInput, { color: tokens.textPrimary }]}
-              placeholder={t("workouts.namePlaceholder")}
-              placeholderTextColor={tokens.textTertiary}
-              value={name}
-              onChangeText={setName}
-            />
-          </FormField>
-
-          <FormField label={t("workouts.description")}>
-            <TextInput
-              style={[styles.fieldInput, styles.fieldInputMultiline, { color: tokens.textPrimary }]}
-              placeholder={t("workouts.descriptionPlaceholder")}
-              placeholderTextColor={tokens.textTertiary}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
-          </FormField>
-
-          <FormField label={t("workouts.estimatedDurationLabel")}>
-            <TextInput
-              style={[styles.fieldInput, { color: tokens.textPrimary }]}
-              placeholder={t("workouts.durationPlaceholder")}
-              placeholderTextColor={tokens.textTertiary}
-              keyboardType="number-pad"
-              value={duration}
-              onChangeText={setDuration}
-            />
-          </FormField>
-
-          <View style={{ gap: spacing.md }}>
-            <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("workouts.targetedMuscles")}</Text>
-            {musclesQuery.data && (
-              <WorkoutMuscleVisualization
-                muscles={musclesQuery.data}
-                targetedMuscleCodes={targetedMuscleCodes}
-                view={anatomyView}
-                onViewChange={setAnatomyView}
-              />
-            )}
-            {targetedMuscleCodes.length === 0 && (
-              <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("workouts.targetedMusclesEmptyHint")}</Text>
-            )}
-          </View>
-
-          <View style={{ gap: spacing.md }}>
-            <Text style={{ color: tokens.textPrimary, ...typography.headline }}>
-              {t("workouts.exercisesCount", { count: exercises.length })}
-            </Text>
-
-            <View style={[styles.searchRow, { backgroundColor: tokens.surfaceSecondary }]}>
-              <Ionicons name="search" size={17} color={tokens.textSecondary} />
+          <Section title={t("workouts.infoSection")}>
+            <InfoField label={t("workouts.nameLabel")}>
               <TextInput
-                style={[styles.searchInput, { color: tokens.textPrimary }]}
-                placeholder={t("workouts.searchPlaceholder")}
-                placeholderTextColor={tokens.textSecondary}
-                value={searchText}
-                onChangeText={setSearchText}
+                style={[styles.infoInput, { color: tokens.textPrimary }]}
+                placeholder={t("workouts.namePlaceholder")}
+                placeholderTextColor={tokens.textTertiary}
+                value={name}
+                onChangeText={setName}
               />
-              <Pressable
-                onPress={() => {
-                  const first = searchQuery.data?.content[0];
-                  if (first) addExercise(first);
-                }}
-                disabled={!searchQuery.data?.content.length}
-                style={({ pressed }) => [
-                  styles.searchAddPill,
-                  { backgroundColor: tokens.accent, opacity: searchQuery.data?.content.length ? 1 : 0.4 },
-                  pressed && styles.pressed,
-                ]}>
-                <Text style={{ color: tokens.onAccent, fontSize: 12 }}>{t("workouts.headerAdd")}</Text>
-              </Pressable>
-            </View>
+            </InfoField>
+            <RowDivider inset={spacing.lg} />
+            <InfoField label={t("workouts.estimatedDurationMinutesLabel")}>
+              <TextInput
+                style={[styles.infoInput, { color: tokens.textPrimary }]}
+                placeholder={t("workouts.durationPlaceholder")}
+                placeholderTextColor={tokens.textTertiary}
+                keyboardType="number-pad"
+                value={duration}
+                onChangeText={setDuration}
+              />
+            </InfoField>
+            <RowDivider inset={spacing.lg} />
+            <InfoField label={t("workouts.description")}>
+              <TextInput
+                style={[styles.infoInput, styles.infoInputMultiline, { color: tokens.textPrimary }]}
+                placeholder={t("workouts.descriptionPlaceholder")}
+                placeholderTextColor={tokens.textTertiary}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+              />
+            </InfoField>
+          </Section>
 
-            {searchText.length > 0 && searchQuery.data && (
-              <View style={{ gap: spacing.xs }}>
-                {searchQuery.data.content.length === 0 && (
-                  <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("exercises.searchEmptyHint")}</Text>
-                )}
-                {searchQuery.data.content.map((exercise) => (
-                  <Card key={exercise.id} onPress={() => addExercise(exercise)} style={styles.searchResultCard}>
-                    <Text style={{ color: tokens.textPrimary }}>{exercise.name}</Text>
-                  </Card>
-                ))}
-              </View>
-            )}
+          <Section title={t("workouts.addExercisesSection")} card={false}>
+            <ExercisePicker
+              muscles={musclesQuery.data ?? []}
+              addedExerciseIds={addedExerciseIds}
+              onAdd={addExercise}
+              onCreateCustom={() => setCreatingExercise(true)}
+            />
+          </Section>
 
+          <Section
+            title={t("workouts.pickerAddedHeading")}
+            aside={t("workouts.metaExercises", { count: exercises.length })}
+            card={false}
+            footer={exercises.length > 1 ? t("workouts.reorderHint") : undefined}>
             {exercises.length === 0 ? (
-              <Text style={{ color: tokens.textSecondary }}>{t("workouts.noExercisesYet")}</Text>
+              <View style={[styles.emptyExercises, { backgroundColor: tokens.surface }]}>
+                <Ionicons name="barbell-outline" size={22} color={tokens.textTertiary} />
+                <Text style={{ color: tokens.textSecondary, ...typography.callout, textAlign: "center" }}>
+                  {t("workouts.emptyExercisesHint")}
+                </Text>
+              </View>
             ) : (
               <View style={{ gap: spacing.sm }}>
                 {exercises.map((exercise, index) => (
@@ -926,26 +920,80 @@ function WorkoutForm({
                 ))}
               </View>
             )}
+          </Section>
 
-            {exercises.length > 0 && (
-              <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("workouts.reorderHint")}</Text>
+          {/* Synthesis of what the workout targets, under the exercise list. */}
+          <Section title={t("workouts.targetedMuscles")} contentStyle={styles.musclesCard}>
+            {musclesQuery.data && (
+              <WorkoutMuscleVisualization
+                muscles={musclesQuery.data}
+                targetedMuscleCodes={targetedMuscleCodes}
+                view={anatomyView}
+                onViewChange={setAnatomyView}
+              />
             )}
-          </View>
-
-          {error && <Text style={{ color: tokens.error }}>{error}</Text>}
-
-          <View style={{ gap: spacing.md }}>
-            <Button label={t("workouts.cancel")} onPress={onCancel} variant="secondary" style={{ width: 112 }} />
-            <Button label={t("workouts.saveWorkoutCta")} onPress={onSubmit} />
-          </View>
+            {targetedMuscleCodes.length === 0 && (
+              <Text style={{ color: tokens.textTertiary, ...typography.caption }}>{t("workouts.targetedMusclesEmptyHint")}</Text>
+            )}
+          </Section>
         </FadeSlideIn>
       </ScrollView>
+
+      <View
+        style={[
+          styles.bottomBarColumn,
+          { backgroundColor: tokens.surface, borderTopColor: tokens.separator, paddingBottom: insets.bottom + spacing.sm },
+        ]}>
+        {(error || saveMutation.isError) && (
+          <Text style={{ color: tokens.error, ...typography.caption }}>{error ?? t("workouts.saveError")}</Text>
+        )}
+        <View style={styles.bottomBarRow}>
+          <Button label={t("workouts.cancel")} onPress={onCancel} variant="secondary" style={styles.cancelButton} />
+          <Button
+            label={t("workouts.saveWorkoutCta")}
+            onPress={onSubmit}
+            loading={saveMutation.isPending}
+            style={styles.bottomBarButton}
+          />
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   formScroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  detailScroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  detailName: { fontSize: 28, fontWeight: "700", lineHeight: 34 },
+  detailDescription: { ...typography.callout, lineHeight: 21 },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, rowGap: spacing.xs, marginTop: spacing.xs },
+  metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  detailExerciseRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 60 },
+  orderBadge: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  orderBadgeText: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  targetLine: { ...typography.caption, fontVariant: ["tabular-nums"] },
+  musclesCard: { padding: spacing.lg, gap: spacing.md },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  muscleChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
+  muscleChipDot: { width: 8, height: 8, borderRadius: 4 },
+  destructiveRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 50, borderRadius: radius.lg },
+  bottomBar: { flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
+  bottomBarColumn: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  bottomBarRow: { flexDirection: "row", gap: spacing.md },
+  bottomBarButton: { flex: 1 },
+  cancelButton: { width: 112 },
+  infoField: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 4 },
+  infoInput: { ...typography.body, padding: 0, minHeight: 24 },
+  infoInputMultiline: { minHeight: 64, textAlignVertical: "top" },
+  emptyExercises: { borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignItems: "center", gap: spacing.sm },
+  exerciseRow: { borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.sm },
+  exerciseRowTop: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  gripHandle: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
+  removeButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -spacing.sm },
+  exerciseFieldsRow: { flexDirection: "row", gap: spacing.sm },
+  targetCell: { flex: 1, minWidth: 0, gap: 4 },
+  targetLabel: { fontSize: 11, fontWeight: "500" },
+  targetInput: { height: 40, borderRadius: radius.sm, textAlign: "center", fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"], paddingHorizontal: 4, minWidth: 0 },
   fieldBox: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: spacing.md, justifyContent: "center" },
   fieldInput: { fontSize: 13, padding: 0 },
   fieldInputMultiline: { minHeight: 52, textAlignVertical: "top" },
@@ -953,14 +1001,9 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 13 },
   searchAddPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
   searchResultCard: { marginBottom: 0 },
-  exerciseRow: { borderRadius: radius.md, padding: spacing.md, gap: spacing.md },
   exerciseRowDragging: { elevation: 6, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, zIndex: 10 },
-  exerciseRowTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  gripHandle: { padding: 2 },
   container: { flex: 1, padding: spacing.lg },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
-  bottomBar: { flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderTopWidth: 1 },
-  bottomBarButton: { flex: 1 },
   topButton: { marginBottom: spacing.md },
   pressed: { opacity: 0.7 },
   listHeader: {
@@ -1001,15 +1044,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: radius.pill,
   },
-  metaRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-  },
-  metaItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
   startButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -1035,7 +1069,6 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1 },
   exerciseHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
-  exerciseFieldsRow: { flexDirection: "row", gap: spacing.sm },
   editButton: { marginTop: spacing.lg, marginBottom: spacing.sm },
   saveButton: { marginTop: spacing.lg, marginBottom: spacing.xl },
   headerActionButton: {
@@ -1056,7 +1089,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   detailNameRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  detailName: { flex: 1, fontSize: 28, fontWeight: "700", lineHeight: 34 }, // Figma uses 28px here, not the 34px largeTitle token
   editPill: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   detailCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   detailCardHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
