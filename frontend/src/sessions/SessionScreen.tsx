@@ -46,7 +46,7 @@ export function SessionScreen({
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const cardOffsets = useRef<Record<number, number>>({});
 
   const detailQuery = useQuery({ queryKey: ["session", sessionId], queryFn: () => sessionService.getDetail(sessionId) });

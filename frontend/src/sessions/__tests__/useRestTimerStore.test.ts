@@ -82,7 +82,7 @@ describe("useRestTimerStore", () => {
     const state = useRestTimerStore.getState();
     expect(state.endsAt).toBe(1_000_000 + 75_000);
     expect(state.durationSeconds).toBe(75);
-    expect(mockCancel).toHaveBeenCalledWith(firstId);
+    expect(mockCancel).toHaveBeenCalledWith(firstId!);
     expect(mockSchedule).toHaveBeenCalledTimes(2);
     expect(mockSchedule.mock.calls[1][0]).toBe(1_075_000);
   });
@@ -95,7 +95,7 @@ describe("useRestTimerStore", () => {
     useRestTimerStore.getState().skip();
 
     expect(useRestTimerStore.getState().endsAt).toBeNull();
-    expect(mockCancel).toHaveBeenCalledWith(id);
+    expect(mockCancel).toHaveBeenCalledWith(id!);
   });
 
   it("cancels a notification whose scheduling resolves after the timer was skipped", async () => {
@@ -121,7 +121,7 @@ describe("useRestTimerStore", () => {
     await flush();
 
     const state = useRestTimerStore.getState();
-    expect(mockCancel).toHaveBeenCalledWith(firstId);
+    expect(mockCancel).toHaveBeenCalledWith(firstId!);
     expect(state.endsAt).toBe(1_010_000 + 120_000);
     expect(state.exerciseName).toBe("Développé couché");
   });
