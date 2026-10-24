@@ -25,7 +25,7 @@ public record InactiveAccountProperties(
         if (noticePeriod == null) {
             noticePeriod = Duration.ofDays(30);
         }
-        if (!noticePeriod.isPositive() || noticePeriod.compareTo(retention) >= 0) {
+        if (noticePeriod.isNegative() || noticePeriod.isZero() || noticePeriod.compareTo(retention) >= 0) {
             throw new IllegalArgumentException(
                     "gymio.privacy.inactive-accounts.notice-period must be positive and shorter than retention");
         }
