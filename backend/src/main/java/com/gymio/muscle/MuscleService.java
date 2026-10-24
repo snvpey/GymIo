@@ -37,6 +37,9 @@ public class MuscleService {
                         muscle.getFrontPositionY(),
                         muscle.getBackPositionX(),
                         muscle.getBackPositionY()))
-                .toList();
+                // Not Stream.toList(): the result is cached in Redis with GenericJackson2JsonRedisSerializer,
+                // which stores no type id for that final immutable list class and then cannot read the
+                // entry back (500 on every cache hit). A plain ArrayList round-trips.
+                .collect(Collectors.toCollection(java.util.ArrayList::new));
     }
 }

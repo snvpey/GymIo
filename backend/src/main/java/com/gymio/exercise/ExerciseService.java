@@ -141,7 +141,8 @@ public class ExerciseService {
                         .thenComparing(scored ->
                                 lookups.namesById().getOrDefault(scored.exercise().getId(), scored.exercise().getCode())))
                 .map(scored -> new MuscleSearchResultResponse(toSummary(scored.exercise(), lookups), scored.tier()))
-                .toList();
+                // Cached in Redis: an ArrayList, not Stream.toList() (see MuscleService.listAll).
+                .collect(Collectors.toCollection(java.util.ArrayList::new));
     }
 
     private record SummaryLookups(
