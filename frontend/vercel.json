@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npx expo export -p web --output-dir dist && node scripts/pwa-postexport.mjs dist/index.html",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/((?!_expo|assets|.*\\..*).*)", "destination": "/index.html" }],
+  "headers": [
+    {
+      "source": "/_expo/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

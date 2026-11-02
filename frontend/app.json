@@ -43,6 +43,16 @@
       "eas": {
         "projectId": "9fd9fa9c-380d-4142-aee5-aef1eefe3c31"
       }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "GymIo",
+      "shortName": "GymIo",
+      "lang": "fr",
+      "themeColor": "#000000",
+      "backgroundColor": "#000000",
+      "favicon": "./public/favicon.png"
     }
   }
 }
