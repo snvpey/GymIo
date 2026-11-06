@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import com.gymio.constraint.PhysicalConstraintService;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** KAN-77: privacy decisions are broadcast so separated stores (AI dataset) can purge. */
 @ExtendWith(MockitoExtension.class)
@@ -97,6 +98,8 @@ class PrivacyServiceEventsTest {
     void deleteAccount_publishesDeletionEventBeforeDeletingUser() {
         UUID userId = UUID.randomUUID();
         User user = new User();
+        // removeAccount reads the id from the entity (since KAN-108), as a loaded User always has one.
+        ReflectionTestUtils.setField(user, "id", userId);
         user.setPasswordHash("hash");
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("secret", "hash")).thenReturn(true);
