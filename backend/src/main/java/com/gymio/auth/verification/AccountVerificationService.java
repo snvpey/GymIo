@@ -9,6 +9,8 @@ import com.gymio.user.UserRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Service
 public class AccountVerificationService {
+
+    private static final Logger log = LoggerFactory.getLogger(AccountVerificationService.class);
 
     /** Minimum delay between two e-mails of the same kind for one account. */
     static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
@@ -50,8 +54,14 @@ public class AccountVerificationService {
         if (user.getEmailVerifiedAt() != null) {
             return;
         }
-        String token = tokenService.issue(user.getId(), AccountTokenPurpose.EMAIL_VERIFICATION);
-        sendAfterCommit(emails.emailVerification(user, token));
+        try {
+            String token = tokenService.issue(user.getId(), AccountTokenPurpose.EMAIL_VERIFICATION);
+            sendAfterCommit(emails.emailVerification(user, token));
+        } catch (RuntimeException e) {
+            // The account must be created even if the e-mail cannot be prepared: the user can ask
+            // for a new link from the banner.
+            log.error("Could not prepare the confirmation e-mail for user {}", user.getId(), e);
+        }
     }
 
     /** "Renvoyer le lien" from the banner. */

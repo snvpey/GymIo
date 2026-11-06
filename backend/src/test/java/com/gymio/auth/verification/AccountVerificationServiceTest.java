@@ -71,6 +71,16 @@ class AccountVerificationServiceTest {
     }
 
     @Test
+    void sendEmailVerification_neverFailsTheCaller() {
+        when(tokenService.issue(userId, AccountTokenPurpose.EMAIL_VERIFICATION)).thenReturn("raw");
+        when(emails.emailVerification(user, "raw")).thenThrow(new IllegalStateException("missing message"));
+
+        service.sendEmailVerification(user);
+
+        verifyNoInteractions(emailSender);
+    }
+
+    @Test
     void sendEmailVerification_skipsAlreadyVerifiedUser() {
         user.setEmailVerifiedAt(Instant.now());
 
