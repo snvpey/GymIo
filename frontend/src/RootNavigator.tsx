@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,10 @@ import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
 import { ExercisesScreen } from "@/exercises/ExercisesScreen";
 import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
-import { AuthGate } from "@/auth/AuthGate";
+import { AuthGate, AuthGateMode } from "@/auth/AuthGate";
+import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
+import { EmailVerificationBanner } from "@/auth/EmailVerificationBanner";
+import { AccountLink, clearAccountLink, readAccountLink } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { LoadingState } from "@/components/LoadingState";
@@ -46,6 +49,9 @@ export function RootNavigator() {
   const { tokens, mode } = useTheme();
   const status = useAuthStore((state) => state.status);
   const restoreSession = useAuthStore((state) => state.restoreSession);
+  // A confirmation / reset link opened from an e-mail (web): handled before anything else.
+  const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
+  const [authInitialMode, setAuthInitialMode] = useState<AuthGateMode>("welcome");
 
   useEffect(() => {
     restoreSession();
@@ -85,11 +91,22 @@ export function RootNavigator() {
   return (
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       {status === "restoring" && <LoadingState message={t("common.loading")} />}
-      {status === "unauthenticated" && <AuthGate />}
-      {status === "authenticated" && (
+      {status !== "restoring" && accountLink && (
+        <AccountLinkScreen
+          link={accountLink}
+          onDone={(afterReset) => {
+            clearAccountLink();
+            if (afterReset) setAuthInitialMode("login");
+            setAccountLink(null);
+          }}
+        />
+      )}
+      {status === "unauthenticated" && !accountLink && <AuthGate initialMode={authInitialMode} />}
+      {status === "authenticated" && !accountLink && (
         <TermsGate>
           <MainTabs />
           <WorkoutInProgressBanner />
+          <EmailVerificationBanner />
         </TermsGate>
       )}
     </NavigationContainer>

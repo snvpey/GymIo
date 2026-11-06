@@ -124,4 +124,21 @@ describe("useAuthStore", () => {
     expect(isTokenRejected(new ApiError({ status: 500 }))).toBe(false);
     expect(isTokenRejected(new TypeError("offline"))).toBe(false);
   });
+
+  it("refreshUser replaces the user and keeps it when the request fails", async () => {
+    useAuthStore.setState({ status: "authenticated", token: "t", user: USER });
+    me.mockResolvedValueOnce({ ...USER, emailVerified: true });
+
+    await useAuthStore.getState().refreshUser();
+    expect(useAuthStore.getState().user).toEqual({ ...USER, emailVerified: true });
+
+    me.mockRejectedValueOnce(new Error("offline"));
+    await useAuthStore.getState().refreshUser();
+    expect(useAuthStore.getState().user).toEqual({ ...USER, emailVerified: true });
+  });
+
+  it("refreshUser does nothing without a token", async () => {
+    await useAuthStore.getState().refreshUser();
+    expect(me).not.toHaveBeenCalled();
+  });
 });

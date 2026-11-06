@@ -13,6 +13,10 @@ import { SPLASH_HOLD_MS, SplashScreen } from "@/splash/SplashScreen";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { useOfflineSyncManager } from "@/sessions/offlineSetQueue";
+import { installWebAppShell } from "@/web/appShell";
+
+// Web: app-like page behaviour and the portrait column on large landscape screens.
+installWebAppShell();
 
 // gcTime must be at least as long as the persister's maxAge below, or React Query garbage-collects
 // a query from memory before it ever gets persisted to disk (the default 5 minutes is far too

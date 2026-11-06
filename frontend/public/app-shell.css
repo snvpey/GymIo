@@ -1,0 +1,102 @@
+/*
+ * GymIo web app shell. Makes the web build behave like the native app, in the browser and once
+ * added to the home screen (standalone PWA):
+ *  - the page itself never scrolls, bounces, pull-to-refreshes or zooms; only the app's own
+ *    scroll views scroll;
+ *  - no grey tap flash, no long-press callout, no accidental text selection outside fields;
+ *  - on a computer or a tablet held in landscape, the app keeps its phone (portrait) layout in a
+ *    centred column and the sides stay empty.
+ * Linked from index.html by scripts/pwa-postexport.mjs (Vercel build) and at runtime by
+ * src/web/appShell.ts (expo start --web).
+ */
+
+:root {
+  --gymio-app-bg: #000000;
+  --gymio-side-bg: #0b0b0c;
+  --gymio-column-width: 100vw;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --gymio-app-bg: #f2f2f7;
+    --gymio-side-bg: #d9d9de;
+    color-scheme: light;
+  }
+}
+
+html {
+  height: 100%;
+  background: var(--gymio-app-bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--gymio-app-bg);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  /* Keeps scroll and pinch on the elements that handle them, removes double-tap zoom. */
+  touch-action: manipulation;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+#root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Native apps do not show scrollbars; mouse wheel and trackpad keep working. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/*
+ * Computer or tablet in landscape: phone-shaped column, centred. The height threshold leaves
+ * phones turned sideways (about 390 to 430 px high) on the full-width layout.
+ * transform on body makes it the containing block of every position: fixed element, so modals
+ * and banners rendered in a portal on body stay inside the column too.
+ */
+@media (orientation: landscape) and (min-width: 768px) and (min-height: 500px) {
+  :root {
+    --gymio-column-width: min(100vw, max(390px, min(calc(100vh * 0.5), 520px)));
+    --gymio-column-width: min(100vw, max(390px, min(calc(100dvh * 0.5), 520px)));
+  }
+
+  html {
+    background: var(--gymio-side-bg);
+  }
+
+  body {
+    left: 50%;
+    width: var(--gymio-column-width);
+    transform: translateX(-50%);
+    box-shadow:
+      0 0 0 1px rgba(127, 127, 127, 0.18),
+      0 24px 80px rgba(0, 0, 0, 0.45);
+  }
+}

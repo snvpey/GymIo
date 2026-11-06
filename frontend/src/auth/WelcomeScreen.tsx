@@ -25,12 +25,17 @@ type Mode = "initial" | "signin";
 
 /**
  * Landing screen for signed-out users — full-bleed looping video, GYMIO wordmark, and either the
- * "create account" CTA or (once "Sign in" is tapped) the Apple/Google/phone options, matching the
- * Hinge reference the design was pulled from. This is the UI only: none of the three sign-in
- * providers are wired to the backend yet (it currently only supports email+password), so tapping
- * them surfaces a "coming soon" notice instead of failing silently.
+ * "create account" CTA or (once "Sign in" is tapped) the sign-in options, matching the Hinge
+ * reference the design was pulled from. Only "Continuer avec un e-mail" is wired to the backend;
+ * Apple/Google/phone surface a "coming soon" notice instead of failing silently.
  */
-export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }) {
+export function WelcomeScreen({
+  onGoToRegister,
+  onGoToEmailLogin,
+}: {
+  onGoToRegister: () => void;
+  onGoToEmailLogin: () => void;
+}) {
   const { t } = useTranslation();
   const { mode: themeMode } = useTheme();
   const insets = useSafeAreaInsets();
@@ -94,8 +99,20 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
 
           {mode === "signin" && (
             <View style={{ width: "100%", gap: spacing.sm }}>
+              {/* The only provider wired to the backend today: e-mail or username + password. */}
+              <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
+                <Pressable
+                  testID="welcome-email-login"
+                  onPress={onGoToEmailLogin}
+                  style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
+                  <Ionicons name="mail-outline" size={19} color="#000000" />
+                  <Text numberOfLines={1} style={styles.pillButtonLabel}>
+                    {t("account.loginWithEmail")}
+                  </Text>
+                </Pressable>
+              </FadeSlideIn>
               {Platform.OS === "ios" && (
-                <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
+                <FadeSlideIn index={1} distance={16} style={{ width: "100%" }}>
                   <Pressable
                     onPress={notifyComingSoon}
                     style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
@@ -106,7 +123,7 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
                   </Pressable>
                 </FadeSlideIn>
               )}
-              <FadeSlideIn index={Platform.OS === "ios" ? 1 : 0} distance={16} style={{ width: "100%" }}>
+              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
                 <Pressable
                   onPress={notifyComingSoon}
                   style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
@@ -116,7 +133,7 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
                   </Text>
                 </Pressable>
               </FadeSlideIn>
-              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
+              <FadeSlideIn index={Platform.OS === "ios" ? 3 : 2} distance={16} style={{ width: "100%" }}>
                 <Pressable
                   onPress={notifyComingSoon}
                   style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
