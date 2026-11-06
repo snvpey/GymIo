@@ -77,6 +77,12 @@ gymio:
     # 90 days - mobile app "stay logged in" expectation, no refresh token mechanism exists yet.
     expiration-minutes: 129600
   media:
+    store:
+      # KAN-116. Supabase Storage (private bucket) when both are set, local disk otherwise.
+      # The Render disk is wiped at each deploy, so prod must use Supabase.
+      supabase-url: ${SUPABASE_URL:}
+      supabase-service-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+      bucket: ${GYMIO_MEDIA_BUCKET:gymio-media}
     # HMAC key for signed media URLs (KAN-107). Set GYMIO_MEDIA_SIGNING_SECRET in prod so rotating
     # it does not touch JWTs; falls back to the JWT secret so dev/test need nothing extra.
     signing-secret: ${GYMIO_MEDIA_SIGNING_SECRET:${gymio.jwt.secret}}

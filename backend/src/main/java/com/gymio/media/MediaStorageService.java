@@ -3,19 +3,14 @@ package com.gymio.media;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.media.dto.MediaUploadResponse;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Optional;
 import java.time.Instant;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -23,10 +18,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Stores user-uploaded media (exercise photos/gifs/videos, profile avatars) on local disk and
- * serves it back. No cloud storage yet - {@code gymio.media.storage-path} points at a plain
- * directory, which is fine for a single-instance deployment and easy to swap for S3/GCS later
- * behind this same interface.
+ * Stores user-uploaded media (exercise photos/gifs/videos, profile avatars) and serves it back.
+ * The bytes live in a {@link MediaBlobStore}: Supabase Storage in prod (KAN-116, the Render disk is
+ * wiped at each deploy), a local directory in dev and tests.
  */
 @Service
 public class MediaStorageService {
@@ -44,15 +38,22 @@ public class MediaStorageService {
     private static final Set<String> ALLOWED_EXTENSIONS =
             Set.of("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "mp4", "mov", "m4v");
 
-    private final Path storageRoot;
+    private static final Map<String, String> CONTENT_TYPES = Map.of(
+            "jpg", "image/jpeg",
+            "jpeg", "image/jpeg",
+            "png", "image/png",
+            "gif", "image/gif",
+            "webp", "image/webp",
+            "heic", "image/heic",
+            "heif", "image/heif",
+            "mp4", "video/mp4",
+            "mov", "video/quicktime",
+            "m4v", "video/x-m4v");
 
-    public MediaStorageService(@Value("${gymio.media.storage-path:./uploads}") String storagePath) {
-        this.storageRoot = Paths.get(storagePath).toAbsolutePath().normalize();
-        try {
-            Files.createDirectories(storageRoot);
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not create media storage directory: " + storageRoot, e);
-        }
+    private final MediaBlobStore blobStore;
+
+    public MediaStorageService(MediaBlobStore blobStore) {
+        this.blobStore = blobStore;
     }
 
     public MediaUploadResponse store(MultipartFile file) {
@@ -66,14 +67,10 @@ public class MediaStorageService {
         }
 
         String filename = UUID.randomUUID() + "." + extension;
-        // filename is always our own generated UUID, never user input, so resolve() can't escape
-        // storageRoot - no separate traversal check needed here (still asserted defensively in load()).
-        Path target = storageRoot.resolve(filename);
-
-        try (InputStream in = file.getInputStream()) {
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            blobStore.put(filename, file.getBytes(), CONTENT_TYPES.get(extension));
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to store uploaded file", e);
+            throw new IllegalStateException("Failed to read uploaded file", e);
         }
 
         return new MediaUploadResponse(MediaUrls.FILES_PATH + filename);
@@ -84,39 +81,32 @@ public class MediaStorageService {
         if (!MediaUrls.isValidFilename(filename)) {
             return Optional.empty();
         }
-        Path file = storageRoot.resolve(filename).normalize();
-        if (!file.getParent().equals(storageRoot) || !Files.isRegularFile(file)) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(new StoredMediaInfo(
-                    Files.probeContentType(file), Files.size(file), Files.getLastModifiedTime(file).toInstant()));
-        } catch (IOException e) {
-            return Optional.empty();
-        }
+        return blobStore.stat(filename);
     }
 
     public record StoredMediaInfo(String contentType, long sizeBytes, Instant storedAt) {}
 
     public ResponseEntity<Resource> load(String filename) {
-        Path file = storageRoot.resolve(filename).normalize();
-        if (!file.getParent().equals(storageRoot) || !Files.exists(file) || !Files.isRegularFile(file)) {
+        if (!MediaUrls.isValidFilename(filename)) {
             return ResponseEntity.notFound().build();
         }
+        return blobStore.get(filename)
+                .map(blob -> ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_TYPE, contentTypeOf(filename, blob.contentType()))
+                        // private: the response is only reachable through a per-owner signed URL, shared
+                        // caches must not keep it. The content never changes for a given name, so the
+                        // device may keep it (offline display, KAN-107).
+                        .header(HttpHeaders.CACHE_CONTROL, "private, max-age=31536000, immutable")
+                        .<Resource>body(new ByteArrayResource(blob.content())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
 
-        try {
-            Resource resource = new UrlResource(file.toUri());
-            String contentType = Files.probeContentType(file);
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_TYPE, contentType != null ? contentType : "application/octet-stream")
-                    // private: the response is only reachable through a per-owner signed URL, shared
-                    // caches must not keep it. The content never changes for a given name, so the
-                    // device may keep it (offline display, KAN-107).
-                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=31536000, immutable")
-                    .body(resource);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to read stored file: " + filename, e);
+    private static String contentTypeOf(String filename, String stored) {
+        if (stored != null && !stored.isBlank() && !"application/octet-stream".equals(stored)) {
+            return stored;
         }
+        String extension = filename.substring(filename.lastIndexOf('.') + 1);
+        return CONTENT_TYPES.getOrDefault(extension, "application/octet-stream");
     }
 
     private String extensionOf(String originalFilename) {

@@ -83,7 +83,8 @@ consentement séparé, sur des données isolées des données de fonctionnement.
 - Les prestataires techniques qui hébergent ou font fonctionner le service, chacun pour sa seule
   mission (liste à confirmer avec les contrats et les régions choisies, voir `README.md`) :
   - Render (États-Unis, région Francfort) : serveur de l'API et cache ;
-  - Supabase (région eu-central-1, Francfort, Allemagne) : base de données PostgreSQL ;
+  - Supabase (région eu-central-1, Francfort, Allemagne) : base de données PostgreSQL et fichiers
+    des médias ;
   - Vercel (États-Unis) : diffusion de l'application web, sans accès aux données de compte ;
   - Resend (États-Unis) : envoi des e-mails de service (confirmation d'adresse, mot de passe
     oublié, prévenance avant suppression), qui reçoit votre adresse e-mail et votre prénom ;
@@ -91,8 +92,8 @@ consentement séparé, sur des données isolées des données de fonctionnement.
     reçoit ce numéro ;
   - Google, uniquement si vous choisissez « Continuer avec Google » : Google nous transmet votre
     identifiant Google, votre adresse e-mail et votre nom ; nous ne recevons pas votre mot de passe.
-  - Les médias (photo de profil, photos et vidéos d'exercice) sont stockés sur le serveur de
-    l'API, chez Render.
+  - Les médias (photo de profil, photos et vidéos d'exercice) sont stockés chez Supabase
+    (stockage privé, même région que la base, Francfort).
 - Apple (HealthKit), uniquement si vous activez la synchronisation Apple Santé ; la lecture se fait
   sur votre appareil selon les autorisations que vous accordez dans iOS.
 - [[Prestataire de paiement, quand Premium sera payant.]]
