@@ -55,8 +55,8 @@ gymio:
   privacy:
     inactive-accounts:
       # KAN-108. Daily purge of inactive accounts, with a notice sent before deletion. Durations
-      # are a product decision still to confirm (3 years / 30 days proposed). No e-mail provider
-      # yet: the notice is only logged (LoggingNotificationSender).
+      # are a product decision still to confirm (3 years / 30 days proposed). The notice is sent
+      # by e-mail (EmailNotificationSender, Resend; only logged when RESEND_API_KEY is empty).
       enabled: ${GYMIO_INACTIVE_PURGE_ENABLED:true}
       retention: ${GYMIO_INACTIVE_RETENTION:1095d}
       notice-period: ${GYMIO_INACTIVE_NOTICE:30d}

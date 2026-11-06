@@ -14,6 +14,13 @@ Les deux textes sont écrits à partir de ce que le code fait réellement sur la
 (entités `User`, `BodyMeasurement`, `Workout`, `WorkoutSession`, `Consent`, `Subscription`,
 module `privacy`, `MediaStorageService`, `OllamaAIService`). Si le code change, ces textes doivent suivre.
 
+## Sous-traitants ajoutés depuis le brouillon initial (KAN-115)
+
+Le déploiement web et les nouvelles fonctions ont ajouté des prestataires, déjà listés en section 6
+de la politique : Render, Supabase, Vercel, Resend (e-mails), Twilio (SMS) et Google (connexion).
+Pour chacun : signer ou accepter le DPA, vérifier la région d'hébergement et la garantie de
+transfert hors UE, puis retirer les `[[...]]` correspondants.
+
 ## Points à compléter ou à trancher avant production
 
 Les valeurs entre `[[...]]` dans les textes sont des trous à remplir.

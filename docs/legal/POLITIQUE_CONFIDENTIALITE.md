@@ -74,19 +74,30 @@ consentement séparé, sur des données isolées des données de fonctionnement.
 ## 6. Qui accède à vos données
 
 - L'éditeur, pour faire fonctionner et maintenir le service.
-- L'hébergeur : [[nom]], [[pays]], qui stocke la base de données et les médias.
+- Les prestataires techniques qui hébergent ou font fonctionner le service, chacun pour sa seule
+  mission (liste à confirmer avec les contrats et les régions choisies, voir `README.md`) :
+  - Render (États-Unis, région Francfort) : serveur de l'API et cache ;
+  - Supabase ([[région UE à confirmer]]) : base de données PostgreSQL ;
+  - Vercel (États-Unis) : diffusion de l'application web, sans accès aux données de compte ;
+  - Resend (États-Unis) : envoi des e-mails de service (confirmation d'adresse, mot de passe
+    oublié, prévenance avant suppression), qui reçoit votre adresse e-mail et votre prénom ;
+  - Twilio (États-Unis) : envoi du code SMS quand vous vérifiez votre numéro de téléphone, qui
+    reçoit ce numéro ;
+  - Google, uniquement si vous choisissez « Continuer avec Google » : Google nous transmet votre
+    identifiant Google, votre adresse e-mail et votre nom ; nous ne recevons pas votre mot de passe.
+  - [[Stockage des médias : préciser l'hébergeur s'il diffère du serveur de l'API.]]
 - Apple (HealthKit), uniquement si vous activez la synchronisation Apple Santé ; la lecture se fait
   sur votre appareil selon les autorisations que vous accordez dans iOS.
 - [[Prestataire de paiement, quand Premium sera payant.]]
-- [[Prestataire d'envoi d'e-mails, si utilisé pour les e-mails de service ou marketing.]]
 - Les autorités, sur demande légale.
 
 Aucune donnée n'est vendue ni cédée à des annonceurs. L'Application n'affiche pas de publicité à ce
 jour. Si de la publicité était introduite dans l'offre Free, aucun traceur publicitaire ne serait
 déposé sans votre consentement préalable, et cette politique serait mise à jour avant.
 
-Transferts hors Union européenne : [[aucun / préciser le pays et la garantie (décision
-d'adéquation, clauses contractuelles types)]].
+Transferts hors Union européenne : plusieurs prestataires ci-dessus sont des sociétés américaines.
+[[Préciser pour chacun la garantie : adhésion au Data Privacy Framework UE-États-Unis ou clauses
+contractuelles types, à vérifier dans leurs DPA.]]
 
 ## 7. Durées de conservation
 

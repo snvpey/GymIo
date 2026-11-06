@@ -4,9 +4,8 @@ import com.gymio.user.User;
 import java.time.Instant;
 
 /**
- * Outgoing user notifications. The e-mail provider is not chosen yet (KAN-108), so the only
- * implementation logs; a real one replaces {@link LoggingNotificationSender} by declaring its own
- * bean.
+ * Outgoing user notifications (KAN-108). Implemented by {@link EmailNotificationSender}, which uses
+ * the app's EmailSender (Resend, or logs only when no API key is configured).
  */
 public interface NotificationSender {
 

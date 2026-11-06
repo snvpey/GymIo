@@ -1358,9 +1358,9 @@ Mensurations s'affiche, l'import n'est jamais un accord implicite.
   `retention` (défaut 1095d), `notice-period` (défaut 30d), `cron`,
   `excluded-emails` (compte démo `admin@gymio.app`). Durées à confirmer côté
   produit, la politique de confidentialité doit reprendre les mêmes valeurs.
-- **E-mail** : derrière l'interface `NotificationSender`. Aucun fournisseur choisi :
-  `LoggingNotificationSender` logge seulement l'id utilisateur et la date prévue.
-  Un vrai fournisseur se branche en déclarant son propre bean.
+- **E-mail** : derrière l'interface `NotificationSender`, implémentée par
+  `EmailNotificationSender` qui passe par l'`EmailSender` de l'app (Resend ; seulement
+  loggé sans `RESEND_API_KEY`). Textes `mail.inactivity.*` dans `messages_fr.properties`.
 
 ## 35. KAN-109 : export complet des données, décisions
 
