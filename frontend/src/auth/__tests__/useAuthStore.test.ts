@@ -12,7 +12,7 @@ jest.mock("@/utils/secureStorage", () => {
   };
 });
 jest.mock("@/services/authService", () => ({
-  authService: { me: jest.fn(), login: jest.fn(), register: jest.fn() },
+  authService: { me: jest.fn(), login: jest.fn(), register: jest.fn(), loginWithGoogle: jest.fn() },
 }));
 
 import { secureStorage } from "@/utils/secureStorage";
@@ -140,5 +140,15 @@ describe("useAuthStore", () => {
   it("refreshUser does nothing without a token", async () => {
     await useAuthStore.getState().refreshUser();
     expect(me).not.toHaveBeenCalled();
+  });
+
+  it("loginWithGoogle stores the token and authenticates", async () => {
+    (authService.loginWithGoogle as jest.Mock).mockResolvedValueOnce({ accessToken: "g-token", user: USER });
+
+    await useAuthStore.getState().loginWithGoogle("google-id-token");
+
+    expect(authService.loginWithGoogle).toHaveBeenCalledWith("google-id-token");
+    expect(storage.get(TOKEN_KEY)).toBe("g-token");
+    expect(useAuthStore.getState().status).toBe("authenticated");
   });
 });

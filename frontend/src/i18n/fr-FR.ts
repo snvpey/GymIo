@@ -168,6 +168,9 @@ export default {
       smsSendFailed: "Le SMS n’a pas pu être envoyé. Vérifiez le numéro et réessayez.",
       passwordTooShort: "Le mot de passe doit contenir au moins 8 caractères.",
       invalidEmail: "Adresse e-mail invalide.",
+      googleInvalid: "La connexion Google a échoué. Réessayez.",
+      googleDisabled: "La connexion avec Google n’est pas encore disponible.",
+      googleEmailUsed: "Un compte GymIo existe déjà avec cette adresse. Connectez-vous avec votre e-mail et votre mot de passe.",
     },
   },
   profile: {

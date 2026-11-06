@@ -19,6 +19,7 @@ interface AuthState {
   restoreSession: () => Promise<void>;
   login: (identifier: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Re-reads /auth/me (after confirming the e-mail, for example). Silent on failure. */
   refreshUser: () => Promise<void>;
@@ -58,6 +59,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (identifier, password) => {
     const response = await authService.login(identifier, password);
+    await secureStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
+    set({ status: "authenticated", token: response.accessToken, user: response.user });
+  },
+
+  loginWithGoogle: async (idToken) => {
+    const response = await authService.loginWithGoogle(idToken);
     await secureStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
     set({ status: "authenticated", token: response.accessToken, user: response.user });
   },

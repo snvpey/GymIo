@@ -152,6 +152,9 @@ DTOs, jamais les entités JPA directement (règle section 60).
   Twilio Verify (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`).
   Sans clé, les e-mails sont seulement loggés et la vérification SMS accepte
   `GYMIO_SMS_DEV_CODE` (123456 en dev, vide ailleurs, ce qui rend la fonction indisponible).
+- Connexion Google (KAN-30, `com.gymio.auth.google`) : `GOOGLE_CLIENT_ID` (client OAuth
+  « Application Web »). L'ID token est vérifié localement avec les clés publiques de Google
+  (JWKS en cache). Vide = bouton masqué côté web et endpoint refusé.
 
 ### 2.9 Stratégie de logs
 

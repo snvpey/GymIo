@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 038-user-google-subject
+      author: gymio
+      comment: >
+        KAN-30 (connexion avec Google). google_subject = identifiant stable du compte Google
+        (claim "sub" de l'ID token), null pour les comptes sans Google. Un compte existant est
+        lié à Google à la première connexion Google avec la même adresse e-mail vérifiée.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: google_subject
+                  type: varchar(255)
+                  constraints:
+                    unique: true
+                    uniqueConstraintName: uq_users_google_subject

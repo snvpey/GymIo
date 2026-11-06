@@ -30,6 +30,8 @@ public class SecurityConfig {
         "/api/auth/email/verify",
         "/api/auth/password/forgot",
         "/api/auth/password/reset",
+        "/api/auth/google",
+        "/api/auth/google/config",
         "/api/media/files/**",
         "/api/privacy/policy-version",
         "/docs/**",

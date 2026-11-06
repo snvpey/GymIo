@@ -67,3 +67,5 @@ databaseChangeLog:
       file: db/changelog/modules/036-user-inactivity.yaml
   - include:
       file: db/changelog/modules/037-account-verification.yaml
+  - include:
+      file: db/changelog/modules/038-user-google-subject.yaml

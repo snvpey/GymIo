@@ -33,6 +33,10 @@ springdoc:
   swagger-ui:
     path: /docs
 gymio:
+  auth:
+    google:
+      # KAN-30. OAuth client id of type "Web application" (Google Cloud console). Empty = off.
+      client-id: ${GOOGLE_CLIENT_ID:}
   notification:
     # Public URL of the web app (Vercel), used in the links sent by e-mail.
     app-base-url: ${GYMIO_APP_BASE_URL:http://localhost:8081}
