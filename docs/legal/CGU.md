@@ -17,17 +17,17 @@ l'Application n'est pas possible.
 
 ## 2. Mentions légales
 
-- Éditeur : Alexis Hummel, particulier (personne physique, non professionnel), [[adresse postale]],
-  [[téléphone]]
-- Contact : [[adresse e-mail dédiée]]
-- Directeur de la publication : Alexis Hummel
+- Éditeur : particulier, personne physique non professionnelle, qui a choisi de ne pas rendre
+  publique son identité (loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie
+  numérique, art. 6, III, 2). Ses coordonnées ont été communiquées à l'hébergeur.
+- Contact : gymio.health@gmail.com
 - Hébergeurs :
-  - Render Services, Inc. (serveur de l'API et fichiers des médias, région Francfort, Allemagne),
-    [[adresse et téléphone : à recopier depuis la page légale de Render]]
-  - Supabase (base de données, région eu-central-1, Francfort, Allemagne),
-    [[adresse et téléphone : à recopier depuis la page légale de Supabase]]
-  - Vercel Inc. (diffusion de l'application web),
-    [[adresse et téléphone : à recopier depuis la page légale de Vercel]]
+  - Render Services, Inc., 525 Brannan Street Ste 300, San Francisco, CA 94107, États-Unis,
+    tél. +1 415-319-8186 (serveur de l'API et fichiers des médias, région Francfort, Allemagne) ;
+  - Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513, contact
+    legal@supabase.io (base de données, région eu-central-1, Francfort, Allemagne) ;
+  - Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (diffusion de
+    l'application web).
 
 ## 3. Accès au service
 
@@ -147,6 +147,6 @@ accepter de nouveau à sa prochaine connexion. La version acceptée et sa date s
 ## 13. Droit applicable et litiges
 
 Les CGU sont soumises au droit français. En cas de litige, l'utilisateur peut contacter l'éditeur
-à [[e-mail de contact]] pour chercher une solution amiable. [[Médiateur de la consommation si
+à gymio.health@gmail.com pour chercher une solution amiable. [[Médiateur de la consommation si
 l'éditeur est un professionnel : nom et coordonnées.]] À défaut, les tribunaux compétents sont
 ceux prévus par la loi.

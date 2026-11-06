@@ -23,8 +23,10 @@ transfert hors UE, puis retirer les `[[...]]` correspondants.
 
 ## Décisions prises le 06/11 (KAN-115)
 
-- Éditeur : Alexis Hummel, **particulier**, nom affiché (éditeur et directeur de la publication).
-  Pas de SIRET. Avant de rendre Premium payant, il faudra une structure (micro-entreprise ou
+- Éditeur : **particulier anonyme** (LCEN art. 6, III, 2), contact gymio.health@gmail.com. Pas de
+  SIRET. Point d'attention : le RGPD (art. 13) demande l'identité du responsable du traitement. La
+  politique indique qu'elle est donnée sur simple demande ; c'est un compromis, à revoir si un
+  relecteur ou un store le demande (les stores exigent de toute façon un nom de développeur). Avant de rendre Premium payant, il faudra une structure (micro-entreprise ou
   société) et un médiateur de la consommation.
 - Âge minimum : **15 ans**. Durée avant suppression d'un compte inactif : **3 ans**, avec une
   prévenance 30 jours avant (déjà la valeur configurée).
@@ -35,9 +37,12 @@ transfert hors UE, puis retirer les `[[...]]` correspondants.
 - Fonctionnalités BETA : pas dans les versions store (KAN-81), donc la ligne « comparaison
   statistique (bêta) » est retirée de la politique.
 
-Reste à remplir : adresse postale et téléphone de l'éditeur (la LCEN les exige pour un particulier
-qui affiche son nom), adresse e-mail dédiée, adresses des hébergeurs, garanties de transfert UE/US,
-date de mise à jour, puis relecture et passage de `GYMIO_POLICY_VERSION` à une version non brouillon.
+Adresses des hébergeurs reprises de leurs conditions générales (06/11/2026) : Render
+(render.com/terms, adresse et téléphone du bloc DMCA), Supabase (supabase.com/terms, section 1.j,
+pas de téléphone publié), Vercel (vercel.com/legal/terms, section 23, pas de téléphone publié).
+
+Reste à remplir : garanties de transfert UE/US, date de mise à jour, puis relecture et passage de
+`GYMIO_POLICY_VERSION` à une version non brouillon.
 
 ## Points à compléter ou à trancher avant production
 

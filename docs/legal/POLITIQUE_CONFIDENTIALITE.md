@@ -7,8 +7,9 @@ Dernière mise à jour : [[date]]
 
 ## 1. Qui traite vos données
 
-Le responsable du traitement est Alexis Hummel, particulier, [[adresse postale]] (l'"éditeur").
-Pour toute question ou demande sur vos données : [[adresse e-mail dédiée]].
+Le responsable du traitement est l'éditeur de GymIo, un particulier (l'"éditeur"), dont
+l'identité est communiquée sur simple demande à l'adresse ci-dessous et aux autorités.
+Pour toute question ou demande sur vos données : gymio.health@gmail.com.
 Aucun délégué à la protection des données (DPO) n'est désigné : ce n'est pas obligatoire pour un
 éditeur de cette taille, et l'éditeur répond lui-même aux demandes.
 
@@ -129,7 +130,7 @@ Vous disposez des droits suivants (RGPD art. 15 à 22) :
   (Profil > Compte, avec confirmation par mot de passe). La suppression du compte est définitive.
 - **Retrait du consentement** : Profil > Confidentialité, à tout moment, aussi simplement que vous
   l'avez donné. L'historique de vos choix y est consultable.
-- **Opposition** et **limitation** : par e-mail à [[adresse e-mail dédiée]].
+- **Opposition** et **limitation** : par e-mail à gymio.health@gmail.com.
 - **Directives post-mortem** : vous pouvez indiquer ce que deviennent vos données après votre décès
   (loi Informatique et Libertés, art. 85).
 
@@ -152,7 +153,7 @@ et vous êtes informé si le risque est élevé.
 
 ## 10. Mineurs
 
-GymIo est réservé aux personnes de [[15]] ans et plus. Si vous avez moins de [[15]] ans, ne créez
+GymIo est réservé aux personnes de 15 ans et plus. Si vous avez moins de 15 ans, ne créez
 pas de compte. Si nous apprenons qu'un compte appartient à une personne trop jeune, il est supprimé.
 
 ## 11. Modifications
