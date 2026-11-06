@@ -17,14 +17,21 @@ l'Application n'est pas possible.
 
 ## 2. Mentions légales
 
-- Éditeur : [[nom ou raison sociale]], [[statut juridique]], [[adresse]], [[SIRET éventuel]]
-- Contact : [[e-mail de contact]]
-- Directeur de la publication : [[nom]]
-- Hébergeur : [[nom de l'hébergeur]], [[adresse]], [[téléphone]]
+- Éditeur : Alexis Hummel, particulier (personne physique, non professionnel), [[adresse postale]],
+  [[téléphone]]
+- Contact : [[adresse e-mail dédiée]]
+- Directeur de la publication : Alexis Hummel
+- Hébergeurs :
+  - Render Services, Inc. (serveur de l'API et fichiers des médias, région Francfort, Allemagne),
+    [[adresse et téléphone : à recopier depuis la page légale de Render]]
+  - Supabase (base de données, région eu-central-1, Francfort, Allemagne),
+    [[adresse et téléphone : à recopier depuis la page légale de Supabase]]
+  - Vercel Inc. (diffusion de l'application web),
+    [[adresse et téléphone : à recopier depuis la page légale de Vercel]]
 
 ## 3. Accès au service
 
-3.1. L'Application est réservée aux personnes âgées d'au moins [[15]] ans. Une personne mineure
+3.1. L'Application est réservée aux personnes âgées d'au moins 15 ans. Une personne mineure
 doit avoir l'accord d'un titulaire de l'autorité parentale.
 
 3.2. L'utilisateur crée un compte avec une adresse e-mail et un mot de passe. Il fournit des
@@ -117,8 +124,8 @@ exercices personnalisés, médias, préférences, consentements et abonnement so
 10.2. Un abonnement Premium en cours n'est pas remboursé au prorata, sauf disposition légale
 contraire. [[À valider avec le prestataire de paiement.]]
 
-10.3. Un compte sans connexion pendant [[3 ans]] peut être supprimé, après un e-mail de prévenance
-envoyé au moins [[30 jours]] avant.
+10.3. Un compte sans connexion pendant 3 ans peut être supprimé, après un e-mail de prévenance
+envoyé au moins 30 jours avant.
 
 ## 11. Responsabilité
 
