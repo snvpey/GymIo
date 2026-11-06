@@ -9,6 +9,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, radius, typography } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { useAuthStore } from "./useAuthStore";
+import { GoogleSignInButton } from "./google/GoogleSignInButton";
+import { accountErrorMessage } from "./accountErrors";
 
 // The brand reel - a dark and a light cut, picked per theme mode (see `themeMode` below).
 const BACKGROUND_VIDEO_DARK = require("../../assets/videos/welcome-dark.mp4");
@@ -26,8 +28,9 @@ type Mode = "initial" | "signin";
 /**
  * Landing screen for signed-out users — full-bleed looping video, GYMIO wordmark, and either the
  * "create account" CTA or (once "Sign in" is tapped) the sign-in options, matching the Hinge
- * reference the design was pulled from. Only "Continuer avec un e-mail" is wired to the backend;
- * Apple/Google/phone surface a "coming soon" notice instead of failing silently.
+ * reference the design was pulled from. E-mail is wired everywhere, Google on the web (KAN-30,
+ * when GOOGLE_CLIENT_ID is set on the backend); Apple, phone and Google on native surface a
+ * "coming soon" notice instead of failing silently.
  */
 export function WelcomeScreen({
   onGoToRegister,
@@ -40,6 +43,7 @@ export function WelcomeScreen({
   const { mode: themeMode } = useTheme();
   const insets = useSafeAreaInsets();
   const login = useAuthStore((state) => state.login);
+  const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
 
   const [mode, setMode] = useState<Mode>("initial");
   const [devLoggingIn, setDevLoggingIn] = useState(false);
@@ -64,6 +68,15 @@ export function WelcomeScreen({
 
   const notifyComingSoon = () => {
     showAlert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage"));
+  };
+
+  // KAN-30: web only for now (Google Identity Services); native keeps the "bientôt" notice.
+  const onGoogleCredential = async (idToken: string) => {
+    try {
+      await loginWithGoogle(idToken);
+    } catch (e) {
+      showAlert(accountErrorMessage(e, t));
+    }
   };
 
   const devAdminLogin = async () => {
@@ -124,14 +137,19 @@ export function WelcomeScreen({
                 </FadeSlideIn>
               )}
               <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
-                <Pressable
-                  onPress={notifyComingSoon}
-                  style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
-                  <Ionicons name="logo-google" size={19} color="#000000" />
-                  <Text numberOfLines={1} style={styles.pillButtonLabel}>
-                    {t("auth.loginWithGoogle")}
-                  </Text>
-                </Pressable>
+                <GoogleSignInButton
+                  onCredential={onGoogleCredential}
+                  fallback={
+                    <Pressable
+                      onPress={notifyComingSoon}
+                      style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
+                      <Ionicons name="logo-google" size={19} color="#000000" />
+                      <Text numberOfLines={1} style={styles.pillButtonLabel}>
+                        {t("auth.loginWithGoogle")}
+                      </Text>
+                    </Pressable>
+                  }
+                />
               </FadeSlideIn>
               <FadeSlideIn index={Platform.OS === "ios" ? 3 : 2} distance={16} style={{ width: "100%" }}>
                 <Pressable

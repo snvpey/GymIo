@@ -13,6 +13,9 @@ const MESSAGE_KEYS: Record<string, string> = {
   "auth.phone-code-invalid": "account.errors.phoneCodeInvalid",
   "auth.sms-unavailable": "account.errors.smsUnavailable",
   "auth.sms-send-failed": "account.errors.smsSendFailed",
+  "auth.google-invalid": "account.errors.googleInvalid",
+  "auth.google-disabled": "account.errors.googleDisabled",
+  "auth.email-already-used": "account.errors.googleEmailUsed",
 };
 
 /** User-facing message for an error thrown by the account endpoints. */

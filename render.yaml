@@ -28,6 +28,8 @@ services:
         value: https://gymio-app.vercel.app,https://gymio-app-snvpey.vercel.app,https://gymio-*-snvpey.vercel.app
       - key: GYMIO_APP_BASE_URL
         value: https://gymio-app.vercel.app
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: GYMIO_MAIL_FROM

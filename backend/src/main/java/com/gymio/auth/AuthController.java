@@ -3,6 +3,8 @@ package com.gymio.auth;
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.AvailabilityResponse;
 import com.gymio.auth.dto.ForgotPasswordRequest;
+import com.gymio.auth.dto.GoogleConfigResponse;
+import com.gymio.auth.dto.GoogleLoginRequest;
 import com.gymio.auth.dto.LoginRequest;
 import com.gymio.auth.dto.PhoneCodeRequest;
 import com.gymio.auth.dto.PhoneVerifyRequest;
@@ -10,6 +12,7 @@ import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.auth.dto.ResetPasswordRequest;
 import com.gymio.auth.dto.UserSummaryResponse;
 import com.gymio.auth.dto.VerifyEmailRequest;
+import com.gymio.auth.google.GoogleAuthService;
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.auth.verification.AccountVerificationService;
 import com.gymio.auth.verification.PhoneVerificationService;
@@ -31,14 +34,17 @@ public class AuthController {
     private final AuthService authService;
     private final AccountVerificationService accountVerificationService;
     private final PhoneVerificationService phoneVerificationService;
+    private final GoogleAuthService googleAuthService;
 
     public AuthController(
             AuthService authService,
             AccountVerificationService accountVerificationService,
-            PhoneVerificationService phoneVerificationService) {
+            PhoneVerificationService phoneVerificationService,
+            GoogleAuthService googleAuthService) {
         this.authService = authService;
         this.accountVerificationService = accountVerificationService;
         this.phoneVerificationService = phoneVerificationService;
+        this.googleAuthService = googleAuthService;
     }
 
     @PostMapping("/register")
@@ -108,5 +114,17 @@ public class AuthController {
     public UserSummaryResponse verifyPhone(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody PhoneVerifyRequest request) {
         return phoneVerificationService.verifyCode(authenticatedUser.id(), request.code());
+    }
+
+    /** Public (KAN-30): web client id for the Google button, null when Google sign-in is off. */
+    @GetMapping("/google/config")
+    public GoogleConfigResponse googleConfig() {
+        return new GoogleConfigResponse(googleAuthService.clientId());
+    }
+
+    /** Public (KAN-30): signs in, links or creates the account from a Google ID token. */
+    @PostMapping("/google")
+    public AuthResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return googleAuthService.login(request.idToken());
     }
 }

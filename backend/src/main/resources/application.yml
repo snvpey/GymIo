@@ -33,6 +33,10 @@ springdoc:
   swagger-ui:
     path: /docs
 gymio:
+  auth:
+    google:
+      # KAN-30. OAuth client id of type "Web application" (Google Cloud console). Empty = off.
+      client-id: ${GOOGLE_CLIENT_ID:}
   notification:
     # Public URL of the web app (Vercel), used in the links sent by e-mail.
     app-base-url: ${GYMIO_APP_BASE_URL:http://localhost:8081}
@@ -55,8 +59,8 @@ gymio:
   privacy:
     inactive-accounts:
       # KAN-108. Daily purge of inactive accounts, with a notice sent before deletion. Durations
-      # are a product decision still to confirm (3 years / 30 days proposed). No e-mail provider
-      # yet: the notice is only logged (LoggingNotificationSender).
+      # are a product decision still to confirm (3 years / 30 days proposed). The notice is sent
+      # by e-mail (EmailNotificationSender, Resend; only logged when RESEND_API_KEY is empty).
       enabled: ${GYMIO_INACTIVE_PURGE_ENABLED:true}
       retention: ${GYMIO_INACTIVE_RETENTION:1095d}
       notice-period: ${GYMIO_INACTIVE_NOTICE:30d}

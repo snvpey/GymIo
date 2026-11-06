@@ -66,4 +66,8 @@ export const authService = {
   sendPhoneCode: (phoneNumber?: string) =>
     apiClient.post<void>("/auth/phone/send-code", phoneNumber ? { phoneNumber } : {}),
   verifyPhone: (code: string) => apiClient.post<UserSummary>("/auth/phone/verify", { code }),
+  /** KAN-30. clientId is null when Google sign-in is not configured on the backend. */
+  googleConfig: () => apiClient.get<{ clientId: string | null }>("/auth/google/config"),
+  /** idToken = the "credential" returned by Google Identity Services. */
+  loginWithGoogle: (idToken: string) => apiClient.post<AuthResponse>("/auth/google", { idToken }),
 };

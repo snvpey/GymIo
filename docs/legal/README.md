@@ -14,6 +14,36 @@ Les deux textes sont écrits à partir de ce que le code fait réellement sur la
 (entités `User`, `BodyMeasurement`, `Workout`, `WorkoutSession`, `Consent`, `Subscription`,
 module `privacy`, `MediaStorageService`, `OllamaAIService`). Si le code change, ces textes doivent suivre.
 
+## Sous-traitants ajoutés depuis le brouillon initial (KAN-115)
+
+Le déploiement web et les nouvelles fonctions ont ajouté des prestataires, déjà listés en section 6
+de la politique : Render, Supabase, Vercel, Resend (e-mails), Twilio (SMS) et Google (connexion).
+Pour chacun : signer ou accepter le DPA, vérifier la région d'hébergement et la garantie de
+transfert hors UE, puis retirer les `[[...]]` correspondants.
+
+## Décisions prises le 06/11 (KAN-115)
+
+- Éditeur : **particulier anonyme** (LCEN art. 6, III, 2), contact gymio.health@gmail.com. Pas de
+  SIRET. Point d'attention : le RGPD (art. 13) demande l'identité du responsable du traitement. La
+  politique indique qu'elle est donnée sur simple demande ; c'est un compromis, à revoir si un
+  relecteur ou un store le demande (les stores exigent de toute façon un nom de développeur). Avant de rendre Premium payant, il faudra une structure (micro-entreprise ou
+  société) et un médiateur de la consommation.
+- Âge minimum : **15 ans**. Durée avant suppression d'un compte inactif : **3 ans**, avec une
+  prévenance 30 jours avant (déjà la valeur configurée).
+- Données de santé : app **bien-être**, consentement explicite, pas d'hébergeur HDS (texte ajouté en
+  section 3 de la politique).
+- Hébergeurs : Render (Francfort), Supabase (eu-central-1, Francfort), Vercel. Les médias sont sur le
+  serveur Render.
+- Fonctionnalités BETA : pas dans les versions store (KAN-81), donc la ligne « comparaison
+  statistique (bêta) » est retirée de la politique.
+
+Adresses des hébergeurs reprises de leurs conditions générales (06/11/2026) : Render
+(render.com/terms, adresse et téléphone du bloc DMCA), Supabase (supabase.com/terms, section 1.j,
+pas de téléphone publié), Vercel (vercel.com/legal/terms, section 23, pas de téléphone publié).
+
+Reste à remplir : garanties de transfert UE/US, date de mise à jour, puis relecture et passage de
+`GYMIO_POLICY_VERSION` à une version non brouillon.
+
 ## Points à compléter ou à trancher avant production
 
 Les valeurs entre `[[...]]` dans les textes sont des trous à remplir.

@@ -152,6 +152,9 @@ DTOs, jamais les entités JPA directement (règle section 60).
   Twilio Verify (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`).
   Sans clé, les e-mails sont seulement loggés et la vérification SMS accepte
   `GYMIO_SMS_DEV_CODE` (123456 en dev, vide ailleurs, ce qui rend la fonction indisponible).
+- Connexion Google (KAN-30, `com.gymio.auth.google`) : `GOOGLE_CLIENT_ID` (client OAuth
+  « Application Web »). L'ID token est vérifié localement avec les clés publiques de Google
+  (JWKS en cache). Vide = bouton masqué côté web et endpoint refusé.
 
 ### 2.9 Stratégie de logs
 
@@ -1358,9 +1361,9 @@ Mensurations s'affiche, l'import n'est jamais un accord implicite.
   `retention` (défaut 1095d), `notice-period` (défaut 30d), `cron`,
   `excluded-emails` (compte démo `admin@gymio.app`). Durées à confirmer côté
   produit, la politique de confidentialité doit reprendre les mêmes valeurs.
-- **E-mail** : derrière l'interface `NotificationSender`. Aucun fournisseur choisi :
-  `LoggingNotificationSender` logge seulement l'id utilisateur et la date prévue.
-  Un vrai fournisseur se branche en déclarant son propre bean.
+- **E-mail** : derrière l'interface `NotificationSender`, implémentée par
+  `EmailNotificationSender` qui passe par l'`EmailSender` de l'app (Resend ; seulement
+  loggé sans `RESEND_API_KEY`). Textes `mail.inactivity.*` dans `messages_fr.properties`.
 
 ## 35. KAN-109 : export complet des données, décisions
 

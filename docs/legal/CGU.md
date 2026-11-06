@@ -17,14 +17,21 @@ l'Application n'est pas possible.
 
 ## 2. Mentions légales
 
-- Éditeur : [[nom ou raison sociale]], [[statut juridique]], [[adresse]], [[SIRET éventuel]]
-- Contact : [[e-mail de contact]]
-- Directeur de la publication : [[nom]]
-- Hébergeur : [[nom de l'hébergeur]], [[adresse]], [[téléphone]]
+- Éditeur : particulier, personne physique non professionnelle, qui a choisi de ne pas rendre
+  publique son identité (loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie
+  numérique, art. 6, III, 2). Ses coordonnées ont été communiquées à l'hébergeur.
+- Contact : gymio.health@gmail.com
+- Hébergeurs :
+  - Render Services, Inc., 525 Brannan Street Ste 300, San Francisco, CA 94107, États-Unis,
+    tél. +1 415-319-8186 (serveur de l'API et fichiers des médias, région Francfort, Allemagne) ;
+  - Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513, contact
+    legal@supabase.io (base de données, région eu-central-1, Francfort, Allemagne) ;
+  - Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (diffusion de
+    l'application web).
 
 ## 3. Accès au service
 
-3.1. L'Application est réservée aux personnes âgées d'au moins [[15]] ans. Une personne mineure
+3.1. L'Application est réservée aux personnes âgées d'au moins 15 ans. Une personne mineure
 doit avoir l'accord d'un titulaire de l'autorité parentale.
 
 3.2. L'utilisateur crée un compte avec une adresse e-mail et un mot de passe. Il fournit des
@@ -117,8 +124,8 @@ exercices personnalisés, médias, préférences, consentements et abonnement so
 10.2. Un abonnement Premium en cours n'est pas remboursé au prorata, sauf disposition légale
 contraire. [[À valider avec le prestataire de paiement.]]
 
-10.3. Un compte sans connexion pendant [[3 ans]] peut être supprimé, après un e-mail de prévenance
-envoyé au moins [[30 jours]] avant.
+10.3. Un compte sans connexion pendant 3 ans peut être supprimé, après un e-mail de prévenance
+envoyé au moins 30 jours avant.
 
 ## 11. Responsabilité
 
@@ -140,6 +147,6 @@ accepter de nouveau à sa prochaine connexion. La version acceptée et sa date s
 ## 13. Droit applicable et litiges
 
 Les CGU sont soumises au droit français. En cas de litige, l'utilisateur peut contacter l'éditeur
-à [[e-mail de contact]] pour chercher une solution amiable. [[Médiateur de la consommation si
+à gymio.health@gmail.com pour chercher une solution amiable. [[Médiateur de la consommation si
 l'éditeur est un professionnel : nom et coordonnées.]] À défaut, les tribunaux compétents sont
 ceux prévus par la loi.

@@ -90,6 +90,10 @@ public class User {
     @Column(name = "phone_code_sent_at")
     private Instant phoneCodeSentAt;
 
+    /** Google account id ("sub" claim) when the user signs in with Google (KAN-30), else null. */
+    @Column(name = "google_subject", unique = true)
+    private String googleSubject;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -257,5 +261,13 @@ public class User {
 
     public void setPhoneCodeSentAt(Instant phoneCodeSentAt) {
         this.phoneCodeSentAt = phoneCodeSentAt;
+    }
+
+    public String getGoogleSubject() {
+        return googleSubject;
+    }
+
+    public void setGoogleSubject(String googleSubject) {
+        this.googleSubject = googleSubject;
     }
 }
