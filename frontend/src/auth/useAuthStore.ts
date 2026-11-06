@@ -20,6 +20,9 @@ interface AuthState {
   login: (identifier: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Re-reads /auth/me (after confirming the e-mail, for example). Silent on failure. */
+  refreshUser: () => Promise<void>;
+  setUser: (user: UserSummary) => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -69,6 +72,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await secureStorage.removeItem(TOKEN_STORAGE_KEY);
     set({ status: "unauthenticated", token: null, user: null });
   },
+
+  refreshUser: async () => {
+    if (!get().token) return;
+    try {
+      const user = await authService.me();
+      set({ user });
+    } catch {
+      // Offline or server down: keep the user we already have.
+    }
+  },
+
+  setUser: (user) => set({ user }),
 }));
 
 // The token lives in the store; apiClient only needs to read it on each request.

@@ -1,0 +1,77 @@
+databaseChangeLog:
+  - changeSet:
+      id: 037-account-verification
+      author: gymio
+      comment: >
+        Confirmation de l'adresse e-mail (lien envoyé via Resend), réinitialisation du mot de passe
+        et vérification du numéro de téléphone par SMS (Twilio Verify). email_verified_at et
+        phone_verified_at restent null tant que l'utilisateur n'a pas confirmé. Les comptes
+        existants ne sont pas marqués confirmés : l'app propose de renvoyer le lien.
+        account_tokens ne stocke que le SHA-256 du jeton envoyé par e-mail, jamais le jeton
+        lui-même : une fuite de la table ne permet pas de confirmer un compte ni de changer un mot
+        de passe.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: email_verified_at
+                  type: timestamp with time zone
+              - column:
+                  name: phone_verified_at
+                  type: timestamp with time zone
+              - column:
+                  name: phone_code_sent_at
+                  type: timestamp with time zone
+        - createTable:
+            tableName: account_tokens
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_account_tokens_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: purpose
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_account_tokens_token_hash
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: used_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_account_tokens_user_purpose
+            tableName: account_tokens
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: purpose

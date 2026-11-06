@@ -78,6 +78,18 @@ public class User {
     @Column(name = "inactivity_notice_sent_at")
     private Instant inactivityNoticeSentAt;
 
+    /** When the user clicked the confirmation link sent by e-mail, null while unconfirmed. */
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
+    /** When the current phone number was confirmed with an SMS code, null while unconfirmed. */
+    @Column(name = "phone_verified_at")
+    private Instant phoneVerifiedAt;
+
+    /** Last time an SMS code was requested, used to throttle resends. */
+    @Column(name = "phone_code_sent_at")
+    private Instant phoneCodeSentAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -221,5 +233,29 @@ public class User {
 
     public void setInactivityNoticeSentAt(Instant inactivityNoticeSentAt) {
         this.inactivityNoticeSentAt = inactivityNoticeSentAt;
+    }
+
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
+
+    public void setEmailVerifiedAt(Instant emailVerifiedAt) {
+        this.emailVerifiedAt = emailVerifiedAt;
+    }
+
+    public Instant getPhoneVerifiedAt() {
+        return phoneVerifiedAt;
+    }
+
+    public void setPhoneVerifiedAt(Instant phoneVerifiedAt) {
+        this.phoneVerifiedAt = phoneVerifiedAt;
+    }
+
+    public Instant getPhoneCodeSentAt() {
+        return phoneCodeSentAt;
+    }
+
+    public void setPhoneCodeSentAt(Instant phoneCodeSentAt) {
+        this.phoneCodeSentAt = phoneCodeSentAt;
     }
 }

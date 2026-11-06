@@ -15,3 +15,8 @@ spring:
 logging:
   level:
     com.gymio: DEBUG
+
+gymio:
+  notification:
+    # No Twilio account needed in dev: this code is accepted and no SMS is sent.
+    sms-dev-code: ${GYMIO_SMS_DEV_CODE:123456}

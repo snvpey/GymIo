@@ -147,6 +147,11 @@ DTOs, jamais les entités JPA directement (règle section 60).
 - Aucun secret en dur : `GYMIO_DB_PASSWORD`, `GYMIO_JWT_SECRET`,
   `GYMIO_DB_URL` etc. proviennent de variables d'environnement.
 - `docker-compose.yml` fournit un Postgres local pour le développement.
+- Notifications (`com.gymio.notification`) : e-mails via Resend (`RESEND_API_KEY`,
+  `GYMIO_MAIL_FROM`, liens construits avec `GYMIO_APP_BASE_URL`) et codes SMS via
+  Twilio Verify (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`).
+  Sans clé, les e-mails sont seulement loggés et la vérification SMS accepte
+  `GYMIO_SMS_DEV_CODE` (123456 en dev, vide ailleurs, ce qui rend la fonction indisponible).
 
 ### 2.9 Stratégie de logs
 

@@ -9,7 +9,9 @@ const head = `
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#000000" />
+    <link rel="stylesheet" href="/app-shell.css" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="GymIo" />
@@ -22,10 +24,11 @@ if (!html.includes('rel="manifest"')) {
 html = html
   .replace('<html lang="en">', '<html lang="fr">')
   .replace("httpEquiv=", "http-equiv=")
-  // viewport-fit=cover lets the app use the full screen under the iPhone notch in standalone mode.
+  // viewport-fit=cover lets the app use the full screen under the iPhone notch in standalone mode;
+  // zoom is disabled like in the native app (same value as src/web/appShell.ts).
   .replace(
-    'content="width=device-width, initial-scale=1, shrink-to-fit=no"',
-    'content="width=device-width, initial-scale=1, viewport-fit=cover"'
+    /content="width=device-width,[^"]*"/,
+    'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"'
   );
 
 writeFileSync(file, html);

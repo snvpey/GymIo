@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { spacing } from "@/theme/tokens";
@@ -16,10 +15,12 @@ import { userService } from "@/services/userService";
 import { ApiError } from "@/services/apiClient";
 import { privacyService } from "@/services/privacyService";
 import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
+import { AccountVerificationRows } from "./AccountVerificationCard";
 import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, profileScreenBackground } from "./profileDesign";
 
 /** Follows the "Compte" frame of the Figma profile mockup - a "CONNEXION ET SÉCURITÉ" card, an
- * outlined logout button, and a red danger-zone card. The Figma also shows password-change,
+ * outlined logout button, and a red danger-zone card. The security card shows the e-mail
+ * confirmation status and the optional SMS check of the phone number (AccountVerificationRows). The Figma also shows password-change,
  * two-factor auth, a device-session list and a soft 30-day-retention "deactivate" flow, none of
  * which the backend supports - those rows are left out rather than faked, and the danger zone
  * keeps the real immediate/hard delete flow with accurate copy instead of the mockup's "30 jours"
@@ -60,17 +61,7 @@ export function ProfileAccountScreen() {
         <FadeSlideIn index={0}>
           <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionLoginSecurity")}</Text>
           <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-            <View style={styles.row}>
-              <View style={[styles.rowIcon, { backgroundColor: tokens.groupedBackground }]}>
-                <Ionicons name="mail-outline" size={18} color={tokens.textSecondary} />
-              </View>
-              <View style={styles.rowTextColumn}>
-                <Text style={[styles.rowLabel, { color: tokens.textSecondary }]}>{t("profile.email")}</Text>
-                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
-                  {profileQuery.data.email}
-                </Text>
-              </View>
-            </View>
+            <AccountVerificationRows email={profileQuery.data.email} />
           </View>
         </FadeSlideIn>
 
@@ -125,10 +116,6 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  rowTextColumn: { flex: 1, gap: 2 },
-  rowLabel: { fontSize: 11, fontWeight: "600", letterSpacing: 0.4, textTransform: "uppercase" },
   logoutButton: {},
   dangerCard: { borderWidth: 1 },
   confirmColumn: { gap: spacing.sm },
