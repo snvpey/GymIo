@@ -54,7 +54,12 @@ export const privacyService = {
   // Media URLs come back relative and signed: made absolute so the shared JSON links really download.
   exportData: () =>
     apiClient.get<DataExport>("/privacy/export").then((data) => withAbsoluteMediaUrls(data)),
-  deleteAccount: (password: string) => apiClient.delete<void>("/privacy/account", { password }),
+  /**
+   * E-mail accounts confirm with their password. Google/Apple accounts (socialLogin) have a random
+   * password, so they confirm by typing "SUPPRIMER" instead.
+   */
+  deleteAccount: (secret: string, socialLogin = false) =>
+    apiClient.delete<void>("/privacy/account", socialLogin ? { confirmation: secret } : { password: secret }),
 };
 
 export function withAbsoluteMediaUrls(data: DataExport): DataExport {

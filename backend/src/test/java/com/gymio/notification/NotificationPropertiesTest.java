@@ -10,7 +10,7 @@ class NotificationPropertiesTest {
     void defaults_whenNothingConfigured() {
         NotificationProperties properties = new NotificationProperties(null, null, null, null);
 
-        assertThat(properties.appBaseUrl()).isEqualTo("http://localhost:8081");
+        assertThat(properties.appBaseUrl()).isEqualTo("gymio://app");
         assertThat(properties.resend().configured()).isFalse();
         assertThat(properties.resend().from()).isEqualTo("GymIo <onboarding@resend.dev>");
         assertThat(properties.twilio().configured()).isFalse();
@@ -28,5 +28,11 @@ class NotificationPropertiesTest {
         assertThat(properties.appBaseUrl()).isEqualTo("https://gymio-app.vercel.app");
         assertThat(properties.resend().configured()).isTrue();
         assertThat(properties.twilio().configured()).isFalse();
+    }
+
+    @Test
+    void deepLinkBase_keepsTheSchemeSeparator() {
+        assertThat(new NotificationProperties("gymio://app/", null, null, null).appBaseUrl()).isEqualTo("gymio://app");
+        assertThat(new NotificationProperties("gymio://", null, null, null).appBaseUrl()).isEqualTo("gymio://");
     }
 }

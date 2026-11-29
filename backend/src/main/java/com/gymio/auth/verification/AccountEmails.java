@@ -12,7 +12,7 @@ import org.springframework.web.util.HtmlUtils;
 
 /**
  * Builds the confirmation and reset e-mails. Texts come from messages_fr.properties (mail.*), the
- * links point to the web app, which calls the API with the token.
+ * links open the iOS app (gymio://app/verify-email?token=...), which calls the API with the token.
  */
 @Component
 public class AccountEmails {

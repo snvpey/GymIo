@@ -89,10 +89,24 @@ public class PrivacyService {
         return response;
     }
 
+    /** Typed by the user to confirm the deletion of a Google/Apple account (no known password). */
+    public static final String SOCIAL_DELETE_CONFIRMATION = "SUPPRIMER";
+
     @Transactional
     public void deleteAccount(UUID userId, String rawPassword) {
+        deleteAccount(userId, rawPassword, null);
+    }
+
+    @Transactional
+    public void deleteAccount(UUID userId, String rawPassword, String confirmation) {
         User user = requireUser(userId);
-        if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+        boolean confirmedSocial = user.hasSocialLogin()
+                && confirmation != null
+                && SOCIAL_DELETE_CONFIRMATION.equalsIgnoreCase(confirmation.trim());
+        boolean passwordOk = rawPassword != null
+                && !rawPassword.isEmpty()
+                && passwordEncoder.matches(rawPassword, user.getPasswordHash());
+        if (!confirmedSocial && !passwordOk) {
             throw new InvalidCredentialsException();
         }
         removeAccount(user);

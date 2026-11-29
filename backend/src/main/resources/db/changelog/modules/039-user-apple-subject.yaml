@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 039-user-apple-subject
+      author: gymio
+      comment: >
+        Connexion avec Apple. apple_subject = identifiant stable du compte Apple (claim "sub" de
+        l'ID token), null pour les comptes sans Apple. apple_refresh_token = refresh token obtenu
+        en échangeant le code d'autorisation à la première connexion, gardé uniquement pour le
+        révoquer à la suppression du compte (exigence App Store, guideline 5.1.1(v)).
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: apple_subject
+                  type: varchar(255)
+                  constraints:
+                    unique: true
+                    uniqueConstraintName: uq_users_apple_subject
+              - column:
+                  name: apple_refresh_token
+                  type: varchar(2000)

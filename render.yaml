@@ -30,9 +30,13 @@ services:
         value: https://nycbljejuwnhpwncdije.supabase.co
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # iOS only: e-mail links open the app through its URL scheme (no web app any more).
       - key: GYMIO_APP_BASE_URL
-        value: https://gymio-app.vercel.app
+        value: gymio://app
       - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Content of AuthKey_C26G743U8U.p8 (Sign in with Apple), never committed.
+      - key: APPLE_PRIVATE_KEY
         sync: false
       - key: RESEND_API_KEY
         sync: false

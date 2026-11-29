@@ -14,6 +14,16 @@ export interface UserSummary {
   phoneNumber?: string | null;
   /** True once the current phone number was confirmed with an SMS code. */
   phoneVerified?: boolean;
+  /** Linked to Google or Apple: account deletion is confirmed with "SUPPRIMER", not the password. */
+  socialLogin?: boolean;
+}
+
+/** What the iOS app gets from Sign in with Apple. Names are only sent on the first authorization. */
+export interface AppleCredentialInput {
+  idToken: string;
+  authorizationCode: string | null;
+  firstName: string | null;
+  lastName: string | null;
 }
 
 export interface AuthResponse {
@@ -70,4 +80,6 @@ export const authService = {
   googleConfig: () => apiClient.get<{ clientId: string | null }>("/auth/google/config"),
   /** idToken = the "credential" returned by Google Identity Services. */
   loginWithGoogle: (idToken: string) => apiClient.post<AuthResponse>("/auth/google", { idToken }),
+  /** iOS only (expo-apple-authentication). */
+  loginWithApple: (input: AppleCredentialInput) => apiClient.post<AuthResponse>("/auth/apple", input),
 };

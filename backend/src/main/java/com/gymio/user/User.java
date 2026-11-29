@@ -94,6 +94,14 @@ public class User {
     @Column(name = "google_subject", unique = true)
     private String googleSubject;
 
+    /** Apple account id ("sub" claim) when the user signs in with Apple, else null. */
+    @Column(name = "apple_subject", unique = true)
+    private String appleSubject;
+
+    /** Apple refresh token, kept only to revoke it when the account is deleted. */
+    @Column(name = "apple_refresh_token", length = 2000)
+    private String appleRefreshToken;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -269,5 +277,26 @@ public class User {
 
     public void setGoogleSubject(String googleSubject) {
         this.googleSubject = googleSubject;
+    }
+
+    public String getAppleSubject() {
+        return appleSubject;
+    }
+
+    public void setAppleSubject(String appleSubject) {
+        this.appleSubject = appleSubject;
+    }
+
+    public String getAppleRefreshToken() {
+        return appleRefreshToken;
+    }
+
+    public void setAppleRefreshToken(String appleRefreshToken) {
+        this.appleRefreshToken = appleRefreshToken;
+    }
+
+    /** True when the account can sign in with Google or Apple (its password may be unknown to the user). */
+    public boolean hasSocialLogin() {
+        return googleSubject != null || appleSubject != null;
     }
 }
