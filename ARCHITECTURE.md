@@ -1424,3 +1424,25 @@ code. Un test vérifie que chaque code associé existe bien dans l'import 017.
   Google ou Apple (`UserSummaryResponse.socialLogin`, utilisé par l'app pour changer le champ).
 - `SocialDisplayNames` : génération du pseudo par défaut extraite de `GoogleAuthService`,
   partagée avec Apple.
+
+## 38. iOS uniquement : liens des e-mails en deep links
+
+Décision (nov. 2026) : la version web est abandonnée, GymIo cible iOS. Le backend reste sur
+Render, la web app Vercel n'est plus nécessaire.
+
+- Les liens des e-mails (confirmation d'adresse, mot de passe oublié, avis d'inactivité)
+  pointaient vers des pages de la web app. Ils ouvrent maintenant l'app iOS par son URL scheme :
+  `gymio://app/verify-email?token=...` et `gymio://app/reset-password?token=...`
+  (`GYMIO_APP_BASE_URL=gymio://app`, valeur par défaut, `"scheme": "gymio"` dans `app.json`).
+- Côté app, `subscribeToAccountLinks` (`auth/accountLink.ts`) lit le lien au démarrage
+  (`Linking.getInitialURL`) et pendant l'exécution (événement `url`), puis réutilise l'écran
+  `AccountLinkScreen` déjà existant pour le web : aucun nouvel écran.
+- Parsing d'URL fait à la main : les polyfills `URL` / `URLSearchParams` de React Native sont
+  incomplets.
+- Limite connue : un scheme custom n'est pas cliquable dans tous les clients mail (Apple Mail
+  oui, certains webmails non). Le lien est aussi écrit en clair dans le mail. La solution propre
+  est les Universal Links (`https://<domaine>/verify-email?...` + fichier
+  `apple-app-site-association` servi par ce domaine), qui demandent un nom de domaine. Le
+  parseur accepte déjà les liens https avec les mêmes chemins.
+- Le code web (`.web.tsx`, `vercel.json`, bouton Google web) n'est pas supprimé : il ne gêne
+  pas le build iOS.

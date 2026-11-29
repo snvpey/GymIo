@@ -45,8 +45,9 @@ gymio:
       key-id: ${APPLE_KEY_ID:C26G743U8U}
       private-key: ${APPLE_PRIVATE_KEY:}
   notification:
-    # Public URL of the web app (Vercel), used in the links sent by e-mail.
-    app-base-url: ${GYMIO_APP_BASE_URL:http://localhost:8081}
+    # Base of the links sent by e-mail (confirmation, password reset, inactivity notice).
+    # gymio://app opens the iOS app (deep link, "scheme" in frontend/app.json).
+    app-base-url: ${GYMIO_APP_BASE_URL:gymio://app}
     resend:
       # Empty key = e-mails are only logged (LoggingEmailSender).
       api-key: ${RESEND_API_KEY:}

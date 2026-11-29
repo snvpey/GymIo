@@ -10,7 +10,7 @@ import { ProfileNavigator } from "@/profile/ProfileNavigator";
 import { AuthGate, AuthGateMode } from "@/auth/AuthGate";
 import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
 import { EmailVerificationBanner } from "@/auth/EmailVerificationBanner";
-import { AccountLink, clearAccountLink, readAccountLink } from "@/auth/accountLink";
+import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { LoadingState } from "@/components/LoadingState";
@@ -49,13 +49,16 @@ export function RootNavigator() {
   const { tokens, mode } = useTheme();
   const status = useAuthStore((state) => state.status);
   const restoreSession = useAuthStore((state) => state.restoreSession);
-  // A confirmation / reset link opened from an e-mail (web): handled before anything else.
+  // A confirmation / reset link opened from an e-mail: handled before anything else.
   const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
   const [authInitialMode, setAuthInitialMode] = useState<AuthGateMode>("welcome");
 
   useEffect(() => {
     restoreSession();
   }, [restoreSession]);
+
+  // iOS: e-mail links open the app as gymio://app/verify-email?token=... (cold start or running).
+  useEffect(() => subscribeToAccountLinks(setAccountLink), []);
 
   // Rehydrate the "is a workout running" banner state from the server on (re)login/cold start -
   // useActiveSessionStore otherwise only knows about a session THIS app instance started, so a
