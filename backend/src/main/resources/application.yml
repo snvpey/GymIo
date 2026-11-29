@@ -37,6 +37,13 @@ gymio:
     google:
       # KAN-30. OAuth client id of type "Web application" (Google Cloud console). Empty = off.
       client-id: ${GOOGLE_CLIENT_ID:}
+    apple:
+      # Sign in with Apple. bundle-id = audience of the ID tokens (iOS app). Empty = off.
+      bundle-id: ${APPLE_BUNDLE_ID:com.gymio.app}
+      # Sign in with Apple key (.p8), only used to revoke tokens on account deletion.
+      team-id: ${APPLE_TEAM_ID:G3QHSD4UUV}
+      key-id: ${APPLE_KEY_ID:C26G743U8U}
+      private-key: ${APPLE_PRIVATE_KEY:}
   notification:
     # Public URL of the web app (Vercel), used in the links sent by e-mail.
     app-base-url: ${GYMIO_APP_BASE_URL:http://localhost:8081}

@@ -64,6 +64,6 @@ public class PrivacyController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAccount(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody DeleteAccountRequest request) {
-        privacyService.deleteAccount(authenticatedUser.id(), request.password());
+        privacyService.deleteAccount(authenticatedUser.id(), request.password(), request.confirmation());
     }
 }

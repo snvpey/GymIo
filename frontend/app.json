@@ -10,7 +10,8 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.gymio.app"
+      "bundleIdentifier": "com.gymio.app",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.gymio.app",
@@ -37,7 +38,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-apple-authentication"
     ],
     "extra": {
       "eas": {

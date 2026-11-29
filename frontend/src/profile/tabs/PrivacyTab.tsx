@@ -63,6 +63,8 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
+  // Google/Apple accounts have no password known to the user: they confirm with "SUPPRIMER".
+  const socialLogin = useAuthStore((state) => state.user?.socialLogin ?? false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -110,12 +112,12 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
   });
 
   const deleteAccountMutation = useMutation({
-    mutationFn: () => privacyService.deleteAccount(password),
+    mutationFn: () => privacyService.deleteAccount(password, socialLogin),
     onSuccess: () => logout(),
     onError: (error: unknown) => {
       const message =
         error instanceof ApiError && error.problem.status === 401
-          ? t("profile.deleteAccountErrorInvalidPassword")
+          ? t(socialLogin ? "profile.deleteAccountErrorInvalidConfirmation" : "profile.deleteAccountErrorInvalidPassword")
           : t("profile.deleteAccountErrorGeneric");
       showAlert(message);
     },
@@ -285,12 +287,13 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         ) : (
           <View style={[styles.card, styles.dangerCard, { backgroundColor: tokens.surface, borderColor: tokens.error }]}>
             <View style={styles.confirmColumn}>
-              <Text style={{ color: tokens.textPrimary }}>{t("profile.deleteAccountConfirmTitle")}</Text>
+              <Text style={{ color: tokens.textPrimary }}>{t(socialLogin ? "profile.deleteAccountConfirmTitleSocial" : "profile.deleteAccountConfirmTitle")}</Text>
               <TextInput
                 style={[styles.input, { borderColor: tokens.separator, color: tokens.textPrimary }]}
-                placeholder={t("profile.deleteAccountPasswordPlaceholder")}
+                placeholder={t(socialLogin ? "profile.deleteAccountSocialPlaceholder" : "profile.deleteAccountPasswordPlaceholder")}
                 placeholderTextColor={tokens.textTertiary}
-                secureTextEntry
+                secureTextEntry={!socialLogin}
+                autoCapitalize={socialLogin ? "characters" : "none"}
                 value={password}
                 onChangeText={setPassword}
               />

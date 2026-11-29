@@ -30,6 +30,9 @@ services:
         value: https://gymio-app.vercel.app
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # Content of AuthKey_C26G743U8U.p8 (Sign in with Apple), never committed.
+      - key: APPLE_PRIVATE_KEY
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: GYMIO_MAIL_FROM

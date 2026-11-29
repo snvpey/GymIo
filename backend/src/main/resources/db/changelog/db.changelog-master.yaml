@@ -69,3 +69,5 @@ databaseChangeLog:
       file: db/changelog/modules/037-account-verification.yaml
   - include:
       file: db/changelog/modules/038-user-google-subject.yaml
+  - include:
+      file: db/changelog/modules/039-user-apple-subject.yaml

@@ -1396,3 +1396,31 @@ assis et debout, curl barre et barre EZ, tractions, chin-up, pompes, dips). Les
 variantes (haltères, assisté, incliné...) gardent les seuils par défaut. Aucun
 exercice openGym n'est un gainage simple : `PLANK` reste uniquement pour l'ancien
 code. Un test vérifie que chaque code associé existe bien dans l'import 017.
+
+## 37. Connexion Apple + Google natif : décisions
+
+- **Apple** (`com.gymio.auth.apple`), mêmes règles que Google (KAN-30) : compte retrouvé par
+  `apple_subject`, sinon lié à un compte existant de même e-mail vérifié, sinon créé avec un mot
+  de passe aléatoire. L'ID token est vérifié localement contre le JWKS d'Apple (audience =
+  bundle id `com.gymio.app`, issuer `https://appleid.apple.com`). Apple n'envoie le nom et
+  l'e-mail qu'à la première autorisation : l'app transmet le nom tout de suite, le backend le
+  garde à la création.
+- **Révocation à la suppression du compte** (guideline App Store 5.1.1(v)) : à la première
+  connexion, le code d'autorisation est échangé contre un refresh token (`apple_refresh_token`),
+  révoqué par `AppleAccountDeletionListener` sur `AccountDeletionEvent` (suppression par
+  l'utilisateur et purge des inactifs). Best effort : un échec côté Apple ne bloque jamais la
+  suppression. Nécessite la clé `.p8` dans `APPLE_PRIVATE_KEY` (Render) ; sans elle la
+  connexion marche, seule la révocation est sautée. Team ID et Key ID ne sont pas secrets et ont
+  une valeur par défaut dans `application.yml`.
+- **Google natif** : `@react-native-google-signin/google-signin` (version gratuite). Le
+  `webClientId` vient du backend (`/auth/google/config`), donc l'audience de l'ID token reste
+  le client Web déjà vérifié par `JwksGoogleIdTokenVerifier` : aucun changement backend. Sur iOS
+  il faut en plus un client OAuth iOS (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`) ; `app.config.js`
+  n'ajoute le plugin Google qu'avec cette variable, sinon le prebuild échouerait. Sans config,
+  le bouton garde l'avis "bientôt disponible".
+- **Suppression d'un compte Google/Apple** : leur mot de passe est aléatoire, donc inconnu de
+  l'utilisateur, qui ne pouvait pas supprimer son compte. `DeleteAccountRequest` accepte
+  maintenant `confirmation = "SUPPRIMER"` à la place du mot de passe quand le compte est lié à
+  Google ou Apple (`UserSummaryResponse.socialLogin`, utilisé par l'app pour changer le champ).
+- `SocialDisplayNames` : génération du pseudo par défaut extraite de `GoogleAuthService`,
+  partagée avec Apple.

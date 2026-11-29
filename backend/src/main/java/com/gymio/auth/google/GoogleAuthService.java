@@ -1,5 +1,6 @@
 package com.gymio.auth.google;
 
+import com.gymio.auth.SocialDisplayNames;
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.UserSummaryResponse;
 import com.gymio.auth.security.JwtService;
@@ -7,7 +8,6 @@ import com.gymio.common.error.BusinessRuleException;
 import com.gymio.user.User;
 import com.gymio.user.UserActivityService;
 import com.gymio.user.UserRepository;
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
@@ -24,9 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class GoogleAuthService {
-
-    private static final SecureRandom RANDOM = new SecureRandom();
-    private static final int DISPLAY_NAME_MAX = 20;
 
     private final GoogleAuthProperties properties;
     private final GoogleIdTokenVerifier verifier;
@@ -107,29 +104,10 @@ public class GoogleAuthService {
 
     /** "Alexis" or the e-mail local part, cleaned; a 4-digit suffix when the name is taken. */
     String uniqueDisplayName(String givenName, String email) {
-        String source = givenName != null && !givenName.isBlank() ? givenName : email.substring(0, email.indexOf('@'));
-        String base = source.replaceAll("[^A-Za-z0-9_]", "");
-        if (base.length() < 3) {
-            base = "athlete";
-        }
-        base = truncate(base, DISPLAY_NAME_MAX - 5);
-        if (!userRepository.existsByDisplayNameIgnoreCase(base)) {
-            return base;
-        }
-        for (int attempt = 0; attempt < 20; attempt++) {
-            String candidate = base + "_" + (1000 + RANDOM.nextInt(9000));
-            if (!userRepository.existsByDisplayNameIgnoreCase(candidate)) {
-                return candidate;
-            }
-        }
-        return base + "_" + UUID.randomUUID().toString().substring(0, 8);
+        return SocialDisplayNames.unique(givenName, email, userRepository);
     }
 
     private static String truncate(String value, int max) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.length() <= max ? trimmed : trimmed.substring(0, max);
+        return SocialDisplayNames.truncate(value, max);
     }
 }

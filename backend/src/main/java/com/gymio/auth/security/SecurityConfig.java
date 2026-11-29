@@ -32,6 +32,7 @@ public class SecurityConfig {
         "/api/auth/password/reset",
         "/api/auth/google",
         "/api/auth/google/config",
+        "/api/auth/apple",
         "/api/media/files/**",
         "/api/privacy/policy-version",
         "/docs/**",

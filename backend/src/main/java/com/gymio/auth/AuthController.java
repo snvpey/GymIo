@@ -1,5 +1,7 @@
 package com.gymio.auth;
 
+import com.gymio.auth.apple.AppleAuthService;
+import com.gymio.auth.dto.AppleLoginRequest;
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.AvailabilityResponse;
 import com.gymio.auth.dto.ForgotPasswordRequest;
@@ -35,16 +37,19 @@ public class AuthController {
     private final AccountVerificationService accountVerificationService;
     private final PhoneVerificationService phoneVerificationService;
     private final GoogleAuthService googleAuthService;
+    private final AppleAuthService appleAuthService;
 
     public AuthController(
             AuthService authService,
             AccountVerificationService accountVerificationService,
             PhoneVerificationService phoneVerificationService,
-            GoogleAuthService googleAuthService) {
+            GoogleAuthService googleAuthService,
+            AppleAuthService appleAuthService) {
         this.authService = authService;
         this.accountVerificationService = accountVerificationService;
         this.phoneVerificationService = phoneVerificationService;
         this.googleAuthService = googleAuthService;
+        this.appleAuthService = appleAuthService;
     }
 
     @PostMapping("/register")
@@ -126,5 +131,12 @@ public class AuthController {
     @PostMapping("/google")
     public AuthResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
         return googleAuthService.login(request.idToken());
+    }
+
+    /** Public: signs in, links or creates the account from an Apple ID token (iOS app). */
+    @PostMapping("/apple")
+    public AuthResponse loginWithApple(@Valid @RequestBody AppleLoginRequest request) {
+        return appleAuthService.login(
+                request.idToken(), request.authorizationCode(), request.firstName(), request.lastName());
     }
 }
