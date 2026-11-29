@@ -12,7 +12,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.gymio.app",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.gymio.app",
@@ -40,13 +43,9 @@
       ],
       "expo-secure-store",
       "expo-status-bar",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "./plugins/withDisableSwiftExplicitModules"
     ],
-    "extra": {
-      "eas": {
-        "projectId": "9fd9fa9c-380d-4142-aee5-aef1eefe3c31"
-      }
-    },
     "web": {
       "bundler": "metro",
       "output": "single",
@@ -56,6 +55,12 @@
       "themeColor": "#000000",
       "backgroundColor": "#000000",
       "favicon": "./public/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "86dd8515-579b-42db-962a-10d3eaf7a782"
+      }
+    },
+    "owner": "snvpex"
   }
 }
