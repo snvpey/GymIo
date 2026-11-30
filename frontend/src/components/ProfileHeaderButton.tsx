@@ -54,6 +54,11 @@ export function useHeaderScrollVisibility() {
       return;
     }
 
+    // Don't start hiding until there's actually scrollable content beyond the viewport.
+    // contentSize is not always available on the event; we rely on a minimum offset heuristic.
+    // This prevents the button from disappearing on short screens where scrolling barely moves.
+    if (offsetY < 40) return;
+
     if (Math.abs(delta) < DIRECTION_THRESHOLD) return;
 
     const nextDirection = delta > 0 ? "down" : "up";
