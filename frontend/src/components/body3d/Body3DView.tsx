@@ -187,6 +187,15 @@ export function Body3DView({
     [],
   );
 
+  // Ensure the body is visible immediately after the GL context is ready,
+  // instead of waiting for the first user interaction.
+  useEffect(() => {
+    if (sceneRef.current) {
+      applyColors();
+      render();
+    }
+  }, [applyColors, render]);
+
   const onContextCreate = useCallback(
     (gl: ExpoWebGLRenderingContext) => {
       const width = gl.drawingBufferWidth;

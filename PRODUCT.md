@@ -43,8 +43,9 @@ Deux différences assumées face à Hevy, Strong ou Fitbod :
 - L'IA (Ollama, modèle open source derrière une abstraction `AIService`) n'est jamais la source de vérité ; le système est testable sans elle.
 - Les fonctionnalités expérimentales, l'IA et le service payant sont marqués **BETA** dans les versions publiées.
 - Exercices : catalogue système d'environ 1 300 exercices + exercices personnalisés (non traduits). Profils de mesure : poids + répétitions, répétitions, temps, poids + temps.
-- Feuille de route : V2 = Premium, V3 = fonctionnalités IA. Le modèle Free / Premium vit sur la branche `v2`.
-- Non décidé : prix du Premium, finalités précises d'usage des données en version gratuite, réseau social (feed façon BeReal) envisagé pour une version ultérieure.
+- Feuille de route : V2 = Premium, V3 = fonctionnalités IA. Le modèle Free / Premium vit sur la branche `v2`. Le Premium est un achat unique (pas d'abonnement).
+- Non décidé : prix du Premium, finalités précises d'usage des données en version gratuite.
+- Abandonné : réseau social (feed façon BeReal).
 
 ## Brand Commitments
 
