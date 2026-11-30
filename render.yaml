@@ -26,6 +26,10 @@ services:
         generateValue: true
       - key: GYMIO_CORS_ALLOWED_ORIGINS
         value: https://gymio-app.vercel.app,https://gymio-app-snvpey.vercel.app,https://gymio-*-snvpey.vercel.app
+      - key: SUPABASE_URL
+        value: https://nycbljejuwnhpwncdije.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       # iOS only: e-mail links open the app through its URL scheme (no web app any more).
       - key: GYMIO_APP_BASE_URL
         value: gymio://app

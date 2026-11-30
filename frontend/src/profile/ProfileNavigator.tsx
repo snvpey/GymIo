@@ -5,7 +5,6 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { ProfileHomeScreen } from "./ProfileHomeScreen";
 import { ProfileAppearanceScreen } from "./ProfileAppearanceScreen";
 import { ProfileAccountScreen } from "./ProfileAccountScreen";
-import { ProfileHealthScreen } from "./ProfileHealthScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -13,7 +12,7 @@ const Stack = createNativeStackNavigator();
  * ProfileHome is now the shared Hero+StatsBar+Tabs screen (Confidentialité/Mensurations/Identité
  * folded into its own tab switcher - see ProfileHomeScreen and ./tabs) per the updated Figma
  * profile mockup, so this navigator only keeps the real drill-down destinations: Apparence and Compte,
- * reached from the Hero's header icons, and Apple Santé (ProfileHealth, iOS only).
+ * reached from the Hero's header icons.
  */
 export function ProfileNavigator() {
   const { t } = useTranslation();
@@ -49,11 +48,6 @@ export function ProfileNavigator() {
         name="ProfileAccount"
         component={ProfileAccountScreen}
         options={{ title: t("profile.menuAccount"), headerShown: false }}
-      />
-      <Stack.Screen
-        name="ProfileHealth"
-        component={ProfileHealthScreen}
-        options={{ title: t("health.title"), headerShown: false }}
       />
     </Stack.Navigator>
   );
