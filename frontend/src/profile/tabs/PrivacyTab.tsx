@@ -177,7 +177,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
               <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("privacy.subscriptionCurrentPlanDescription")}</Text>
             </View>
             <View style={[styles.planBadge, { backgroundColor: tokens.accent }]}>
-              <Text style={styles.planBadgeText}>{t("privacy.subscriptionCurrentPlanName")}</Text>
+              <Text style={[styles.planBadgeText, { color: tokens.onAccent }]}>{t("privacy.subscriptionCurrentPlanName")}</Text>
             </View>
           </View>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
@@ -240,8 +240,8 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
             <Button
               label={historyOpen ? t("privacy.historyHide") : t("privacy.historyShow")}
               onPress={() => setHistoryOpen((v) => !v)}
-              variant="plain"
-              style={styles.inlineButton}
+              variant="secondary"
+              compact
             />
           </View>
           {historyOpen && (
@@ -336,10 +336,9 @@ const styles = StyleSheet.create({
   consentTextColumn: { flex: 1, gap: 2 },
   subscriptionPlanRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   planBadge: { paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: 999 },
-  planBadgeText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  planBadgeText: { fontSize: 12, fontWeight: "700" },
   benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
   dataRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  inlineButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   exportButton: {
     flexDirection: "row",
     alignItems: "center",

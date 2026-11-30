@@ -1,5 +1,6 @@
+import { BackLink } from "@/components/BackLink";
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -30,9 +31,7 @@ export function VaultScreen({ onBack }: { onBack: () => void }) {
     <ScrollView
       style={[styles.container, { backgroundColor: tokens.groupedBackground }]}
       contentContainerStyle={{ paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }}>
-      <Pressable onPress={onBack}>
-        <Text style={[styles.backLink, { color: tokens.accent }]}>{"‹ " + t("workouts.back")}</Text>
-      </Pressable>
+      <BackLink label={t("workouts.back")} onPress={onBack} />
 
       <View style={styles.titleRow}>
         <Ionicons name="trophy" size={24} color={tokens.textPrimary} />
@@ -72,7 +71,6 @@ export function VaultScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: spacing.lg },
-  backLink: { fontSize: typography.body.fontSize, marginBottom: spacing.lg },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: 4 },
   title: { ...typography.title },
   divider: { height: 1 },

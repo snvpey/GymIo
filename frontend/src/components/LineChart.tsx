@@ -3,6 +3,7 @@ import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
+import { formatDecimal } from "@/utils/format";
 
 const HEIGHT = 180;
 const PADDING = 16;
@@ -39,7 +40,7 @@ function niceStep(range: number, targetTicks: number): number {
 }
 
 function formatValue(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return formatDecimal(value);
 }
 
 function formatBubbleDate(date: Date, includeYear: boolean): string {

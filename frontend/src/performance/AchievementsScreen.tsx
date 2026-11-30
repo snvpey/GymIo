@@ -1,5 +1,6 @@
+import { BackLink } from "@/components/BackLink";
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -45,9 +46,7 @@ export function AchievementsScreen({ onBack }: { onBack: () => void }) {
     <ScrollView
       style={[styles.container, { backgroundColor: tokens.groupedBackground }]}
       contentContainerStyle={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl }}>
-      <Pressable onPress={onBack}>
-        <Text style={[styles.backLink, { color: tokens.accent }]}>{"‹ " + t("workouts.back")}</Text>
-      </Pressable>
+      <BackLink label={t("workouts.back")} onPress={onBack} />
 
       <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("achievements.title")}</Text>
       <Text style={{ color: tokens.textSecondary, marginBottom: spacing.md }}>
@@ -106,7 +105,6 @@ function CategorySection({ category, achievements }: { category: AchievementCate
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: spacing.lg },
-  backLink: { fontSize: typography.body.fontSize, marginBottom: spacing.lg },
   title: { ...typography.title },
   section: { marginTop: spacing.md },
   sectionLabel: {

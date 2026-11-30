@@ -13,6 +13,7 @@ import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { formatCalendarDate } from "@/utils/format";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
@@ -134,7 +135,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
             label={t("profile.birthDate")}
-            displayValue={values.birthDate ?? t("profile.notSpecified")}
+            displayValue={values.birthDate ? formatCalendarDate(values.birthDate) : t("profile.notSpecified")}
             isEditing={editingField === "birthDate"}
             onStartEdit={() => startEdit("birthDate")}
             onConfirm={save}

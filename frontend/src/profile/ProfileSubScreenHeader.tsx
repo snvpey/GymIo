@@ -5,7 +5,6 @@ import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
-import { PROFILE_ACCENT } from "./profileDesign";
 
 /**
  * Fixed header matching the Figma profile mockup (back chevron / centered title / right action)
@@ -44,7 +43,7 @@ export function ProfileSubScreenHeader({
           style={[styles.sideSlot, styles.rightSlot]}>
           <Text
             style={{
-              color: onRightPress && !rightDisabled ? PROFILE_ACCENT : tokens.textTertiary,
+              color: onRightPress && !rightDisabled ? tokens.textPrimary : tokens.textTertiary,
               ...typography.caption,
               fontWeight: "600",
               textAlign: "right",

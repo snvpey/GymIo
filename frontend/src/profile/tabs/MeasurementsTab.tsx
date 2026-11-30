@@ -14,8 +14,8 @@ import { BodyMeasurement, Sex, UserProfile, userService } from "@/services/userS
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { showAlert } from "@/utils/alert";
+import { formatDecimal } from "@/utils/format";
 import {
-  PROFILE_ACCENT,
   PROFILE_CARD_RADIUS,
   PROFILE_CARD_SHADOW,
   PROFILE_POSITIVE_DELTA_ON_DARK,
@@ -37,7 +37,7 @@ function formatDelta(current: number | null, previous: number | null, unit: stri
   const delta = current - previous;
   if (Math.abs(delta) < 0.05) return null;
   const sign = delta > 0 ? "+" : "−";
-  return `${sign}${Math.abs(delta).toFixed(1)} ${unit}`;
+  return `${sign}${formatDecimal(Math.abs(delta))} ${unit}`;
 }
 
 type SubTab = "mesures" | "progression" | "historique";
@@ -142,7 +142,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
         {weightChangePercent != null && (
           <Text style={{ color: weightChangePercent <= 0 ? "#23845b" : tokens.error, fontSize: 13 }}>
             {weightChangePercent > 0 ? "+" : ""}
-            {weightChangePercent.toFixed(1)} %
+            {formatDecimal(weightChangePercent)} %
           </Text>
         )}
       </View>
@@ -154,7 +154,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
           return (
             <View
               key={m.id}
-              style={[styles.bar, { height: Math.max(8, heightRatio * 72), backgroundColor: isLast ? PROFILE_ACCENT : tokens.surfaceSecondary }]}
+              style={[styles.bar, { height: Math.max(8, heightRatio * 72), backgroundColor: isLast ? tokens.accent : tokens.surfaceSecondary }]}
             />
           );
         })}
@@ -240,19 +240,19 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                 <View style={styles.summaryRow}>
                   <View style={styles.summaryStat}>
                     <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${latest.weightKg} kg` : "—"}</Text>
+                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} kg` : "—"}</Text>
                     {formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg") && (
                       <Text style={styles.summaryStatDelta}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg")}</Text>
                     )}
                   </View>
                   <View style={styles.summaryStat}>
                     <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryHeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${latest.heightCm} cm` : "—"}</Text>
+                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} cm` : "—"}</Text>
                   </View>
                   {latest.waistCircumferenceCm != null && (
                     <View style={styles.summaryStat}>
                       <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWaist")}</Text>
-                      <Text style={styles.summaryStatValue}>{latest.waistCircumferenceCm} cm</Text>
+                      <Text style={styles.summaryStatValue}>{formatDecimal(latest.waistCircumferenceCm)} cm</Text>
                       {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm") && (
                         <Text style={styles.summaryStatDelta}>
                           {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm")}
@@ -288,7 +288,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                          {m.weightKg != null ? `${m.weightKg} kg` : "—"}
+                          {m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : "—"}
                         </Text>
                         <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
                           {new Date(m.measuredAt).toLocaleDateString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
@@ -334,7 +334,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                      {[m.weightKg != null ? `${m.weightKg} kg` : null, m.heightCm != null ? `${m.heightCm} cm` : null]
+                      {[m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : null, m.heightCm != null ? `${formatDecimal(m.heightCm)} cm` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>

@@ -9,13 +9,12 @@ import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
 import { AuthGate, AuthGateMode } from "@/auth/AuthGate";
 import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
-import { EmailVerificationBanner } from "@/auth/EmailVerificationBanner";
 import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { LoadingState } from "@/components/LoadingState";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
-import { WorkoutInProgressBanner } from "@/components/WorkoutInProgressBanner";
+import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
 import { sessionService } from "@/services/sessionService";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
@@ -107,9 +106,9 @@ export function RootNavigator() {
       {status === "unauthenticated" && !accountLink && <AuthGate initialMode={authInitialMode} />}
       {status === "authenticated" && !accountLink && (
         <TermsGate>
-          <MainTabs />
-          <WorkoutInProgressBanner />
-          <EmailVerificationBanner />
+          <TopBanners>
+            <MainTabs />
+          </TopBanners>
         </TermsGate>
       )}
     </NavigationContainer>

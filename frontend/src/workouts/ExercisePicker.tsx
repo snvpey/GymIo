@@ -194,7 +194,7 @@ function PickerRow({
         )}
       </View>
       <View style={styles.rowText}>
-        <Text numberOfLines={1} style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
+        <Text numberOfLines={2} style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
           {exercise.name}
         </Text>
         {primary.length > 0 && (

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialTopTabBarProps } from "@react-navigation/material-top-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -44,6 +44,9 @@ export const FLOATING_TAB_BAR_CLEARANCE = FLOATING_TAB_BAR_HEIGHT + spacing.md +
 export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTabBarProps) {
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  // As wide as the phone allows (16 pt margins), capped so it stays a floating pill on big screens.
+  const barWidth = Math.min(windowWidth - spacing.lg * 2, 380);
 
   const focusedOptions = descriptors[state.routes[state.index].key].options as { tabBarStyle?: { display?: string } };
   if (focusedOptions.tabBarStyle?.display === "none") {
@@ -52,7 +55,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTa
 
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, { bottom: insets.bottom + spacing.md }]}>
-      <View style={[styles.bar, { backgroundColor: tokens.surface, borderTopColor: tokens.separator }]}>
+      <View style={[styles.bar, { width: barWidth, backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const label = (options.title ?? route.name) as string;
@@ -68,9 +71,19 @@ export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTa
           };
 
           return (
-            <Pressable key={route.key} testID={`tab-${route.name}`} onPress={onPress} style={styles.tab} hitSlop={4}>
+            <Pressable
+              key={route.key}
+              testID={`tab-${route.name}`}
+              onPress={onPress}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}>
               {iconName && <Ionicons name={iconName} size={22} color={color} />}
-              <Text style={[styles.label, { color }]} numberOfLines={2}>
+              <Text
+                style={[styles.label, { color, fontWeight: focused ? "600" : "500" }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
                 {label}
               </Text>
             </Pressable>
@@ -89,15 +102,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   bar: {
-    width: 320,
-    height: 72,
-    borderTopWidth: 1,
+    height: 64,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.pill,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -105,13 +116,15 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   tab: {
-    width: 48,
+    flex: 1,
+    height: "100%",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 3,
   },
   label: {
     fontSize: 10,
+    letterSpacing: -0.1,
     textAlign: "center",
   },
 });
