@@ -152,6 +152,10 @@ DTOs, jamais les entités JPA directement (règle section 60).
   Twilio Verify (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`).
   Sans clé, les e-mails sont seulement loggés et la vérification SMS accepte
   `GYMIO_SMS_DEV_CODE` (123456 en dev, vide ailleurs, ce qui rend la fonction indisponible).
+- Médias (KAN-116, `MediaBlobStore`) : Supabase Storage, bucket privé `gymio-media` créé au
+  démarrage s'il manque, quand `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont définis ;
+  sinon dossier local `gymio.media.storage-path` (dev, tests). L'accès passe toujours par les
+  URL signées de l'API (KAN-107), le bucket n'est jamais exposé aux clients.
 - Connexion Google (KAN-30, `com.gymio.auth.google`) : `GOOGLE_CLIENT_ID` (client OAuth
   « Application Web »). L'ID token est vérifié localement avec les clés publiques de Google
   (JWKS en cache). Vide = bouton masqué côté web et endpoint refusé.

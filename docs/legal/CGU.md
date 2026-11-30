@@ -23,9 +23,10 @@ l'Application n'est pas possible.
 - Contact : gymio.health@gmail.com
 - Hébergeurs :
   - Render Services, Inc., 525 Brannan Street Ste 300, San Francisco, CA 94107, États-Unis,
-    tél. +1 415-319-8186 (serveur de l'API et fichiers des médias, région Francfort, Allemagne) ;
+    tél. +1 415-319-8186 (serveur de l'API, région Francfort, Allemagne) ;
   - Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513, contact
-    legal@supabase.io (base de données, région eu-central-1, Francfort, Allemagne) ;
+    legal@supabase.io (base de données et fichiers des médias, région eu-central-1, Francfort,
+    Allemagne) ;
   - Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (diffusion de
     l'application web).
 
