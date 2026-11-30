@@ -33,7 +33,7 @@ function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={{ swipeEnabled: true, animationEnabled: true }}
-      tabBarPosition="bottom"
+      tabBarPosition="top"
       tabBar={(props) => <FloatingTabBar {...props} />}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
       <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
