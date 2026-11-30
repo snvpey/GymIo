@@ -13,7 +13,6 @@ import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { FrequencyStat, FrequencyTicker } from "@/components/FrequencyTicker";
 import { Card } from "@/components/Card";
-import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { LineChart } from "@/components/LineChart";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
@@ -30,6 +29,7 @@ import { Body3DView } from "@/components/body3d/Body3DView";
 import { heatmapColors } from "@/components/body3d/bodyModel";
 import { MuscleStatistics } from "@/services/statisticsService";
 import { muscleService } from "@/services/muscleService";
+import { formatDecimal } from "@/utils/format";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unit: string }[] = [
   { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unit: " kg" },
@@ -543,7 +543,7 @@ function formatSetSummary(set: SessionDetail["exercises"][number]["sets"][number
 }
 
 function formatSetNumber(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return formatDecimal(value);
 }
 
 function CalendarGrid({
@@ -576,9 +576,13 @@ function CalendarGrid({
   return (
     <Card>
       <View style={styles.calendarHeader}>
-        <Button label="‹" onPress={onPrevMonth} variant="plain" />
+        <Pressable onPress={onPrevMonth} accessibilityRole="button" accessibilityLabel={t("performance.previousMonth")} style={styles.monthNav}>
+          <Ionicons name="chevron-back" size={20} color={tokens.textPrimary} />
+        </Pressable>
         <Text style={{ color: tokens.textPrimary, fontWeight: "600", textTransform: "capitalize" }}>{monthLabel}</Text>
-        <Button label="›" onPress={onNextMonth} variant="plain" />
+        <Pressable onPress={onNextMonth} accessibilityRole="button" accessibilityLabel={t("performance.nextMonth")} style={styles.monthNav}>
+          <Ionicons name="chevron-forward" size={20} color={tokens.textPrimary} />
+        </Pressable>
       </View>
       <View style={styles.weekdayRow}>
         {WEEKDAY_LABEL_KEYS.map((key) => (
@@ -732,9 +736,12 @@ function EvolutionTab({
                 !selectedExerciseId && styles.selectorFieldDisabled,
               ]}>
               <Text style={{ color: tokens.textPrimary, ...typography.body, fontWeight: "500", flexShrink: 1 }} numberOfLines={1}>
-                {selectedExerciseId ? t(selectedMetricOption.labelKey) : "—"}
+                {selectedExerciseId ? t(selectedMetricOption.labelKey) : t("performance.evolutionWeightMetric")}
               </Text>
-              <Ionicons name={metricPickerOpen ? "chevron-up" : "chevron-down"} size={16} color={tokens.textSecondary} />
+              {/* Body weight has a single metric: no chevron, nothing to open. */}
+              {selectedExerciseId && (
+                <Ionicons name={metricPickerOpen ? "chevron-up" : "chevron-down"} size={16} color={tokens.textSecondary} />
+              )}
             </Pressable>
           </View>
         </View>
@@ -1032,6 +1039,7 @@ const styles = StyleSheet.create({
   metricCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md },
   statsColumn: { gap: spacing.sm },
   statCard: { borderRadius: radius.md, padding: spacing.md },
+  monthNav: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   calendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
   weekdayRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
   weekdayLabel: { width: "14.28%", textAlign: "center", fontSize: typography.caption.fontSize },

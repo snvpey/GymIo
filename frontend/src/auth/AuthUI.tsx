@@ -36,14 +36,14 @@ export function AuthMonogram({ size = 52 }: { size?: number }) {
   );
 }
 
-/** GYMIO eyebrow + big title + description, shared by every screen in this flow. */
+/** Big title + description, shared by every screen in this flow (the "GYMIO" eyebrow above the
+ * title was dropped: the title carries the screen on its own). */
 export function AuthIntro({ title, description }: { title: string; description: string }) {
   const { tokens } = useTheme();
   return (
-    <View style={{ gap: spacing.xs, width: "100%" }}>
-      <Text style={{ color: tokens.textSecondary, fontSize: 11, fontWeight: "800", letterSpacing: 1.1 }}>GYMIO</Text>
+    <View style={{ gap: spacing.sm, width: "100%" }}>
       <Text style={{ color: tokens.textPrimary, ...typography.largeTitle, fontSize: 28, lineHeight: 34 }}>{title}</Text>
-      <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{description}</Text>
+      <Text style={{ color: tokens.textSecondary, ...typography.callout, lineHeight: 21 }}>{description}</Text>
     </View>
   );
 }

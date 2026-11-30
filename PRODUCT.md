@@ -6,7 +6,7 @@
 
 ios
 
-L'app sort sur iOS et Android avec un seul et même design, inspiré des principes d'Apple. iOS sert de référence (HIG, iPhone en priorité, intégration Apple Santé) ; Android reprend le même langage visuel, sans adaptation Material.
+L'app sort uniquement sur iOS pour l'instant (iPhone en priorité, HIG, intégration Apple Santé). La version web est abandonnée. Une version Android est prévue plus tard : la branche `vanilla` garde tout le développement sans le spécifique Apple pour la préparer, et elle reprendra le même langage visuel, sans adaptation Material.
 
 ## Users
 

@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/BackLink";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -94,9 +95,7 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
       scrollEnabled={!bodyLocked}
       style={[styles.container, { backgroundColor: tokens.groupedBackground }]}
       contentContainerStyle={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl }}>
-      <Pressable onPress={onBack}>
-        <Text style={[styles.backLink, { color: tokens.accent }]}>{"‹ " + t("builder.back")}</Text>
-      </Pressable>
+      <BackLink label={t("builder.back")} onPress={onBack} />
 
       <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("builder.title")}</Text>
 
@@ -493,7 +492,6 @@ function SavedPrograms() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: spacing.lg },
-  backLink: { fontSize: typography.body.fontSize, marginBottom: spacing.lg },
   title: { ...typography.title, marginBottom: spacing.md },
   label: {
     fontSize: typography.caption.fontSize,

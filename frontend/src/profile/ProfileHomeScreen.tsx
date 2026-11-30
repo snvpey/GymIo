@@ -15,7 +15,7 @@ import { performanceService } from "@/services/performanceService";
 import { pickImageFromLibrary } from "@/services/mediaPicker";
 import { mediaService } from "@/services/mediaService";
 import { isHealthKitPlatform } from "@/services/healthKitService";
-import { PROFILE_ACCENT, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
 import { PrivacyTab } from "./tabs/PrivacyTab";
 import { MeasurementsTab } from "./tabs/MeasurementsTab";
 import { IdentityTab } from "./tabs/IdentityTab";
@@ -164,7 +164,8 @@ export function ProfileHomeScreen() {
             {profile.displayName}
           </Text>
           <View style={styles.levelBadge}>
-            <Text style={styles.levelBadgeText}>⚡ {t(levelLabelKey)}</Text>
+            <Ionicons name="flash" size={12} color="#000000" />
+            <Text style={styles.levelBadgeText}>{t(levelLabelKey)}</Text>
           </View>
         </View>
       </View>
@@ -194,11 +195,11 @@ export function ProfileHomeScreen() {
               <Pressable
                 key={tab.key}
                 onPress={() => setActiveTab(tab.key)}
-                style={[styles.tabPillItem, isActive && { backgroundColor: PROFILE_ACCENT }]}>
+                style={[styles.tabPillItem, isActive && { backgroundColor: tokens.accent }]}>
                 <Text
                   style={[
                     styles.tabPillLabel,
-                    { color: isActive ? "#FFFFFF" : tokens.textSecondary, fontWeight: isActive ? "600" : "500" },
+                    { color: isActive ? tokens.onAccent : tokens.textSecondary, fontWeight: isActive ? "600" : "500" },
                   ]}
                   numberOfLines={1}>
                   {t(tab.labelKey)}
@@ -228,8 +229,8 @@ const styles = StyleSheet.create({
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
-    borderWidth: 3,
-    borderColor: PROFILE_ACCENT,
+    borderWidth: 2,
+    borderColor: "#F2F2F2",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: PROFILE_ACCENT,
+    backgroundColor: "#F2F2F2",
     borderWidth: 2,
     borderColor: PROFILE_SUMMARY_CARD_BG,
     alignItems: "center",
@@ -250,8 +251,16 @@ const styles = StyleSheet.create({
   },
   avatarError: { color: "#FF453A", fontSize: 12, marginTop: 2 },
   heroName: { color: "#FFFFFF", fontSize: 22, fontWeight: "700", marginTop: spacing.xs },
-  levelBadge: { backgroundColor: PROFILE_ACCENT, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 4 },
-  levelBadgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  levelBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#F2F2F2",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  levelBadgeText: { color: "#000000", fontSize: 12, fontWeight: "600" },
   statsBar: {
     flexDirection: "row",
     backgroundColor: PROFILE_SUMMARY_CARD_BG,

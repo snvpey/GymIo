@@ -17,7 +17,7 @@ import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { statisticsService } from "@/services/statisticsService";
 import { performanceService } from "@/services/performanceService";
-import { MUSCLE_GAUGE_COLORS, PROFILE_POSITIVE_DELTA_ON_DARK } from "@/profile/profileDesign";
+import { PROFILE_POSITIVE_DELTA_ON_DARK } from "@/profile/profileDesign";
 import { VaultScreen } from "./VaultScreen";
 
 const ACTIVITY_WEEKS = 7;
@@ -127,7 +127,7 @@ export function HomeScreen() {
           <Card>
             <View style={styles.streakHeaderRow}>
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
-              <Ionicons name="flame" size={22} color={MUSCLE_GAUGE_COLORS[0]} />
+              <Ionicons name="flame" size={22} color={tokens.textPrimary} />
             </View>
             <Text style={{ color: tokens.textPrimary, ...styles.streakNumber }}>
               {streakQuery.data?.currentStreakDays ?? 0}
@@ -153,11 +153,12 @@ export function HomeScreen() {
         <FadeSlideIn index={2}>
           <Card>
             <View style={styles.cardHeaderRow}>
-              <Text style={{ color: tokens.textPrimary, ...typography.headline, flexShrink: 1 }} numberOfLines={1}>
+              {/* The title keeps its full width; the period label gives way first on narrow phones. */}
+              <Text style={{ color: tokens.textPrimary, ...typography.headline, flexShrink: 0 }} numberOfLines={1}>
                 {t("home.muscleFocusTitle")}
               </Text>
               <Text
-                style={[styles.eyebrow, { color: tokens.textSecondary, marginBottom: 0 }]}
+                style={[styles.eyebrow, { color: tokens.textSecondary, marginBottom: 0, flexShrink: 1, textAlign: "right" }]}
                 numberOfLines={1}>
                 {t("home.muscleFocusPeriod")}
               </Text>
@@ -204,12 +205,16 @@ export function HomeScreen() {
               <View style={styles.recordList}>
                 {topRecords.map((record, index) => (
                   <View key={record.exerciseId} style={styles.recordRow}>
+                    {/* Neutral rank chips: red and orange are kept for muscle states (PRODUCT.md), and
+                        these used the muscle gauge colors. */}
                     <View
                       style={[
                         styles.recordRankBadge,
-                        { backgroundColor: MUSCLE_GAUGE_COLORS[index] ?? MUSCLE_GAUGE_COLORS[MUSCLE_GAUGE_COLORS.length - 1] },
+                        { backgroundColor: index === 0 ? tokens.accent : tokens.surfaceSecondary },
                       ]}>
-                      <Text style={styles.recordRankText}>{String(index + 1).padStart(2, "0")}</Text>
+                      <Text style={[styles.recordRankText, { color: index === 0 ? tokens.onAccent : tokens.textPrimary }]}>
+                        {index + 1}
+                      </Text>
                     </View>
                     <View style={styles.recordExercise}>
                       <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{record.exerciseName}</Text>
@@ -230,10 +235,7 @@ export function HomeScreen() {
         <FadeSlideIn index={4}>
           <Card>
             <View style={styles.cardHeaderRow}>
-              <View>
-                <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.activityEyebrow")}</Text>
-                <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("home.activityTitle")}</Text>
-              </View>
+              <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("home.activityTitle")}</Text>
               <Text style={[styles.activityCount, { color: tokens.textPrimary }]}>
                 {activeDaysInWindow} {t("home.activitySessions")}
               </Text>
@@ -365,9 +367,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   recordRankText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "800",
+    fontSize: 12,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   recordExercise: {
     flex: 1,

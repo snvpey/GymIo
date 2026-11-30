@@ -7,7 +7,7 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { spacing } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
-import { PROFILE_ACCENT, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
 
 const THEME_OPTIONS: { value: ThemePreference; icon: keyof typeof Ionicons.glyphMap; labelKey: string; descriptionKey: string }[] = [
   { value: "automatic", icon: "phone-portrait-outline", labelKey: "profile.appearanceAutomatic", descriptionKey: "profile.appearanceSystemDescription" },
@@ -52,8 +52,8 @@ export function ProfileAppearanceScreen() {
                     },
                     { backgroundColor: selected ? tokens.surfaceSecondary : "transparent" },
                   ]}>
-                  <View style={[styles.themeIcon, { backgroundColor: selected ? PROFILE_ACCENT : tokens.groupedBackground }]}>
-                    <Ionicons name={option.icon} size={20} color={selected ? "#ffffff" : tokens.textSecondary} />
+                  <View style={[styles.themeIcon, { backgroundColor: selected ? tokens.accent : tokens.groupedBackground }]}>
+                    <Ionicons name={option.icon} size={20} color={selected ? tokens.onAccent : tokens.textSecondary} />
                   </View>
                   <View style={styles.themeTextColumn}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t(option.labelKey)}</Text>
@@ -62,9 +62,9 @@ export function ProfileAppearanceScreen() {
                   <View
                     style={[
                       styles.radioOuter,
-                      { borderColor: selected ? PROFILE_ACCENT : tokens.separator, backgroundColor: selected ? PROFILE_ACCENT : "transparent" },
+                      { borderColor: selected ? tokens.accent : tokens.separator, backgroundColor: selected ? tokens.accent : "transparent" },
                     ]}>
-                    {selected && <View style={styles.radioInner} />}
+                    {selected && <View style={[styles.radioInner, { backgroundColor: tokens.onAccent }]} />}
                   </View>
                 </Pressable>
               );
@@ -80,9 +80,9 @@ export function ProfileAppearanceScreen() {
               <Text style={styles.previewMeta}>42 min</Text>
             </View>
             <View style={styles.previewInnerCard}>
-              <View style={[styles.previewIndicator, { backgroundColor: PROFILE_ACCENT }]} />
+              <View style={[styles.previewIndicator, { backgroundColor: "#F2F2F2" }]} />
               <View style={styles.previewTextColumn}>
-                <Text style={styles.previewInnerTitle}>Force — Haut du corps</Text>
+                <Text style={styles.previewInnerTitle}>Force, haut du corps</Text>
                 <Text style={styles.previewInnerMeta}>6 exercices · Intensité modérée</Text>
               </View>
             </View>

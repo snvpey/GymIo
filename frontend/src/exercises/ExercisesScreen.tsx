@@ -198,17 +198,21 @@ export function ExercisesScreen() {
           styles.listHeader,
           { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
         ]}>
+        {/* Large title first, search field under it: the iOS order (was the other way round). */}
+        <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
         <Pressable
           onPress={() => setShowNameSearch(true)}
+          accessibilityRole="search"
           style={({ pressed }) => [
             styles.searchBarFull,
             { backgroundColor: tokens.surfaceSecondary },
             pressed && styles.pressed,
           ]}>
-          <Ionicons name="search" size={16} color={tokens.textSecondary} />
-          <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("exercises.searchByName")}</Text>
+          <Ionicons name="search" size={17} color={tokens.textSecondary} />
+          <Text style={{ color: tokens.textSecondary, fontSize: 15 }} numberOfLines={1}>
+            {t("exercises.searchByName")}
+          </Text>
         </Pressable>
-        <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
       </View>
 
       <ScrollView
@@ -304,7 +308,7 @@ function ExoCard({ exercise, onPress }: { exercise: ExerciseSummary; onPress: ()
           </View>
         )}
       </View>
-      <Text numberOfLines={1} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", flex: 1 }}>
+      <Text numberOfLines={2} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", lineHeight: 20, flex: 1 }}>
         {exercise.name}
       </Text>
     </Pressable>
@@ -749,12 +753,12 @@ export function CreateExerciseForm({
         {mediaError && <Text style={{ color: tokens.error, marginTop: spacing.sm }}>{mediaError}</Text>}
 
         <View style={styles.muscleSectionHeader}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: tokens.textPrimary, ...typography.body, fontWeight: "500" }}>{t("exercises.muscles")}</Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("exercises.muscleSelectorHint")}</Text>
           </View>
-          <View style={[styles.countPill, { backgroundColor: tokens.surfaceSecondary }]}>
-            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+          <View style={[styles.countPill, { backgroundColor: tokens.surfaceSecondary, flexShrink: 0 }]}>
+            <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
               {t("exercises.musclesSelectedCount", { count: selectedCount })}
             </Text>
           </View>

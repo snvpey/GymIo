@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
+import { useDeviceInsets } from "@/components/TopBanners";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
@@ -45,6 +46,8 @@ export function SessionScreen({
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
+  // The add-exercise picker is a full-screen Modal covering the top banners: real status bar inset.
+  const deviceInsets = useDeviceInsets();
   const queryClient = useQueryClient();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const cardOffsets = useRef<Record<number, number>>({});
@@ -177,7 +180,8 @@ export function SessionScreen({
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md }}>
         <View style={[styles.progressCard, { backgroundColor: tokens.surface }]}>
           <View style={styles.progressHeading}>
-            <View style={{ gap: 2 }}>
+            {/* flex + minWidth 0: a long workout name wraps instead of pushing the timer off the card. */}
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{session.workoutName}</Text>
               <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
                 {t("session.exercisesProgress", { done: performedCount, total: totalCount })}
@@ -190,8 +194,10 @@ export function SessionScreen({
               )}
             </View>
             {inProgress && (
-              <View style={{ alignItems: "flex-end", gap: 2 }}>
-                <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{formatElapsed(elapsedSeconds)}</Text>
+              <View style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
+                <Text style={{ color: tokens.textPrimary, ...typography.headline, fontVariant: ["tabular-nums"] }}>
+                  {formatElapsed(elapsedSeconds)}
+                </Text>
                 <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("session.elapsedTime")}</Text>
               </View>
             )}
@@ -278,7 +284,7 @@ export function SessionScreen({
         visible={addExerciseVisible}
         animationType="slide"
         onRequestClose={() => setAddExerciseVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: tokens.groupedBackground, paddingTop: insets.top }}>
+        <View style={{ flex: 1, backgroundColor: tokens.groupedBackground, paddingTop: deviceInsets.top }}>
           <View style={[styles.addExerciseModalHeader, { borderBottomColor: tokens.separator }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.title }}>{t("session.addExerciseTitle")}</Text>
             <Pressable

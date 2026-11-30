@@ -2,11 +2,10 @@ import { ViewStyle } from "react-native";
 
 /**
  * Visual language specific to the Profile section's Figma mockup (fileKey wmNosOg75hjCvFH0mDZJoS,
- * node 82:23) - a warm cream background and a blue accent, which is intentionally different from
- * the rest of the app's monochrome black/white token system (see theme/tokens.ts). Scoped to this
- * one folder rather than touching the shared tokens, which every other screen also reads from.
+ * node 82:23): a warm cream background in light mode and the dark Hero card. The mockup's blue
+ * accent was dropped: PRODUCT.md keeps the app grayscale (no Apple blue), so selected states use
+ * the shared tokens.accent like every other screen.
  */
-export const PROFILE_ACCENT = "#1769ff";
 export const PROFILE_BACKGROUND_LIGHT = "#f4f1ec";
 export const PROFILE_CARD_RADIUS = 16;
 export const PROFILE_SUMMARY_CARD_BG = "#1d1d1f";

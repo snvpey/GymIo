@@ -1,27 +1,22 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { spacing } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import { radius, spacing } from "@/theme/tokens";
 import { authService } from "@/services/authService";
 import { accountErrorMessage } from "./accountErrors";
-import { useAuthStore } from "./useAuthStore";
 
 /**
  * Reminder shown while the e-mail address is not confirmed. The account stays fully usable; the
  * banner can be hidden for the current session and comes back at the next app start.
+ * Placed by TopBanners (in the layout flow, above the tabs), which also decides when it shows.
  */
-export function EmailVerificationBanner() {
+export function EmailVerificationBanner({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const emailVerified = useAuthStore((state) => state.user?.emailVerified);
-  const [dismissed, setDismissed] = useState(false);
+  const { tokens } = useTheme();
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  // undefined = user not loaded yet (offline start) or an older backend: show nothing.
-  if (emailVerified !== false || dismissed) return null;
 
   const resend = async () => {
     setSending(true);
@@ -36,52 +31,65 @@ export function EmailVerificationBanner() {
   };
 
   return (
-    <View testID="email-verification-banner" style={[styles.wrapper, { top: insets.top + spacing.xs }]} pointerEvents="box-none">
-      <View style={styles.banner}>
-        <Ionicons name="mail-unread-outline" size={18} color="#FFFFFF" />
-        <View style={styles.textColumn}>
-          <Text style={styles.title} numberOfLines={1}>
-            {t("account.bannerUnverified")}
-          </Text>
-          {message ? (
-            <Text style={styles.subtitle} numberOfLines={2}>
-              {message}
-            </Text>
-          ) : (
-            <Pressable onPress={resend} disabled={sending} hitSlop={6}>
-              {sending ? (
-                <ActivityIndicator size="small" color="#FFFFFF" style={{ alignSelf: "flex-start" }} />
-              ) : (
-                <Text style={styles.action}>{t("account.bannerResend")}</Text>
-              )}
-            </Pressable>
-          )}
-        </View>
-        <Pressable
-          onPress={() => setDismissed(true)}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t("account.bannerDismiss")}>
-          <Ionicons name="close" size={18} color="#FFFFFF" />
-        </Pressable>
+    <View
+      testID="email-verification-banner"
+      style={[styles.banner, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+      <View style={[styles.icon, { backgroundColor: tokens.surfaceSecondary }]}>
+        <Ionicons name="mail-unread-outline" size={18} color={tokens.textPrimary} />
       </View>
+      <View style={styles.textColumn}>
+        <Text style={[styles.title, { color: tokens.textPrimary }]} numberOfLines={1}>
+          {t("account.bannerUnverified")}
+        </Text>
+        {message ? (
+          <Text style={[styles.subtitle, { color: tokens.textSecondary }]} numberOfLines={2}>
+            {message}
+          </Text>
+        ) : (
+          <Pressable
+            onPress={resend}
+            disabled={sending}
+            hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
+            accessibilityRole="button"
+            style={styles.resend}>
+            {sending ? (
+              <ActivityIndicator size="small" color={tokens.textSecondary} />
+            ) : (
+              <Text style={[styles.resendLabel, { color: tokens.textSecondary }]} numberOfLines={1}>
+                {t("account.bannerResend")}
+              </Text>
+            )}
+          </Pressable>
+        )}
+      </View>
+      <Pressable
+        onPress={onDismiss}
+        hitSlop={8}
+        style={styles.close}
+        accessibilityRole="button"
+        accessibilityLabel={t("account.bannerDismiss")}>
+        <Ionicons name="close" size={16} color={tokens.textSecondary} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: "absolute", left: spacing.md, right: spacing.md, zIndex: 90, elevation: 90 },
   banner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: 14,
-    backgroundColor: "#1C1C1EF2",
+    paddingVertical: 10,
+    paddingLeft: 10,
+    paddingRight: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  textColumn: { flex: 1, gap: 2 },
-  title: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
-  subtitle: { color: "rgba(255,255,255,0.8)", fontSize: 12 },
-  action: { color: "#FFFFFF", fontSize: 12, fontWeight: "600", textDecorationLine: "underline" },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  textColumn: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 13, fontWeight: "600" },
+  subtitle: { fontSize: 12 },
+  resend: { alignSelf: "flex-start" },
+  resendLabel: { fontSize: 12, fontWeight: "600", textDecorationLine: "underline" },
+  close: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
 });
