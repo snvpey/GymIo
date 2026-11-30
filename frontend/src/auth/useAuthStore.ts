@@ -1,7 +1,7 @@
 import { secureStorage } from "@/utils/secureStorage";
 import { create } from "zustand";
 import { ApiError, setAuthTokenProvider } from "@/services/apiClient";
-import { AppleCredentialInput, authService, RegisterInput, UserSummary } from "@/services/authService";
+import { authService, RegisterInput, UserSummary } from "@/services/authService";
 
 const TOKEN_STORAGE_KEY = "gymio.auth.token";
 
@@ -20,7 +20,6 @@ interface AuthState {
   login: (identifier: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
-  loginWithApple: (input: AppleCredentialInput) => Promise<void>;
   logout: () => Promise<void>;
   /** Re-reads /auth/me (after confirming the e-mail, for example). Silent on failure. */
   refreshUser: () => Promise<void>;
@@ -66,12 +65,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   loginWithGoogle: async (idToken) => {
     const response = await authService.loginWithGoogle(idToken);
-    await secureStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
-    set({ status: "authenticated", token: response.accessToken, user: response.user });
-  },
-
-  loginWithApple: async (input) => {
-    const response = await authService.loginWithApple(input);
     await secureStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
     set({ status: "authenticated", token: response.accessToken, user: response.user });
   },

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -10,8 +10,6 @@ import { spacing, radius, typography } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { useAuthStore } from "./useAuthStore";
 import { GoogleSignInButton } from "./google/GoogleSignInButton";
-import { AppleSignInButton } from "./apple/AppleSignInButton";
-import type { AppleCredentialInput } from "@/services/authService";
 import { accountErrorMessage } from "./accountErrors";
 
 // The brand reel - a dark and a light cut, picked per theme mode (see `themeMode` below).
@@ -32,7 +30,7 @@ type Mode = "initial" | "signin";
  * "create account" CTA or (once "Sign in" is tapped) the sign-in options, matching the Hinge
  * reference the design was pulled from. E-mail is wired everywhere. Google: web (KAN-30) and
  * native once GOOGLE_CLIENT_ID (backend) and, on iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID are set.
- * Apple: iOS only. Phone (and Google when not configured) surface a "coming soon" notice instead
+ * Phone (and Google when not configured) surface a "coming soon" notice instead
  * of failing silently.
  */
 export function WelcomeScreen({
@@ -47,7 +45,6 @@ export function WelcomeScreen({
   const insets = useSafeAreaInsets();
   const login = useAuthStore((state) => state.login);
   const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
-  const loginWithApple = useAuthStore((state) => state.loginWithApple);
 
   const [mode, setMode] = useState<Mode>("initial");
   const [devLoggingIn, setDevLoggingIn] = useState(false);
@@ -83,20 +80,12 @@ export function WelcomeScreen({
     }
   };
 
-  const onAppleCredential = async (credential: AppleCredentialInput) => {
-    try {
-      await loginWithApple(credential);
-    } catch (e) {
-      showAlert(accountErrorMessage(e, t));
-    }
-  };
-
   // The provider sheet itself failed (no network, misconfigured client...). Cancel is silent.
   const onSocialError = () => {
     showAlert(t("auth.socialLoginError"));
   };
 
-  const socialPill = (icon: "logo-apple" | "logo-google", label: string, onPress: () => void, testID?: string) => (
+  const socialPill = (icon: "logo-google", label: string, onPress: () => void, testID?: string) => (
     <Pressable
       testID={testID}
       onPress={onPress}
@@ -153,16 +142,7 @@ export function WelcomeScreen({
                   </Text>
                 </Pressable>
               </FadeSlideIn>
-              {Platform.OS === "ios" && (
-                <FadeSlideIn index={1} distance={16} style={{ width: "100%" }}>
-                  <AppleSignInButton
-                    onCredential={onAppleCredential}
-                    onError={onSocialError}
-                    renderButton={(onPress) => socialPill("logo-apple", t("auth.loginWithApple"), onPress, "welcome-apple-login")}
-                  />
-                </FadeSlideIn>
-              )}
-              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
+              <FadeSlideIn index={1} distance={16} style={{ width: "100%" }}>
                 <GoogleSignInButton
                   onCredential={onGoogleCredential}
                   onError={onSocialError}
@@ -170,7 +150,7 @@ export function WelcomeScreen({
                   fallback={socialPill("logo-google", t("auth.loginWithGoogle"), notifyComingSoon)}
                 />
               </FadeSlideIn>
-              <FadeSlideIn index={Platform.OS === "ios" ? 3 : 2} distance={16} style={{ width: "100%" }}>
+              <FadeSlideIn index={2} distance={16} style={{ width: "100%" }}>
                 <Pressable
                   onPress={notifyComingSoon}
                   style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
