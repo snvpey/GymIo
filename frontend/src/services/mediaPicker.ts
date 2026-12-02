@@ -11,6 +11,8 @@ export interface PickedMedia {
   uri: string;
   fileName: string;
   mimeType: string;
+  /** Bytes, when the platform reports it (not always on the web). */
+  fileSize?: number;
 }
 
 async function ensureLibraryPermission(): Promise<boolean> {
@@ -24,9 +26,20 @@ async function ensureLibraryPermission(): Promise<boolean> {
 function toPickedMedia(result: ImagePicker.ImagePickerResult): PickedMedia | null {
   if (result.canceled || result.assets.length === 0) return null;
   const asset = result.assets[0];
-  const fileName = asset.fileName ?? asset.uri.split("/").pop() ?? `upload-${Date.now()}`;
-  const mimeType = asset.mimeType ?? guessMimeType(fileName);
-  return { uri: asset.uri, fileName, mimeType };
+  const rawName = asset.fileName ?? asset.uri.split("/").pop() ?? "";
+  const mimeType = asset.mimeType ?? guessMimeType(rawName);
+  // The backend picks the format from the extension: on the web the "name" can be a data: URL
+  // chunk with none, so rebuild one from the MIME type when it is missing.
+  const fileName = /^[^/?#]+\.[a-z0-9]{2,5}$/i.test(rawName) ? rawName : `upload-${Date.now()}.${extensionFor(mimeType)}`;
+  return { uri: asset.uri, fileName, mimeType, fileSize: asset.fileSize ?? undefined };
+}
+
+function extensionFor(mimeType: string): string {
+  const subtype = mimeType.split("/")[1]?.toLowerCase() ?? "";
+  if (subtype === "jpeg") return "jpg";
+  if (subtype === "quicktime") return "mov";
+  if (subtype === "x-m4v") return "m4v";
+  return /^[a-z0-9]{2,5}$/.test(subtype) ? subtype : "jpg";
 }
 
 function guessMimeType(fileName: string): string {
@@ -70,4 +83,29 @@ export async function pickVideoOrGifFromLibrary(): Promise<PickedMedia | null> {
     quality: 0.8,
   });
   return toPickedMedia(result);
+}
+
+/** Outcome of an avatar pick: the photo, nothing (user backed out), or access refused. */
+export type AvatarPickResult = { kind: "picked"; media: PickedMedia } | { kind: "cancelled" } | { kind: "denied" };
+
+async function ensureCameraPermission(): Promise<boolean> {
+  const current = await ImagePicker.getCameraPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  const requested = await ImagePicker.requestCameraPermissionsAsync();
+  return requested.granted;
+}
+
+/**
+ * Profile photo from the library or the camera (GYM-125): square crop in the system editor, then
+ * JPEG compression, so what gets uploaded is a small square image. Unlike the pickers above, a
+ * refused permission is reported, so the screen can say how to allow it.
+ */
+export async function pickAvatar(source: "library" | "camera"): Promise<AvatarPickResult> {
+  const granted = source === "camera" ? await ensureCameraPermission() : await ensureLibraryPermission();
+  if (!granted) return { kind: "denied" };
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
+  const result = source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const media = toPickedMedia(result);
+  return media ? { kind: "picked", media } : { kind: "cancelled" };
 }

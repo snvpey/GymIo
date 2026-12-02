@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -13,7 +13,10 @@ import { ProfileSkeleton } from "@/components/ScreenSkeletons";
 import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { performanceService } from "@/services/performanceService";
-import { pickImageFromLibrary } from "@/services/mediaPicker";
+import { pickAvatar } from "@/services/mediaPicker";
+import { ApiError } from "@/services/apiClient";
+import { Avatar } from "@/components/Avatar";
+import { AvatarAction, AvatarActionSheet } from "./AvatarActionSheet";
 import { mediaService } from "@/services/mediaService";
 import { isHealthKitPlatform } from "@/services/healthKitService";
 import { PROFILE_SUMMARY_CARD_BG, PROFILE_SURFACE_ON_DARK, profileScreenBackground } from "./profileDesign";
@@ -22,6 +25,17 @@ import { MeasurementsTab } from "./tabs/MeasurementsTab";
 import { IdentityTab } from "./tabs/IdentityTab";
 
 const AVATAR_SIZE = 92;
+// Same limit as the backend (UserService.AVATAR_MAX_BYTES).
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+
+function avatarErrorKey(error: unknown): string {
+  if (error instanceof ApiError) {
+    const code = error.problem.errorCode;
+    if (code === "media.unsupported-type" || code === "user.avatar-unsupported-type") return "profile.avatarUnsupportedType";
+    if (code === "user.avatar-too-large" || error.problem.status === 413) return "profile.avatarTooLarge";
+  }
+  return "profile.avatarUploadError";
+}
 
 const LEVEL_LABEL_KEYS: Record<string, string> = {
   BEGINNER: "profile.levelBeginner",
@@ -86,16 +100,40 @@ export function ProfileHomeScreen() {
     onSuccess: (updated) => queryClient.setQueryData(["profile"], updated),
   });
 
-  const handlePickAvatar = async () => {
-    const picked = await pickImageFromLibrary();
-    if (!picked) return;
+  const [avatarSheetVisible, setAvatarSheetVisible] = useState(false);
+
+  // GYM-125: library, camera or removal, with a message the user can act on for each failure.
+  const handleAvatarAction = async (action: AvatarAction) => {
+    setAvatarSheetVisible(false);
     setAvatarError(null);
+    if (action === "remove") {
+      setAvatarUploading(true);
+      try {
+        await updateAvatarMutation.mutateAsync(null);
+      } catch {
+        setAvatarError(t("profile.avatarRemoveError"));
+      } finally {
+        setAvatarUploading(false);
+      }
+      return;
+    }
+
+    const picked = await pickAvatar(action);
+    if (picked.kind === "cancelled") return;
+    if (picked.kind === "denied") {
+      setAvatarError(t(action === "camera" ? "profile.avatarCameraDenied" : "profile.avatarLibraryDenied"));
+      return;
+    }
+    if ((picked.media.fileSize ?? 0) > AVATAR_MAX_BYTES) {
+      setAvatarError(t("profile.avatarTooLarge"));
+      return;
+    }
     setAvatarUploading(true);
     try {
-      const url = await mediaService.upload(picked);
+      const url = await mediaService.upload(picked.media);
       await updateAvatarMutation.mutateAsync(url);
-    } catch {
-      setAvatarError(t("profile.avatarUploadError"));
+    } catch (error) {
+      setAvatarError(t(avatarErrorKey(error)));
     } finally {
       setAvatarUploading(false);
     }
@@ -152,19 +190,31 @@ export function ProfileHomeScreen() {
         </View>
 
         <View style={styles.heroIdentity}>
-          <Pressable onPress={handlePickAvatar} disabled={avatarUploading} style={styles.avatarRing}>
-            {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={34} color="#98989D" />
-              </View>
-            )}
+          <Pressable
+            testID="profile-avatar"
+            onPress={() => setAvatarSheetVisible(true)}
+            disabled={avatarUploading}
+            style={styles.avatarRing}
+            accessibilityRole="button"
+            accessibilityLabel={t("profile.avatarChangeLabel")}>
+            <Avatar
+              uri={avatarUrl}
+              firstName={profile.firstName}
+              lastName={profile.lastName}
+              displayName={profile.displayName}
+              size={AVATAR_SIZE - 8}
+              backgroundColor={PROFILE_SURFACE_ON_DARK}
+              textColor="#F2F2F2"
+            />
             <View style={styles.avatarBadge}>
               <Ionicons name="pencil" size={13} color="#000000" />
             </View>
           </Pressable>
-          {avatarError && <Text style={styles.avatarError}>{avatarError}</Text>}
+          {avatarError && (
+            <Text style={styles.avatarError} accessibilityRole="alert" testID="profile-avatar-error">
+              {avatarError}
+            </Text>
+          )}
 
           <Text style={styles.heroName} numberOfLines={1}>
             {profile.displayName}
@@ -221,6 +271,12 @@ export function ProfileHomeScreen() {
           {activeTab === "identity" && <IdentityTab profile={profile} />}
         </View>
       </View>
+      <AvatarActionSheet
+        visible={avatarSheetVisible}
+        hasAvatar={!!avatarUrl}
+        onSelect={handleAvatarAction}
+        onClose={() => setAvatarSheetVisible(false)}
+      />
     </ScrollView>
   );
 }
@@ -240,8 +296,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatar: { width: AVATAR_SIZE - 8, height: AVATAR_SIZE - 8, borderRadius: (AVATAR_SIZE - 8) / 2 },
-  avatarPlaceholder: { backgroundColor: "#2C2C2E", alignItems: "center", justifyContent: "center" },
   avatarBadge: {
     position: "absolute",
     right: -2,
@@ -255,7 +309,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarError: { color: "#FF453A", fontSize: 12, marginTop: spacing.xs },
+  avatarError: { color: "#FF453A", fontSize: 12, marginTop: spacing.xs, textAlign: "center", paddingHorizontal: spacing.lg },
   heroName: { color: "#FFFFFF", fontSize: 22, fontWeight: "700", marginTop: spacing.xs },
   levelBadge: {
     flexDirection: "row",

@@ -2,6 +2,7 @@ package com.gymio.user;
 
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.media.MediaStorageService;
 import com.gymio.media.MediaUrls;
 import com.gymio.privacy.ConsentRepository;
 import com.gymio.privacy.ConsentTypes;
@@ -11,29 +12,42 @@ import com.gymio.user.dto.UpdateAvatarRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class UserService {
+
+    /** Photo formats accepted for an avatar (GYM-125): no gif or video. */
+    static final Set<String> AVATAR_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "heic", "heif");
+    /** The app crops and compresses the photo first, so a real avatar stays far below this. */
+    static final long AVATAR_MAX_BYTES = 5L * 1024 * 1024;
 
     private final UserRepository userRepository;
     private final BodyMeasurementRepository bodyMeasurementRepository;
     private final CalculatedLevelService calculatedLevelService;
     private final ConsentRepository consentRepository;
+    private final MediaStorageService mediaStorageService;
 
     public UserService(
             UserRepository userRepository,
             BodyMeasurementRepository bodyMeasurementRepository,
             CalculatedLevelService calculatedLevelService,
-            ConsentRepository consentRepository) {
+            ConsentRepository consentRepository,
+            MediaStorageService mediaStorageService) {
         this.userRepository = userRepository;
         this.bodyMeasurementRepository = bodyMeasurementRepository;
         this.calculatedLevelService = calculatedLevelService;
         this.consentRepository = consentRepository;
+        this.mediaStorageService = mediaStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -57,8 +71,59 @@ public class UserService {
     public UserProfileResponse updateAvatar(UUID userId, UpdateAvatarRequest request) {
         User user = requireUser(userId);
         // Persist the canonical unsigned reference, never the signed URL the client echoes back (KAN-107).
-        user.setAvatarUrl(MediaUrls.canonicalize(request.avatarUrl()));
+        String canonical = MediaUrls.canonicalize(request.avatarUrl());
+        if (canonical != null) {
+            requireValidAvatar(canonical);
+        }
+        String previous = user.getAvatarUrl();
+        user.setAvatarUrl(canonical);
+        // The old photo is not referenced anywhere else: drop the file once the change is saved.
+        if (previous != null && !previous.equals(canonical)) {
+            deleteAvatarFileAfterCommit(previous);
+        }
         return toProfileResponse(user);
+    }
+
+    /**
+     * Account deletion (user request or inactive account purge): the avatar file goes with the
+     * account (GYM-125, RGPD). Called while the user row still exists.
+     */
+    @Transactional
+    public void deleteAvatarFileOf(UUID userId) {
+        userRepository.findById(userId).map(User::getAvatarUrl).ifPresent(this::deleteAvatarFileAfterCommit);
+    }
+
+    /** An avatar must be a photo uploaded to GymIo, in a photo format, of a reasonable size. */
+    private void requireValidAvatar(String canonicalUrl) {
+        String filename = MediaUrls.localFilename(canonicalUrl)
+                .orElseThrow(() -> new BusinessRuleException("user.avatar-invalid", "The avatar must be a photo uploaded to GymIo"));
+        String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        if (!AVATAR_EXTENSIONS.contains(extension)) {
+            throw new BusinessRuleException("user.avatar-unsupported-type", "Unsupported avatar format: " + extension);
+        }
+        Optional<MediaStorageService.StoredMediaInfo> stored = mediaStorageService.describe(filename);
+        if (stored.isEmpty()) {
+            throw new BusinessRuleException("user.avatar-invalid", "The avatar file does not exist");
+        }
+        if (stored.get().sizeBytes() > AVATAR_MAX_BYTES) {
+            throw new BusinessRuleException("user.avatar-too-large", "The avatar is larger than 5 MB");
+        }
+    }
+
+    private void deleteAvatarFileAfterCommit(String avatarUrl) {
+        MediaUrls.localFilename(avatarUrl).ifPresent(filename -> {
+            Runnable delete = () -> mediaStorageService.delete(filename);
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        delete.run();
+                    }
+                });
+            } else {
+                delete.run();
+            }
+        });
     }
 
     @Transactional

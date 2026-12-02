@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, fr, openAppAs, tab, test, text } from "./support/fixtures";
+import { expect, fr, openAppAs, openTab, test, text } from "./support/fixtures";
 
 /**
  * Texts closer than 16 px to the left or right edge of their card (or of the screen). Pills and
@@ -45,7 +45,7 @@ test.describe("Profil", () => {
   // scroll it showed up out of view instead of in the middle of the screen.
   test("la validation d'un consentement s'affiche au centre de l'écran", async ({ page, user }) => {
     await openAppAs(page, user);
-    await tab(page, "Profile").click();
+    await openTab(page, "Profile");
     await expect(text(page, fr.privacy.consentsTitle)).toBeVisible();
 
     const firstSwitch = page.getByRole("switch").first();
@@ -65,7 +65,7 @@ test.describe("Profil", () => {
   // GYM-124: no text touches a card or screen edge on the profile tabs.
   test("aucun texte collé à un bord sur les onglets du profil", async ({ page, user }) => {
     await openAppAs(page, user);
-    await tab(page, "Profile").click();
+    await openTab(page, "Profile");
     await expect(text(page, fr.privacy.consentsTitle)).toBeVisible();
     for (const tabLabel of [fr.profile.menuPrivacy, fr.profile.menuMeasurements, fr.profile.menuIdentity]) {
       await text(page, tabLabel).click();
