@@ -7,7 +7,7 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { spacing } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_LABEL_GAP, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
 
 const THEME_OPTIONS: { value: ThemePreference; icon: keyof typeof Ionicons.glyphMap; labelKey: string; descriptionKey: string }[] = [
   { value: "automatic", icon: "phone-portrait-outline", labelKey: "profile.appearanceAutomatic", descriptionKey: "profile.appearanceSystemDescription" },
@@ -95,25 +95,25 @@ export function ProfileAppearanceScreen() {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
+  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
   // No overflow:"hidden" here - it would clip the shadow (same gotcha as the Profile tabs'
   // cards). Each row already applies its own top/bottom corner radius via the first/last index
   // conditionals below, so square corners never poke out past the card's rounded boundary.
   card: { borderRadius: PROFILE_CARD_RADIUS },
-  themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: 14 },
+  themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: PROFILE_CARD_PADDING },
   themeIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  themeTextColumn: { flex: 1, gap: 2 },
+  themeTextColumn: { flex: 1, gap: PROFILE_LABEL_GAP },
   radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   radioInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#ffffff" },
-  previewCard: { borderRadius: 22, padding: 14, gap: spacing.sm, height: 190, justifyContent: "flex-start" },
+  previewCard: { borderRadius: 22, padding: spacing.md, gap: spacing.sm, height: 190, justifyContent: "flex-start" },
   previewTopRow: { flexDirection: "row", justifyContent: "space-between" },
   previewTitle: { color: "#ffffff", fontSize: 13 },
   previewMeta: { color: "#a9a7a2", fontSize: 11 },
-  previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#292a2e", height: 104, borderRadius: 14, padding: 14 },
+  previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#292a2e", height: 104, borderRadius: 14, padding: spacing.md },
   previewIndicator: { width: 42, height: 76, borderRadius: 12 },
-  previewTextColumn: { gap: 7 },
+  previewTextColumn: { gap: spacing.sm },
   previewInnerTitle: { color: "#ffffff", fontSize: 15 },
   previewInnerMeta: { color: "#a9a7a2", fontSize: 12 },
 });

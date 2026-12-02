@@ -47,7 +47,7 @@ export function EditableField({
             }}>
             {label}
           </Text>
-          <Text style={{ color: tokens.textPrimary, fontSize: typography.body.fontSize, marginTop: 4 }}>
+          <Text style={{ color: tokens.textPrimary, fontSize: typography.body.fontSize, marginTop: spacing.xs }}>
             {displayValue}
           </Text>
         </View>
@@ -73,8 +73,15 @@ export function EditableField({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: spacing.sm },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
   readColumn: { flex: 1 },
-  editingBlock: { paddingVertical: spacing.sm },
+  editingBlock: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   confirmRow: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.md, marginTop: spacing.sm },
 });

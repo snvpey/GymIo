@@ -16,7 +16,7 @@ import { ApiError } from "@/services/apiClient";
 import { privacyService } from "@/services/privacyService";
 import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
 import { AccountVerificationRows } from "./AccountVerificationCard";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, profileScreenBackground } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, profileScreenBackground } from "./profileDesign";
 
 /** Follows the "Compte" frame of the Figma profile mockup - a "CONNEXION ET SÉCURITÉ" card, an
  * outlined logout button, and a red danger-zone card. The security card shows the e-mail
@@ -118,7 +118,7 @@ export function ProfileAccountScreen() {
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
-  card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md },
+  card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   logoutButton: {},
   dangerCard: { borderWidth: 1 },
   confirmColumn: { gap: spacing.sm },

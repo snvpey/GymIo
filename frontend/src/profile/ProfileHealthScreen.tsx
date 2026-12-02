@@ -20,7 +20,7 @@ import {
   requestHealthKitAuthorization,
 } from "@/services/healthKitService";
 import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
 
 /**
  * Entry point for the previously-inert "Lier Apple Santé" stat tile on ProfileHomeScreen.
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   summaryIntro: { color: "#b9b7b2", fontSize: 13, lineHeight: 18 },
   connectButton: { marginTop: spacing.sm },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
-  card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md },
+  card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   dataRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.xs },
   divider: { height: 1, marginVertical: spacing.xs },
   importButton: { marginTop: spacing.md },

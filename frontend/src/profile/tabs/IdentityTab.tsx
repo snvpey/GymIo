@@ -12,7 +12,7 @@ import { DateInput } from "@/components/DateInput";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_ROW_PADDING_VERTICAL } from "../profileDesign";
 import { formatCalendarDate } from "@/utils/format";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
@@ -235,14 +235,14 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
+  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm, textTransform: "uppercase" },
   card: { borderRadius: PROFILE_CARD_RADIUS },
   input: { fontSize: 16, borderWidth: 1, borderRadius: 8, padding: spacing.sm },
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: 14 },
-  hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: spacing.md, paddingBottom: 14 },
+  staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
+  hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: PROFILE_CARD_PADDING, paddingBottom: PROFILE_ROW_PADDING_VERTICAL },
   saveButton: {},
 });
