@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
-import { LoadingState } from "@/components/LoadingState";
+import { RankedListSkeleton } from "@/components/ScreenSkeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import {
@@ -34,7 +34,11 @@ export function AchievementsScreen({ onBack }: { onBack: () => void }) {
   const achievementsQuery = useQuery({ queryKey: ["achievements"], queryFn: achievementService.getAll });
 
   if (achievementsQuery.isLoading) {
-    return <LoadingState message={t("common.loading")} />;
+    return (
+      <View style={[styles.container, { backgroundColor: tokens.groupedBackground, paddingTop: insets.top + spacing.md }]}>
+        <RankedListSkeleton />
+      </View>
+    );
   }
   if (achievementsQuery.isError || !achievementsQuery.data) {
     return <EmptyState icon="alert-circle-outline" message={t("common.error")} />;

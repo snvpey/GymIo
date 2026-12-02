@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing } from "react-native";
+import { isReducedMotion } from "@/hooks/useReducedMotion";
 
 // Deceleration curve (fast start, soft landing) instead of the previous default easing, so this
 // matches the same "ease-out" feel used for the splash -> app handoff (item 4).
@@ -25,10 +26,13 @@ export function FadeSlideIn({
   startDelay?: number;
   style?: object;
 }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(distance)).current;
+  // Read once at mount: with "reduce motion" on, content just appears in place (GYM-123).
+  const still = useRef(isReducedMotion()).current;
+  const opacity = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const translateY = useRef(new Animated.Value(still ? 0 : distance)).current;
 
   useEffect(() => {
+    if (still) return;
     const delay = startDelay + index * 60;
     Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration, delay, easing: EASE_OUT, useNativeDriver: true }),

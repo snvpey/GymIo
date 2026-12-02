@@ -11,7 +11,9 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { EmptyState } from "@/components/EmptyState";
-import { LoadingState } from "@/components/LoadingState";
+import { LoadingFallback } from "@/components/LoadingFallback";
+import { ScreenTransition } from "@/components/ScreenTransition";
+import { DetailSkeleton, WorkoutListSkeleton } from "@/components/ScreenSkeletons";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { Card } from "@/components/Card";
@@ -171,57 +173,69 @@ export function WorkoutsScreen() {
 
   if (mode === "session" && activeSessionId) {
     return (
-      <View style={{ flex: 1 }}>
-        <SessionScreen
-          sessionId={activeSessionId}
-          onBack={returnToList}
-          onComplete={finishSessionAndReturn}
-          onCancel={finishSessionAndReturn}
-        />
-        <SuccessOverlay
-          visible={startAnimationVisible}
-          icon="play"
-          color={tokens.accent}
-          announcement={t("session.headerTitle")}
-          onDone={() => setStartAnimationVisible(false)}
-        />
-      </View>
+      <ScreenTransition transitionKey={mode}>
+        <View style={{ flex: 1 }}>
+          <SessionScreen
+            sessionId={activeSessionId}
+            onBack={returnToList}
+            onComplete={finishSessionAndReturn}
+            onCancel={finishSessionAndReturn}
+          />
+          <SuccessOverlay
+            visible={startAnimationVisible}
+            icon="play"
+            color={tokens.accent}
+            announcement={t("session.headerTitle")}
+            onDone={() => setStartAnimationVisible(false)}
+          />
+        </View>
+      </ScreenTransition>
     );
   }
 
   if (mode === "builder") {
-    return <WorkoutBuilderScreen onBack={() => setMode("list")} onCreated={invalidateAndReturn} />;
+    return (
+      <ScreenTransition transitionKey={mode}>
+        <WorkoutBuilderScreen onBack={() => setMode("list")} onCreated={invalidateAndReturn} />
+      </ScreenTransition>
+    );
   }
 
   if (mode === "edit") {
     return (
-      <WorkoutForm
-        initial={selectedWorkoutId ? detailQuery.data : undefined}
-        isLoadingInitial={!!selectedWorkoutId && detailQuery.isLoading}
-        onCancel={() => setMode(selectedWorkoutId ? "detail" : "list")}
-        onSaved={invalidateAndReturn}
-        workoutId={selectedWorkoutId}
-      />
+      <ScreenTransition transitionKey={mode}>
+        <WorkoutForm
+          initial={selectedWorkoutId ? detailQuery.data : undefined}
+          isLoadingInitial={!!selectedWorkoutId && detailQuery.isLoading}
+          onCancel={() => setMode(selectedWorkoutId ? "detail" : "list")}
+          onSaved={invalidateAndReturn}
+          workoutId={selectedWorkoutId}
+        />
+      </ScreenTransition>
     );
   }
 
   if (mode === "detail" && selectedWorkoutId) {
     return (
-      <WorkoutDetailView
-        detail={detailQuery.data}
-        isLoading={detailQuery.isLoading}
-        startError={startError}
-        onBack={() => {
-          setMode("list");
-          setSelectedWorkoutId(null);
-        }}
-        onEdit={() => setMode("edit")}
-        onDelete={() => deleteMutation.mutate(selectedWorkoutId)}
-        onStartSession={() => {
-          setStartError(null);
-          startSessionMutation.mutate(selectedWorkoutId);
-        }}
-      />
+      <ScreenTransition transitionKey={mode}>
+        <WorkoutDetailView
+          detail={detailQuery.data}
+          isLoading={detailQuery.isPending}
+          isError={detailQuery.isError}
+          onRetry={() => detailQuery.refetch()}
+          startError={startError}
+          onBack={() => {
+            setMode("list");
+            setSelectedWorkoutId(null);
+          }}
+          onEdit={() => setMode("edit")}
+          onDelete={() => deleteMutation.mutate(selectedWorkoutId)}
+          onStartSession={() => {
+            setStartError(null);
+            startSessionMutation.mutate(selectedWorkoutId);
+          }}
+        />
+      </ScreenTransition>
     );
   }
 
@@ -231,74 +245,82 @@ export function WorkoutsScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
-      <View
-        style={[
-          styles.listHeader,
-          { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
-        ]}>
-        <View style={styles.listHeaderTop}>
-          <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.workouts")}</Text>
-          <Pressable
-            onPress={startWorkout}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.listHeaderAddButton,
-              { backgroundColor: tokens.surfaceSecondary },
-              pressed && styles.pressed,
-            ]}>
-            <Ionicons name="add" size={20} color={tokens.textPrimary} />
-          </Pressable>
+    <ScreenTransition transitionKey={mode}>
+      <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
+        <View
+          style={[
+            styles.listHeader,
+            { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
+          ]}>
+          <View style={styles.listHeaderTop}>
+            <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.workouts")}</Text>
+            <Pressable
+              onPress={startWorkout}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.listHeaderAddButton,
+                { backgroundColor: tokens.surfaceSecondary },
+                pressed && styles.pressed,
+              ]}>
+              <Ionicons name="add" size={20} color={tokens.textPrimary} />
+            </Pressable>
+          </View>
+          <View style={styles.listHeaderActions}>
+            <Pressable
+              onPress={startWorkout}
+              style={({ pressed }) => [styles.headerActionButton, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
+              <Ionicons name="add" size={16} color={tokens.textPrimary} />
+              <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>{t("workouts.headerAdd")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setMode("builder")}
+              style={({ pressed }) => [styles.headerActionButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
+              <Ionicons name="shuffle" size={16} color={tokens.onAccent} />
+              <Text style={{ color: tokens.onAccent, fontSize: 13 }}>{t("workouts.headerGenerate")}</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.listHeaderActions}>
-          <Pressable
-            onPress={startWorkout}
-            style={({ pressed }) => [styles.headerActionButton, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
-            <Ionicons name="add" size={16} color={tokens.textPrimary} />
-            <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>{t("workouts.headerAdd")}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setMode("builder")}
-            style={({ pressed }) => [styles.headerActionButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-            <Ionicons name="shuffle" size={16} color={tokens.onAccent} />
-            <Text style={{ color: tokens.onAccent, fontSize: 13 }}>{t("workouts.headerGenerate")}</Text>
-          </Pressable>
-        </View>
-      </View>
 
-      {workoutsQuery.isLoading && <LoadingState message={t("common.loading")} />}
-      {workoutsQuery.data && workoutsQuery.data.content.length === 0 && (
-        <EmptyState icon="barbell-outline" message={t("workouts.noWorkoutsYet")} />
-      )}
-
-      <FlatList
-        data={workoutsQuery.data?.content ?? []}
-        keyExtractor={(item) => item.id}
-        onScroll={onHeaderScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
-        renderItem={({ item, index }: { item: WorkoutSummary; index: number }) => (
-          <FadeSlideIn index={index}>
-            <WorkoutListCard
-              workout={item}
-              onPress={() => {
-                setSelectedWorkoutId(item.id);
-                setMode("detail");
-              }}
-              onEdit={() => editWorkoutFromList(item.id)}
-              onStart={() => {
-                setStartError(null);
-                startSessionMutation.mutate(item.id);
-              }}
-            />
-          </FadeSlideIn>
+        {!workoutsQuery.data && (
+          <LoadingFallback
+            skeleton={<WorkoutListSkeleton />}
+            isError={workoutsQuery.isError}
+            onRetry={() => workoutsQuery.refetch()}
+          />
         )}
-      />
+        {workoutsQuery.data && workoutsQuery.data.content.length === 0 && (
+          <EmptyState icon="barbell-outline" message={t("workouts.noWorkoutsYet")} />
+        )}
 
-      {/* Rendered last so it paints above the header and list content instead of relying only on
-          zIndex, which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton hideProgress={hideProgress} />
-    </View>
+        <FlatList
+          data={workoutsQuery.data?.content ?? []}
+          keyExtractor={(item) => item.id}
+          onScroll={onHeaderScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
+          renderItem={({ item, index }: { item: WorkoutSummary; index: number }) => (
+            <FadeSlideIn index={index}>
+              <WorkoutListCard
+                workout={item}
+                onPress={() => {
+                  setSelectedWorkoutId(item.id);
+                  setMode("detail");
+                }}
+                onEdit={() => editWorkoutFromList(item.id)}
+                onStart={() => {
+                  setStartError(null);
+                  startSessionMutation.mutate(item.id);
+                }}
+              />
+            </FadeSlideIn>
+          )}
+        />
+
+        {/* Rendered last so it paints above the header and list content instead of relying only on
+            zIndex, which some RN/platform combinations don't honor against later siblings. */}
+        <ProfileHeaderButton hideProgress={hideProgress} />
+      </View>
+    </ScreenTransition>
   );
 }
 
@@ -380,6 +402,8 @@ function WorkoutListCard({
 function WorkoutDetailView({
   detail,
   isLoading,
+  isError,
+  onRetry,
   startError,
   onBack,
   onEdit,
@@ -388,6 +412,8 @@ function WorkoutDetailView({
 }: {
   detail: WorkoutDetail | undefined;
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   startError: string | null;
   onBack: () => void;
   onEdit: () => void;
@@ -426,7 +452,9 @@ function WorkoutDetailView({
         onAction={detail ? onEdit : undefined}
       />
 
-      {isLoading && <LoadingState message={t("common.loading")} />}
+      {!detail && (isLoading || isError) && (
+        <LoadingFallback skeleton={<DetailSkeleton />} isError={isError} onRetry={onRetry} />
+      )}
 
       {detail && (
         <ScrollView
@@ -823,7 +851,7 @@ function WorkoutForm({
   };
 
   if (isLoadingInitial) {
-    return <LoadingState message={t("common.loading")} />;
+    return <DetailSkeleton />;
   }
 
   if (creatingExercise) {

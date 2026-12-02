@@ -3,6 +3,7 @@ import { Platform, ViewStyle } from "react-native";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { HomeScreen } from "@/home/HomeScreen";
 import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
 import { ExercisesScreen } from "@/exercises/ExercisesScreen";
@@ -18,6 +19,7 @@ import { FloatingTabBar } from "@/components/FloatingTabBar";
 import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
 import { sessionService } from "@/services/sessionService";
+import { prefetchMainData } from "@/services/prefetch";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -57,6 +59,7 @@ export function RootNavigator() {
   const { tokens, mode } = useTheme();
   const status = useAuthStore((state) => state.status);
   const restoreSession = useAuthStore((state) => state.restoreSession);
+  const queryClient = useQueryClient();
   // A confirmation / reset link opened from an e-mail: handled before anything else.
   const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
   const [authInitialMode, setAuthInitialMode] = useState<AuthGateMode>("welcome");
@@ -86,6 +89,11 @@ export function RootNavigator() {
       cancelled = true;
     };
   }, [status]);
+
+  // First connection: nothing is cached yet, so fetch the main tabs' data now (GYM-123).
+  useEffect(() => {
+    if (status === "authenticated") prefetchMainData(queryClient);
+  }, [status, queryClient]);
 
   const navigationTheme = {
     ...(mode === "dark" ? DarkTheme : DefaultTheme),
