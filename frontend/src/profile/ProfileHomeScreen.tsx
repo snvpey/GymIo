@@ -8,14 +8,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { spacing } from "@/theme/tokens";
-import { LoadingState } from "@/components/LoadingState";
+import { LoadingFallback } from "@/components/LoadingFallback";
+import { ProfileSkeleton } from "@/components/ScreenSkeletons";
 import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { performanceService } from "@/services/performanceService";
 import { pickImageFromLibrary } from "@/services/mediaPicker";
 import { mediaService } from "@/services/mediaService";
 import { isHealthKitPlatform } from "@/services/healthKitService";
-import { PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PROFILE_SUMMARY_CARD_BG, PROFILE_SURFACE_ON_DARK, profileScreenBackground } from "./profileDesign";
 import { PrivacyTab } from "./tabs/PrivacyTab";
 import { MeasurementsTab } from "./tabs/MeasurementsTab";
 import { IdentityTab } from "./tabs/IdentityTab";
@@ -107,9 +108,14 @@ export function ProfileHomeScreen() {
 
   if (!profile) {
     return (
-      <View style={{ flex: 1, backgroundColor: PROFILE_SUMMARY_CARD_BG }}>
-        <LoadingState message={t("common.loading")} />
-      </View>
+      <ScrollView style={{ flex: 1, backgroundColor: background }}>
+        <View style={{ height: insets.top, backgroundColor: PROFILE_SUMMARY_CARD_BG }} />
+        <LoadingFallback
+          skeleton={<ProfileSkeleton heroColor={PROFILE_SUMMARY_CARD_BG} heroBlockColor={PROFILE_SURFACE_ON_DARK} />}
+          isError={profileQuery.isError}
+          onRetry={() => profileQuery.refetch()}
+        />
+      </ScrollView>
     );
   }
 

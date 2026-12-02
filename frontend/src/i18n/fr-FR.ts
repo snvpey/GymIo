@@ -22,6 +22,9 @@ export default {
     offlineSyncing: "Synchronisation en cours…",
     cancel: "Annuler",
     saved: "Enregistré",
+    loadingSlow: "Le chargement prend plus de temps que prévu.",
+    loadError: "Impossible de charger les données.",
+    retry: "Réessayer",
   },
   auth: {
     email: "E-mail",
