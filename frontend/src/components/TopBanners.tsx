@@ -38,25 +38,30 @@ export function TopBanners({ children }: { children: React.ReactNode }) {
   // undefined = user not loaded yet (offline start) or an older backend: show nothing.
   const showEmail = emailVerified === false && !emailDismissed;
 
-  if (!showSession && !showEmail) {
-    return <>{children}</>;
-  }
+  const hasBanner = showSession || showEmail;
 
+  // The element tree stays the same whether or not a banner is shown (GYM-126). Returning the
+  // children bare when there was no banner swapped the root element type, so React unmounted and
+  // remounted the whole tab navigator each time a banner appeared or went away: every screen lost
+  // its local state (a session that had just started fell back to the workouts list) and the tab
+  // bar options set by the screens were reset.
   return (
     <DeviceInsetsContext.Provider value={insets}>
       <View style={{ flex: 1, backgroundColor: tokens.background }}>
-        <View
-          style={{
-            paddingTop: insets.top + spacing.xs,
-            paddingHorizontal: spacing.md,
-            paddingBottom: spacing.xs,
-            gap: spacing.sm,
-            zIndex: 10,
-          }}>
-          {showSession && <WorkoutInProgressBanner />}
-          {showEmail && <EmailVerificationBanner onDismiss={() => setEmailDismissed(true)} />}
-        </View>
-        <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
+        {hasBanner && (
+          <View
+            style={{
+              paddingTop: insets.top + spacing.xs,
+              paddingHorizontal: spacing.md,
+              paddingBottom: spacing.xs,
+              gap: spacing.sm,
+              zIndex: 10,
+            }}>
+            {showSession && <WorkoutInProgressBanner />}
+            {showEmail && <EmailVerificationBanner onDismiss={() => setEmailDismissed(true)} />}
+          </View>
+        )}
+        <SafeAreaInsetsContext.Provider value={hasBanner ? { ...insets, top: 0 } : insets}>
           <View style={{ flex: 1 }}>{children}</View>
         </SafeAreaInsetsContext.Provider>
       </View>
