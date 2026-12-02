@@ -21,6 +21,7 @@ export default {
     offlineBanner: "Hors ligne, les données seront synchronisées à la reconnexion",
     offlineSyncing: "Synchronisation en cours…",
     cancel: "Annuler",
+    saved: "Enregistré",
   },
   auth: {
     email: "E-mail",
