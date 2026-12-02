@@ -241,13 +241,16 @@ export function AccountVerificationRows({ email }: { email: string }) {
   );
 }
 
+const ROW_ICON_SIZE = 34;
+
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  rowTextColumn: { flex: 1, gap: 2 },
+  rowIcon: { width: ROW_ICON_SIZE, height: ROW_ICON_SIZE, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowTextColumn: { flex: 1, gap: spacing.xs },
   rowLabel: { fontSize: 11, fontWeight: "600", letterSpacing: 0.4, textTransform: "uppercase" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  subBlock: { paddingLeft: 34 + spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
+  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
+  // Lines the sub-block up with the row text, right after the icon and its gap.
+  subBlock: { paddingLeft: ROW_ICON_SIZE + spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
   linkRow: { flexDirection: "row", gap: spacing.lg, flexWrap: "wrap" },
   separator: { height: StyleSheet.hairlineWidth, marginVertical: spacing.md },
   form: { gap: spacing.sm },

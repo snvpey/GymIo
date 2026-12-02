@@ -14,7 +14,7 @@ import { useAuthStore } from "@/auth/useAuthStore";
 import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_LABEL_GAP } from "../profileDesign";
 import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
 
 // Health data & personalization match the Figma "Confidentialité" frame's two consent toggles;
@@ -192,10 +192,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
           ))}
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("privacy.subscriptionManageTitle")}</Text>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: 2 }}>{t("privacy.subscriptionManageDescription")}</Text>
+          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: PROFILE_LABEL_GAP }}>{t("privacy.subscriptionManageDescription")}</Text>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("privacy.subscriptionHistoryTitle")}</Text>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: 2 }}>{t("privacy.subscriptionHistoryEmpty")}</Text>
+          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: PROFILE_LABEL_GAP }}>{t("privacy.subscriptionHistoryEmpty")}</Text>
         </View>
       </FadeSlideIn>
 
@@ -327,24 +327,24 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
+  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
   sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm, textTransform: "uppercase" },
-  card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   divider: { height: 1, marginVertical: spacing.xs },
   consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  consentTextColumn: { flex: 1, gap: 2 },
+  consentTextColumn: { flex: 1, gap: PROFILE_LABEL_GAP },
   subscriptionPlanRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  planBadge: { paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: 999 },
+  planBadge: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
   planBadgeText: { fontSize: 12, fontWeight: "700" },
-  benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
+  benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
   dataRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   exportButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 7,
+    paddingVertical: spacing.sm,
     borderRadius: radius.pill,
   },
   historyList: { gap: spacing.sm, marginTop: spacing.xs },
