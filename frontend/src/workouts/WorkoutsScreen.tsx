@@ -182,6 +182,7 @@ export function WorkoutsScreen() {
           visible={startAnimationVisible}
           icon="play"
           color={tokens.accent}
+          announcement={t("session.headerTitle")}
           onDone={() => setStartAnimationVisible(false)}
         />
       </View>
