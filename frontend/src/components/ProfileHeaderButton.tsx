@@ -2,9 +2,13 @@ import React, { useRef } from "react";
 import { Animated, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/tokens";
+import { userService } from "@/services/userService";
+import { Avatar } from "./Avatar";
 
 const ICON_SIZE = 32;
 const TOP_OFFSET = spacing.sm;
@@ -75,6 +79,9 @@ export function ProfileHeaderButton({ hideProgress }: { hideProgress?: Animated.
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const { t } = useTranslation();
+  // Same cached query as the Profile tab: the user's photo or initials, everywhere (GYM-125).
+  const profile = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile }).data;
 
   const animatedStyle = hideProgress && {
     opacity: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
@@ -88,8 +95,25 @@ export function ProfileHeaderButton({ hideProgress }: { hideProgress?: Animated.
       // matters while it's translated off-screen, since box-none still lets its own Pressable
       // receive taps whenever it's actually showing.
       pointerEvents="box-none">
-      <Pressable onPress={() => navigation.navigate("Profile")} hitSlop={8}>
-        <Ionicons name="person-circle" size={ICON_SIZE} color={tokens.textSecondary} />
+      <Pressable
+        testID="profile-header-button"
+        onPress={() => navigation.navigate("Profile")}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t("tabs.profile")}>
+        {profile ? (
+          <Avatar
+            uri={profile.avatarUrl}
+            firstName={profile.firstName}
+            lastName={profile.lastName}
+            displayName={profile.displayName}
+            size={ICON_SIZE}
+            backgroundColor={tokens.surfaceSecondary}
+            textColor={tokens.textPrimary}
+          />
+        ) : (
+          <Ionicons name="person-circle" size={ICON_SIZE} color={tokens.textSecondary} />
+        )}
       </Pressable>
     </Animated.View>
   );

@@ -55,6 +55,17 @@ public class LocalDiskBlobStore implements MediaBlobStore {
         });
     }
 
+    @Override
+    public void delete(String name) {
+        resolve(name).ifPresent(file -> {
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to delete stored file: " + name, e);
+            }
+        });
+    }
+
     /** Defensive: the resolved path must stay directly inside the storage directory. */
     private Optional<Path> resolve(String name) {
         Path file = root.resolve(name).normalize();

@@ -1,5 +1,5 @@
 import type { Page, Route } from "@playwright/test";
-import { expect, fr, openAppAs, tab, test, text } from "./support/fixtures";
+import { expect, fr, openAppAs, openTab, test, text } from "./support/fixtures";
 
 const WORKOUT_LIST = /\/api\/workouts(\?.*)?$/;
 
@@ -20,7 +20,7 @@ test.describe("Chargements", () => {
   test("la liste des workouts montre un squelette puis le contenu", async ({ page, user, workout }) => {
     const release = await holdWorkoutList(page);
     await openAppAs(page, user);
-    await tab(page, "Workouts").click();
+    await openTab(page, "Workouts");
 
     await expect(page.getByTestId("loading-skeleton")).toBeVisible();
     await expect(page.getByTestId("skeleton-block").first()).toBeVisible();
@@ -42,7 +42,7 @@ test.describe("Chargements", () => {
       });
     });
     await openAppAs(page, user);
-    await tab(page, "Workouts").click();
+    await openTab(page, "Workouts");
 
     // React Query retries 3 times before giving up (about 7 s).
     await expect(page.getByTestId("loading-error")).toBeVisible({ timeout: 30_000 });
@@ -55,7 +55,7 @@ test.describe("Chargements", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await holdWorkoutList(page);
     await openAppAs(page, user);
-    await tab(page, "Workouts").click();
+    await openTab(page, "Workouts");
 
     const block = page.getByTestId("skeleton-block").first();
     await expect(block).toBeVisible();

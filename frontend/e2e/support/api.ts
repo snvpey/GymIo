@@ -138,4 +138,8 @@ export class GymioApi {
   async session(id: string): Promise<SessionDetail> {
     return this.get<SessionDetail>(`/workout-sessions/${id}`);
   }
+
+  async profile(): Promise<{ avatarUrl: string | null }> {
+    return this.get<{ avatarUrl: string | null }>("/users/me");
+  }
 }

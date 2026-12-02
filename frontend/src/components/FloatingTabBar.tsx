@@ -77,7 +77,9 @@ export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTa
               onPress={onPress}
               style={styles.tab}
               accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}>
+              accessibilityState={{ selected: focused }}
+              // react-native-web drops accessibilityState here: give the web its aria-selected too.
+              aria-selected={focused}>
               {iconName && <Ionicons name={iconName} size={22} color={color} />}
               <Text
                 style={[styles.label, { color, fontWeight: focused ? "600" : "500" }]}
