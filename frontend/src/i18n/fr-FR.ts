@@ -783,6 +783,8 @@ export default {
     tier4: "Platine",
     tier5: "Diamant",
     locked: "Verrouillé",
+    showMoreTiers: "Voir les autres paliers ({{count}})",
+    showLessTiers: "Masquer les autres paliers",
   },
   home: {
     greeting: "Bonjour",

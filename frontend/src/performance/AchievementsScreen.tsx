@@ -1,6 +1,6 @@
 import { BackLink } from "@/components/BackLink";
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { Card } from "@/components/Card";
 import {
   ACHIEVEMENT_CATEGORY_COLORS,
   ACHIEVEMENT_CATEGORY_LABEL_KEYS,
+  ACHIEVEMENT_UNIT_KEYS,
   Achievement,
   AchievementCategory,
   achievementService,
@@ -71,37 +72,84 @@ export function AchievementsScreen({ onBack }: { onBack: () => void }) {
 function CategorySection({ category, achievements }: { category: AchievementCategory; achievements: Achievement[] }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const [showAllTiers, setShowAllTiers] = useState(false);
   const sorted = [...achievements].sort((a, b) => a.threshold - b.threshold);
   const categoryColor = ACHIEVEMENT_CATEGORY_COLORS[category];
+  const unit = t(ACHIEVEMENT_UNIT_KEYS[category]);
+
+  // Folded by default to the last tier earned and the one goal in progress; the other tiers open on demand.
+  const nextGoal = sorted.find((a) => !a.unlocked);
+  const lastUnlocked = [...sorted].reverse().find((a) => a.unlocked);
+  const summary = sorted.filter((a) => a === lastUnlocked || a === nextGoal);
+  const visible = showAllTiers ? sorted : summary;
+  const hiddenCount = sorted.length - summary.length;
 
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[category])}</Text>
       <Card>
-        {sorted.map((achievement, index) => (
-          <View key={achievement.code}>
-            {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
-            <View style={styles.row}>
-              <View
-                style={[
-                  styles.medalBadge,
-                  { backgroundColor: achievement.unlocked ? `${categoryColor}33` : tokens.surfaceSecondary },
-                ]}>
-                <Ionicons
-                  name={achievement.unlocked ? "medal" : "medal-outline"}
-                  size={20}
-                  color={achievement.unlocked ? categoryColor : tokens.textTertiary}
-                />
+        {visible.map((achievement, index) => {
+          const isNextGoal = achievement === nextGoal;
+          const progress = Math.min(1, achievement.currentValue / achievement.threshold);
+          return (
+            <View key={achievement.code}>
+              {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
+              <View style={styles.row}>
+                <View
+                  style={[
+                    styles.medalBadge,
+                    { backgroundColor: achievement.unlocked ? `${categoryColor}33` : tokens.surfaceSecondary },
+                  ]}>
+                  <Ionicons
+                    name={achievement.unlocked ? "medal" : "medal-outline"}
+                    size={20}
+                    color={achievement.unlocked || isNextGoal ? categoryColor : tokens.textTertiary}
+                  />
+                </View>
+                <View style={styles.rowBody}>
+                  <View style={styles.rowLine}>
+                    <Text
+                      style={{
+                        color: achievement.unlocked || isNextGoal ? tokens.textPrimary : tokens.textSecondary,
+                        flex: 1,
+                      }}>
+                      {achievement.threshold} {unit} · {t(`achievements.tier${achievement.tier}`)}
+                    </Text>
+                    {achievement.unlocked ? (
+                      <Ionicons name="checkmark" size={18} color={categoryColor} />
+                    ) : isNextGoal ? (
+                      <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                        {achievement.currentValue}/{achievement.threshold}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {isNextGoal && (
+                    <View style={[styles.progressTrack, { backgroundColor: tokens.surfaceSecondary }]}>
+                      <View
+                        style={[styles.progressFill, { backgroundColor: categoryColor, width: `${progress * 100}%` }]}
+                      />
+                    </View>
+                  )}
+                </View>
               </View>
-              <Text style={{ color: achievement.unlocked ? tokens.textPrimary : tokens.textTertiary, flex: 1 }}>
-                {t(`achievements.tier${achievement.tier}`)} · {achievement.threshold}
-              </Text>
-              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                {achievement.unlocked ? "✓" : `${achievement.currentValue}/${achievement.threshold}`}
-              </Text>
             </View>
-          </View>
-        ))}
+          );
+        })}
+        {hiddenCount > 0 && (
+          <>
+            <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+            <Pressable
+              onPress={() => setShowAllTiers((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showAllTiers }}
+              style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.6 }]}>
+              <Text style={{ color: tokens.accent, flex: 1 }}>
+                {showAllTiers ? t("achievements.showLessTiers") : t("achievements.showMoreTiers", { count: hiddenCount })}
+              </Text>
+              <Ionicons name={showAllTiers ? "chevron-up" : "chevron-down"} size={18} color={tokens.accent} />
+            </Pressable>
+          </>
+        )}
       </Card>
     </View>
   );
@@ -118,5 +166,10 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, marginVertical: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
+  rowBody: { flex: 1, gap: spacing.xs },
+  rowLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 3 },
+  toggle: { flexDirection: "row", alignItems: "center", minHeight: 44 },
   medalBadge: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
 });
