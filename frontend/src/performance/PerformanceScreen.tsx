@@ -20,7 +20,12 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { userService } from "@/services/userService";
 import { ProgressionMetric, performanceService } from "@/services/performanceService";
 import { statisticsService } from "@/services/statisticsService";
-import { ACHIEVEMENT_CATEGORY_COLORS, ACHIEVEMENT_CATEGORY_LABEL_KEYS, achievementService } from "@/services/achievementService";
+import {
+  ACHIEVEMENT_CATEGORY_COLORS,
+  ACHIEVEMENT_CATEGORY_LABEL_KEYS,
+  ACHIEVEMENT_UNIT_KEYS,
+  achievementService,
+} from "@/services/achievementService";
 import { SessionDetail, SessionSummary, sessionService } from "@/services/sessionService";
 import { formatEstimatedCalories, monthBounds } from "@/utils/calories";
 import { AchievementsScreen } from "./AchievementsScreen";
@@ -117,14 +122,6 @@ export function PerformanceScreen() {
     </View>
   );
 }
-
-const ACHIEVEMENT_UNIT_KEYS: Record<string, string> = {
-  WORKOUT_COUNT: "performance.achievementUnitWorkoutCount",
-  STREAK_WEEKS: "performance.achievementUnitStreakWeeks",
-  EXERCISE_VARIETY: "performance.achievementUnitExerciseVariety",
-  BODY_TRACKING: "performance.achievementUnitBodyTracking",
-  STRENGTH_VOLUME: "performance.achievementUnitStrengthVolume",
-};
 
 /** WHO adult BMI bands — a standard classification applied to the user's own real weight/height, not a fabricated figure. */
 function bmiZoneLabelKey(bmi: number): string {
