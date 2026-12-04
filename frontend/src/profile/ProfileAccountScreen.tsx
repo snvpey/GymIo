@@ -10,24 +10,19 @@ import { LoadingState } from "@/components/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { TearButton } from "@/components/motion/TearButton";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { userService } from "@/services/userService";
 import { ApiError } from "@/services/apiClient";
 import { privacyService } from "@/services/privacyService";
-import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
 import { AccountVerificationRows } from "./AccountVerificationCard";
-import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, profileScreenBackground } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS } from "./profileDesign";
 
-/** Follows the "Compte" frame of the Figma profile mockup - a "CONNEXION ET SÉCURITÉ" card, an
- * outlined logout button, and a red danger-zone card. The security card shows the e-mail
- * confirmation status and the optional SMS check of the phone number (AccountVerificationRows). The Figma also shows password-change,
- * two-factor auth, a device-session list and a soft 30-day-retention "deactivate" flow, none of
- * which the backend supports - those rows are left out rather than faked, and the danger zone
- * keeps the real immediate/hard delete flow with accurate copy instead of the mockup's "30 jours"
- * wording. The Figma's overflow ("•••") menu and "Fonctions bêta" toggle are also omitted. */
-export function ProfileAccountScreen() {
+/** "Compte" page of Réglages (StackPanel): e-mail confirmation status, sign-out (tear-off ticket)
+ * and the danger zone with the real immediate account deletion. */
+export function AccountSettings() {
   const { t } = useTranslation();
-  const { tokens, mode } = useTheme();
+  const { tokens } = useTheme();
   const logout = useAuthStore((state) => state.logout);
   // Google/Apple accounts have no password known to the user: they confirm with "SUPPRIMER".
   const socialLogin = useAuthStore((state) => state.user?.socialLogin ?? false);
@@ -54,75 +49,83 @@ export function ProfileAccountScreen() {
     return <EmptyState icon="alert-circle-outline" message={t("common.error")} />;
   }
 
-  const background = profileScreenBackground(mode, tokens.groupedBackground);
-
   return (
-    <View testID="profile-account-screen" style={{ flex: 1, backgroundColor: background }}>
-      <ProfileSubScreenHeader title={t("profile.menuAccount")} />
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
-        <FadeSlideIn index={0}>
-          <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionLoginSecurity")}</Text>
-          <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-            <AccountVerificationRows email={profileQuery.data.email} />
-          </View>
-        </FadeSlideIn>
+    <ScrollView
+      testID="profile-account-screen"
+      contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
+      <FadeSlideIn index={0}>
+        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.sectionLoginSecurity")}</Text>
+        <View style={[styles.card, { backgroundColor: tokens.surface }]}>
+          <AccountVerificationRows email={profileQuery.data.email} />
+        </View>
+      </FadeSlideIn>
 
-        <FadeSlideIn index={1}>
-          <Button label={t("auth.logout")} onPress={logout} variant="secondary" style={styles.logoutButton} />
-        </FadeSlideIn>
+      <FadeSlideIn index={1}>
+        <TearButton
+          testID="logout-ticket"
+          icon="log-out-outline"
+          label={t("auth.logout")}
+          description={t("auth.logoutTearHint")}
+          stubLabel={t("auth.tearStub")}
+          confirmedLabel={t("auth.logoutDone")}
+          // Lets the stub fly off before the app returns to the welcome screen.
+          onConfirm={() => setTimeout(logout, 450)}
+        />
+      </FadeSlideIn>
 
-        <FadeSlideIn index={2}>
-          <Text style={[styles.sectionLabel, { color: tokens.error }]}>{t("profile.dangerZone")}</Text>
-          <View style={[styles.card, styles.dangerCard, { backgroundColor: tokens.surface, borderColor: tokens.error }]}>
-            {!confirming ? (
-              <Button label={t("profile.deleteAccount")} onPress={() => setConfirming(true)} variant="destructive" />
-            ) : (
-              <View style={styles.confirmColumn}>
-                <Text style={{ color: tokens.textPrimary }}>{t(socialLogin ? "profile.deleteAccountConfirmTitleSocial" : "profile.deleteAccountConfirmTitle")}</Text>
-                <TextInput
-                  style={[styles.input, { borderColor: tokens.separator, color: tokens.textPrimary }]}
-                  placeholder={t(socialLogin ? "profile.deleteAccountSocialPlaceholder" : "profile.deleteAccountPasswordPlaceholder")}
-                  placeholderTextColor={tokens.textTertiary}
-                  secureTextEntry={!socialLogin}
-                  autoCapitalize={socialLogin ? "characters" : "none"}
-                  value={password}
-                  onChangeText={setPassword}
+      <FadeSlideIn index={2}>
+        <Text style={[styles.sectionLabel, { color: tokens.error }]}>{t("profile.dangerZone")}</Text>
+        <View style={[styles.card, styles.dangerCard, { backgroundColor: tokens.surface, borderColor: tokens.error }]}>
+          {!confirming ? (
+            <Button label={t("profile.deleteAccount")} onPress={() => setConfirming(true)} variant="destructive" />
+          ) : (
+            <View style={styles.confirmColumn}>
+              <Text style={{ color: tokens.textPrimary }}>
+                {t(socialLogin ? "profile.deleteAccountConfirmTitleSocial" : "profile.deleteAccountConfirmTitle")}
+              </Text>
+              <TextInput
+                style={[styles.input, { borderColor: tokens.separator, color: tokens.textPrimary }]}
+                placeholder={t(socialLogin ? "profile.deleteAccountSocialPlaceholder" : "profile.deleteAccountPasswordPlaceholder")}
+                placeholderTextColor={tokens.textTertiary}
+                secureTextEntry={!socialLogin}
+                autoCapitalize={socialLogin ? "characters" : "none"}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <View style={styles.confirmActions}>
+                <Button
+                  label={t("profile.deleteAccountCancel")}
+                  onPress={() => {
+                    setConfirming(false);
+                    setPassword("");
+                  }}
+                  variant="secondary"
+                  style={styles.confirmButton}
                 />
-                <View style={styles.confirmActions}>
-                  <Button
-                    label={t("profile.deleteAccountCancel")}
-                    onPress={() => {
-                      setConfirming(false);
-                      setPassword("");
-                    }}
-                    variant="secondary"
-                    style={styles.confirmButton}
-                  />
-                  <Button
-                    label={t("profile.deleteAccountConfirm")}
-                    onPress={() => deleteAccountMutation.mutate()}
-                    variant="destructive"
-                    disabled={password.trim().length === 0 || deleteAccountMutation.isPending}
-                    style={styles.confirmButton}
-                  />
-                </View>
+                <Button
+                  label={t("profile.deleteAccountConfirm")}
+                  onPress={() => deleteAccountMutation.mutate()}
+                  variant="destructive"
+                  disabled={password.trim().length === 0 || deleteAccountMutation.isPending}
+                  loading={deleteAccountMutation.isPending}
+                  style={styles.confirmButton}
+                />
               </View>
-            )}
-          </View>
-        </FadeSlideIn>
-      </ScrollView>
-    </View>
+            </View>
+          )}
+        </View>
+      </FadeSlideIn>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
-  logoutButton: {},
   dangerCard: { borderWidth: 1 },
   confirmColumn: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: 12, padding: spacing.md, fontSize: 15 },
   confirmActions: { flexDirection: "row", gap: spacing.sm },
   confirmButton: { flex: 1 },
 });

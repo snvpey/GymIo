@@ -11,7 +11,7 @@ async function pickFile(page: Page, file: { name: string; mimeType: string; buff
   await page.getByTestId("profile-avatar").click();
   await expect(page.getByTestId("avatar-action-sheet")).toBeVisible();
   const chooser = page.waitForEvent("filechooser");
-  await text(page, fr.profile.avatarFromLibrary).click();
+  await text(page, fr.profile.avatarLibraryShort).click();
   await (await chooser).setFiles(file);
 }
 
@@ -35,7 +35,7 @@ test.describe("Photo de profil", () => {
     await openTab(page, "Profile");
     await avatar.click();
     const removed = page.waitForResponse((r) => r.url().endsWith("/users/me/avatar") && r.request().method() === "PUT");
-    await text(page, fr.profile.avatarRemove).click();
+    await text(page, fr.profile.avatarRemoveShort).click();
     expect((await removed).ok()).toBeTruthy();
     await expect(avatar.getByTestId("avatar-initials")).toBeVisible();
     expect((await userApi.profile()).avatarUrl).toBeNull();

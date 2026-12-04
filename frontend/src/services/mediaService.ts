@@ -8,7 +8,8 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8
 const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
 export function resolveMediaUrl(url: string): string {
-  if (/^https?:\/\//.test(url)) return url;
+  // Absolute URLs, and generated avatars ("gymio-avatar:...", drawn on the device), stay as they are.
+  if (/^https?:\/\//.test(url) || url.startsWith("gymio-avatar:")) return url;
   return `${API_ORIGIN}${url}`;
 }
 

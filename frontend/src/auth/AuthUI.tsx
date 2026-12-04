@@ -5,6 +5,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { AvailabilityStatus } from "@/hooks/useAvailabilityCheck";
+import { TearButton } from "@/components/motion/TearButton";
+import { useTranslation } from "react-i18next";
 
 /**
  * Shared building blocks for the Login/Register screens (Figma "login page" canvas, node 73:22 -
@@ -13,6 +15,11 @@ import { AvailabilityStatus } from "@/hooks/useAvailabilityCheck";
  * bordered-field style, the step footer) is specific to this onboarding flow and not reused
  * elsewhere in the app.
  */
+
+// GYM-143: field borders and upcoming progress segments must reach 3:1 against the background
+// (WCAG 1.4.11). iOS systemGray sits at ~3.3:1 on white and ~6:1 on black, so one value works in
+// both themes.
+const CONTRAST_GRAY = "#8E8E93";
 
 const PILL_SHADOW = {
   shadowColor: "#000",
@@ -64,7 +71,7 @@ export function AuthField({
   return (
     <View style={{ gap: spacing.sm, width: "100%" }}>
       <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{label}</Text>
-      <View style={[styles.fieldBox, { backgroundColor: tokens.surface, borderColor: tokens.surfaceSecondary }]}>
+      <View style={[styles.fieldBox, { backgroundColor: tokens.surface, borderColor: CONTRAST_GRAY }]}>
         {icon && <Ionicons name={icon} size={19} color={tokens.textSecondary} />}
         {children}
         {rightAccessory}
@@ -116,7 +123,7 @@ export function AuthChoiceRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.choiceRow,
-        { backgroundColor: selected ? tokens.accent : tokens.surface, borderColor: selected ? tokens.accent : tokens.surfaceSecondary },
+        { backgroundColor: selected ? tokens.accent : tokens.surface, borderColor: selected ? tokens.accent : CONTRAST_GRAY },
         pressed && { opacity: 0.85 },
       ]}>
       {icon && <Ionicons name={icon} size={20} color={selected ? tokens.onAccent : tokens.textSecondary} />}
@@ -156,12 +163,19 @@ export function RegisterStepHeader({
       ) : (
         <AuthMonogram size={44} />
       )}
-      <Text style={{ color: tokens.textSecondary, fontSize: 11, fontWeight: "800", letterSpacing: 0.99 }}>{stepLabel}</Text>
+      {/* GYM-143: the footer's segment bar is the one progress indicator; the step stays readable
+          to screen readers here. */}
+      <View accessible accessibilityLabel={stepLabel} />
     </View>
   );
 }
 
-/** Primary pill CTA + segmented progress bar + "N / total" counter, shared by every Register step. */
+/**
+ * Primary CTA + segmented progress bar, shared by every Register step. GYM-143: the bar is the
+ * only progress indicator (no "1 / 7" counter, no label in the header), and upcoming segments are
+ * a mid gray that reaches 3:1 on both themes. With `tear`, the CTA is the tear-off ticket (last
+ * step: the sign-up itself).
+ */
 export function RegisterStepFooter({
   step,
   totalSteps,
@@ -171,6 +185,7 @@ export function RegisterStepFooter({
   primaryLoading,
   secondaryLabel,
   onSecondaryPress,
+  tear,
 }: {
   step: number;
   totalSteps: number;
@@ -180,33 +195,47 @@ export function RegisterStepFooter({
   primaryLoading?: boolean;
   secondaryLabel?: string;
   onSecondaryPress?: () => void;
+  tear?: { description: string; confirmedLabel: string; resetSignal: number };
 }) {
+  const { t } = useTranslation();
   const { tokens } = useTheme();
   return (
     <View style={{ gap: spacing.md, width: "100%" }}>
-      <Button
-        label={primaryLabel}
-        onPress={onPrimaryPress}
-        disabled={primaryDisabled}
-        loading={primaryLoading}
-        style={{ borderRadius: radius.pill, ...PILL_SHADOW }}
-      />
+      {tear ? (
+        <TearButton
+          icon="person-add-outline"
+          label={primaryLabel}
+          description={tear.description}
+          stubLabel={t("auth.tearStub")}
+          confirmedLabel={tear.confirmedLabel}
+          onConfirm={onPrimaryPress}
+          disabled={primaryDisabled && !primaryLoading}
+          loading={primaryLoading}
+          resetSignal={tear.resetSignal}
+        />
+      ) : (
+        <Button
+          label={primaryLabel}
+          onPress={onPrimaryPress}
+          disabled={primaryDisabled}
+          loading={primaryLoading}
+          style={{ borderRadius: radius.pill, ...PILL_SHADOW }}
+        />
+      )}
       {secondaryLabel && onSecondaryPress && (
         <Pressable onPress={onSecondaryPress}>
           <Text style={{ color: tokens.accent, textAlign: "center", fontSize: typography.callout.fontSize }}>{secondaryLabel}</Text>
         </Pressable>
       )}
-      <View style={{ flexDirection: "row", gap: 6, width: "100%" }}>
+      <View
+        style={{ flexDirection: "row", gap: 6, width: "100%" }}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t("auth.stepCounter", { current: step + 1, total: totalSteps })}>
         {Array.from({ length: totalSteps }).map((_, i) => (
-          <View
-            key={i}
-            style={[styles.segment, { backgroundColor: i <= step ? tokens.textPrimary : tokens.surfaceSecondary }]}
-          />
+          <View key={i} style={[styles.segment, { backgroundColor: i <= step ? tokens.textPrimary : CONTRAST_GRAY }]} />
         ))}
       </View>
-      <Text style={{ color: tokens.textSecondary, fontSize: 12, textAlign: "center" }}>
-        {step + 1} / {totalSteps}
-      </Text>
     </View>
   );
 }

@@ -19,6 +19,8 @@ test.describe("Données personnelles (RGPD)", () => {
   test("suppression du compte depuis Profil > Compte", async ({ page, api, user }) => {
     await openAppAs(page, user);
     await tab(page, "Profile").click();
+    // Réglages (StackPanel) > Compte.
+    await page.getByLabel(fr.profile.menuSettings, { exact: true }).click();
     await page.getByLabel(fr.profile.menuAccount, { exact: true }).click();
 
     // Scoped to the "Compte" screen: the Confidentialité tab underneath has the same delete flow.

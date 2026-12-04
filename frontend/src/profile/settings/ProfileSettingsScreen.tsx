@@ -1,0 +1,175 @@
+import React, { useRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/theme/ThemeProvider";
+import { spacing } from "@/theme/tokens";
+import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
+import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { OpenStackPage, StackPanel, StackPanelPage } from "@/components/motion/StackPanel";
+import { ThemeSwitch } from "@/components/motion/ThemeSwitch";
+import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { isHealthKitPlatform } from "@/services/healthKitService";
+import { userService } from "@/services/userService";
+import { AccountSettings } from "../ProfileAccountScreen";
+import { AppearanceSettings, THEME_PREFERENCE_LABEL_KEYS } from "../ProfileAppearanceScreen";
+import { HealthSettings } from "../ProfileHealthScreen";
+import { PROFILE_CARD_RADIUS, profileScreenBackground } from "../profileDesign";
+
+type IoniconName = keyof typeof Ionicons.glyphMap;
+
+/**
+ * Réglages (GYM-131 structure, kokonutui stack-panel motion): one grouped list - Compte,
+ * Apparence (with the light/dark switch inline), Apple Santé on iOS - where each row drills into
+ * its page inside the same panel. Replaces the three separate icons the profile hero used to have.
+ */
+export function ProfileSettingsScreen() {
+  const { t } = useTranslation();
+  const { tokens, mode, preference } = useTheme();
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
+
+  const pages: Record<string, StackPanelPage> = {
+    account: { title: t("profile.menuAccount"), render: () => <AccountSettings /> },
+    appearance: { title: t("profile.menuAppearance"), render: () => <AppearanceSettings /> },
+    ...(isHealthKitPlatform ? { health: { title: t("health.title"), render: () => <HealthSettings /> } } : {}),
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: profileScreenBackground(mode, tokens.groupedBackground) }}>
+      <StackPanel
+        rootTitle={t("profile.menuSettings")}
+        pages={pages}
+        headerTopInset={insets.top}
+        onExit={() => navigation.goBack()}
+        renderRoot={(open) => (
+          <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
+            {profileQuery.data && (
+              <FadeSlideIn index={0}>
+                <View style={[styles.identity, { backgroundColor: tokens.surface }]}>
+                  <UserAvatar
+                    avatarUrl={profileQuery.data.avatarUrl}
+                    firstName={profileQuery.data.firstName}
+                    lastName={profileQuery.data.lastName}
+                    displayName={profileQuery.data.displayName}
+                    size={48}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: tokens.textPrimary, fontSize: 17, fontWeight: "600" }} numberOfLines={1}>
+                      {profileQuery.data.displayName}
+                    </Text>
+                    <Text style={{ color: tokens.textSecondary, fontSize: 13 }} numberOfLines={1}>
+                      {profileQuery.data.email}
+                    </Text>
+                  </View>
+                </View>
+              </FadeSlideIn>
+            )}
+
+            <FadeSlideIn index={1}>
+              <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupAccount")}</Text>
+              <View style={[styles.group, { backgroundColor: tokens.surface }]}>
+                <SettingsRow
+                  icon="person-circle-outline"
+                  label={t("profile.menuAccount")}
+                  value={profileQuery.data?.email}
+                  pageKey="account"
+                  open={open}
+                />
+              </View>
+            </FadeSlideIn>
+
+            <FadeSlideIn index={2}>
+              <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupPreferences")}</Text>
+              <View style={[styles.group, { backgroundColor: tokens.surface }]}>
+                <View style={styles.row}>
+                  <RowIcon icon={mode === "dark" ? "moon-outline" : "sunny-outline"} />
+                  <Text style={[styles.rowLabel, styles.grow, { color: tokens.textPrimary }]}>{t("profile.appearanceDarkToggle")}</Text>
+                  <ThemeSwitch />
+                </View>
+                <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+                <SettingsRow
+                  icon="color-palette-outline"
+                  label={t("profile.menuAppearance")}
+                  value={t(THEME_PREFERENCE_LABEL_KEYS[preference])}
+                  pageKey="appearance"
+                  open={open}
+                />
+              </View>
+            </FadeSlideIn>
+
+            {isHealthKitPlatform && (
+              <FadeSlideIn index={3}>
+                <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupHealth")}</Text>
+                <View style={[styles.group, { backgroundColor: tokens.surface }]}>
+                  <SettingsRow icon="heart-outline" label={t("health.title")} pageKey="health" open={open} />
+                </View>
+              </FadeSlideIn>
+            )}
+          </ScrollView>
+        )}
+      />
+    </View>
+  );
+}
+
+function RowIcon({ icon }: { icon: IoniconName }) {
+  const { tokens } = useTheme();
+  return (
+    <View style={[styles.rowIcon, { backgroundColor: tokens.surfaceSecondary }]}>
+      <Ionicons name={icon} size={18} color={tokens.textPrimary} />
+    </View>
+  );
+}
+
+function SettingsRow({
+  icon,
+  label,
+  value,
+  pageKey,
+  open,
+}: {
+  icon: IoniconName;
+  label: string;
+  value?: string;
+  pageKey: string;
+  open: OpenStackPage;
+}) {
+  const { tokens } = useTheme();
+  const labelRef = useRef<React.ComponentRef<typeof Text>>(null);
+  return (
+    <Pressable
+      onPress={() => open(pageKey, labelRef)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: tokens.surfaceSecondary }]}>
+      <RowIcon icon={icon} />
+      <Text ref={labelRef} style={[styles.rowLabel, !value && styles.grow, { color: tokens.textPrimary }]} numberOfLines={1}>
+        {label}
+      </Text>
+      {value && (
+        <Text style={[styles.rowValue, { color: tokens.textSecondary }]} numberOfLines={1}>
+          {value}
+        </Text>
+      )}
+      <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: PROFILE_CARD_RADIUS },
+  groupLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm, marginLeft: spacing.xs },
+  group: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
+  rowIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowLabel: { fontSize: 16, fontWeight: "500", flexShrink: 0 },
+  rowValue: { flex: 1, fontSize: 15, textAlign: "right" },
+  grow: { flex: 1 },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
+});

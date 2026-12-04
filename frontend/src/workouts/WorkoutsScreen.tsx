@@ -25,6 +25,7 @@ import { RowDivider, Section } from "@/components/Section";
 import { MAIN_COLOR } from "@/components/body3d/bodyModel";
 import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
 import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
+import { IntelligenceGlow } from "@/components/motion/IntelligenceGlow";
 import { ExerciseSummary, MeasurementProfile, MuscleTarget, exerciseService } from "@/services/exerciseService";
 import { sessionService } from "@/services/sessionService";
 import { muscleService } from "@/services/muscleService";
@@ -252,18 +253,11 @@ export function WorkoutsScreen() {
             styles.listHeader,
             { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
           ]}>
+          {/* GYM-140: one "new workout" entry (the round "+" duplicated "+ Ajouter"), and the
+              generator is no longer a black primary competing with every "Commencer": it gets
+              the soft AI glow instead. */}
           <View style={styles.listHeaderTop}>
             <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.workouts")}</Text>
-            <Pressable
-              onPress={startWorkout}
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.listHeaderAddButton,
-                { backgroundColor: tokens.surfaceSecondary },
-                pressed && styles.pressed,
-              ]}>
-              <Ionicons name="add" size={20} color={tokens.textPrimary} />
-            </Pressable>
           </View>
           <View style={styles.listHeaderActions}>
             <Pressable
@@ -272,12 +266,14 @@ export function WorkoutsScreen() {
               <Ionicons name="add" size={16} color={tokens.textPrimary} />
               <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>{t("workouts.headerAdd")}</Text>
             </Pressable>
-            <Pressable
-              onPress={() => setMode("builder")}
-              style={({ pressed }) => [styles.headerActionButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-              <Ionicons name="shuffle" size={16} color={tokens.onAccent} />
-              <Text style={{ color: tokens.onAccent, fontSize: 13 }}>{t("workouts.headerGenerate")}</Text>
-            </Pressable>
+            <IntelligenceGlow borderRadius={radius.pill} thickness={1.5} innerBackground={tokens.surface}>
+              <Pressable
+                onPress={() => setMode("builder")}
+                style={({ pressed }) => [styles.headerActionButton, pressed && styles.pressed]}>
+                <Ionicons name="sparkles" size={15} color={tokens.textPrimary} />
+                <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }}>{t("workouts.headerGenerate")}</Text>
+              </Pressable>
+            </IntelligenceGlow>
           </View>
         </View>
 
@@ -1094,7 +1090,6 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
-    textTransform: "uppercase",
   },
   divider: { height: 1 },
   exerciseHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
