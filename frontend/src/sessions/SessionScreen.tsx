@@ -21,6 +21,7 @@ import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { RestTimerCard } from "@/sessions/RestTimerCard";
+import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
 function formatElapsed(totalSeconds: number): string {
@@ -141,7 +142,12 @@ export function SessionScreen({
   const targetByExerciseId = new Map((workoutQuery.data?.exercises ?? []).map((e) => [e.exerciseId, e]));
 
   const elapsedSeconds = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
-  const performedCount = session.exercises.filter((e) => e.sets.length > 0).length;
+  const performedCount = completedExerciseCount(
+    session.exercises.map((e) => ({
+      doneSets: e.sets.length,
+      targetSets: targetByExerciseId.get(e.exerciseId)?.targetSets ?? 0,
+    })),
+  );
   const totalCount = session.exercises.length;
   // Progress is now based on remaining SERIES across the whole session, not just on how many
   // exercises have at least one set done - "en fonction des nombres de séries qu'il reste". Each
@@ -150,8 +156,7 @@ export function SessionScreen({
   // what's actually rendered as rows, excluding rows the user manually added beyond the plan.
   const totalPlannedSets = session.exercises.reduce((sum, e) => {
     const targetSets = targetByExerciseId.get(e.exerciseId)?.targetSets ?? 0;
-    const minRows = targetSets > 0 ? targetSets : e.sets.length > 0 ? e.sets.length : 1;
-    return sum + minRows;
+    return sum + plannedSetCount(e.sets.length, targetSets);
   }, 0);
   const totalDoneSets = session.exercises.reduce((sum, e) => sum + e.sets.length, 0);
   const progressRatio = totalPlannedSets > 0 ? Math.min(1, totalDoneSets / totalPlannedSets) : 0;
