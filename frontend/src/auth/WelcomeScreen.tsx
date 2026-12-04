@@ -144,7 +144,6 @@ export function WelcomeScreen({
       <View style={[styles.content, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
         <View style={styles.hero}>
           <Text style={styles.wordmark}>GYMIO</Text>
-          <Text style={styles.tagline}>{t("splash.tagline")}</Text>
         </View>
 
         <View style={{ width: "100%", gap: spacing.md }}>

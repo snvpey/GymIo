@@ -6,8 +6,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
-import com.gymio.ai.AIRankingContext;
-import com.gymio.ai.AIService;
 import com.gymio.common.enums.MuscleRole;
 import com.gymio.common.enums.VarietyPreference;
 import com.gymio.constraint.BodyArea;
@@ -44,9 +42,6 @@ class WorkoutBuilderServiceTest {
     private SetRepository setRepository;
 
     @Mock
-    private AIService aiService;
-
-    @Mock
     private PhysicalConstraintService physicalConstraintService;
 
     private WorkoutBuilderService service;
@@ -56,8 +51,7 @@ class WorkoutBuilderServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WorkoutBuilderService(
-                exerciseService, sessionExerciseRepository, setRepository, aiService, physicalConstraintService);
+        service = new WorkoutBuilderService(exerciseService, sessionExerciseRepository, setRepository, physicalConstraintService);
 
         benchPressId = UUID.randomUUID();
         pushUpId = UUID.randomUUID();
@@ -83,45 +77,7 @@ class WorkoutBuilderServiceTest {
     }
 
     @Test
-    void generate_keepsRulesEngineOrderWhenAiUnavailable() {
-        when(aiService.isAvailable()).thenReturn(false);
-
-        WorkoutBuilderResponse response = service.generate(UUID.randomUUID(), request());
-
-        assertThat(response.sessions().get(0).exercises())
-                .extracting(ProposedExerciseResponse::exerciseId)
-                .containsExactly(benchPressId, pushUpId);
-    }
-
-    @Test
-    void generate_appliesAiOrderWhenValidPermutation() {
-        when(aiService.isAvailable()).thenReturn(true);
-        when(aiService.selectPreferredOrder(any(AIRankingContext.class))).thenReturn(List.of(pushUpId, benchPressId));
-
-        WorkoutBuilderResponse response = service.generate(UUID.randomUUID(), request());
-
-        assertThat(response.sessions().get(0).exercises())
-                .extracting(ProposedExerciseResponse::exerciseId)
-                .containsExactly(pushUpId, benchPressId);
-    }
-
-    @Test
-    void generate_ignoresAiResponseWithUnknownId() {
-        when(aiService.isAvailable()).thenReturn(true);
-        when(aiService.selectPreferredOrder(any(AIRankingContext.class))).thenReturn(List.of(pushUpId, UUID.randomUUID()));
-
-        WorkoutBuilderResponse response = service.generate(UUID.randomUUID(), request());
-
-        assertThat(response.sessions().get(0).exercises())
-                .extracting(ProposedExerciseResponse::exerciseId)
-                .containsExactly(benchPressId, pushUpId);
-    }
-
-    @Test
-    void generate_ignoresAiResponseWithWrongSize() {
-        when(aiService.isAvailable()).thenReturn(true);
-        when(aiService.selectPreferredOrder(any(AIRankingContext.class))).thenReturn(List.of(pushUpId));
-
+    void generate_keepsRulesEngineOrder() {
         WorkoutBuilderResponse response = service.generate(UUID.randomUUID(), request());
 
         assertThat(response.sessions().get(0).exercises())
@@ -131,7 +87,6 @@ class WorkoutBuilderServiceTest {
 
     @Test
     void generate_excludesExercisesIncompatibleWithConsentedConstraints() {
-        when(aiService.isAvailable()).thenReturn(false);
         UUID userId = UUID.randomUUID();
         when(physicalConstraintService.activeBodyAreas(userId)).thenReturn(Set.of(BodyArea.ELBOW));
 
@@ -144,25 +99,7 @@ class WorkoutBuilderServiceTest {
     }
 
     @Test
-    void generate_aiNeverSeesExercisesRemovedByConstraints() {
-        when(aiService.isAvailable()).thenReturn(true);
-        UUID userId = UUID.randomUUID();
-        when(physicalConstraintService.activeBodyAreas(userId)).thenReturn(Set.of(BodyArea.ELBOW));
-        when(aiService.selectPreferredOrder(any(AIRankingContext.class))).thenReturn(List.of(pushUpId, benchPressId));
-
-        WorkoutBuilderResponse response = service.generate(userId, request());
-
-        // AI answer is not a permutation of the filtered list, so the Rules Engine order is kept
-        // and the filtered-out bench press never comes back.
-        assertThat(response.sessions().get(0).exercises())
-                .extracting(ProposedExerciseResponse::exerciseId)
-                .containsExactly(pushUpId);
-    }
-
-    @Test
     void generate_exposesRankedCandidatesAsAlternatives() {
-        when(aiService.isAvailable()).thenReturn(false);
-
         WorkoutBuilderResponse response = service.generate(UUID.randomUUID(), request());
 
         assertThat(response.alternatives())

@@ -20,8 +20,7 @@ Aucun délégué à la protection des données (DPO) n'est désigné : ce n'est 
 - GymIo **ne vend pas** vos données personnelles.
 - Les données de santé ou assimilées ne sont traitées qu'avec votre **consentement explicite**,
   que vous pouvez retirer à tout moment.
-- Vos données d'entraînement ne sont **jamais versées automatiquement** dans un jeu de données
-  d'entraînement d'IA.
+- GymIo **n'utilise pas d'intelligence artificielle** et ne transmet vos données à aucun service d'IA.
 
 ## 3. Données collectées
 
@@ -59,7 +58,7 @@ au suivi médical. Elles ne sont donc pas hébergées chez un hébergeur certifi
 | Suivre votre évolution physique | mensurations | Consentement explicite (art. 9.2.a) |
 | Filtrer les exercices incompatibles avec une contrainte | contraintes physiques | Consentement explicite (art. 9.2.a) |
 | Synchroniser l'activité Apple Santé (`HEALTH_DATA`) | activité Apple Santé | Consentement explicite (art. 9.2.a) |
-| Personnaliser les recommandations, y compris par IA (`PERSONALIZATION`) | profil sportif, entraînement, et mensurations / contraintes seulement si vous y avez consenti | Consentement (art. 6.1.a) |
+| Personnaliser les recommandations (`PERSONALIZATION`) | profil sportif, entraînement, et mensurations / contraintes seulement si vous y avez consenti | Consentement (art. 6.1.a) |
 | Statistiques d'usage anonymisées (`ANALYTICS`) | données d'usage agrégées | Consentement (art. 6.1.a) |
 | Envoyer des nouveautés par e-mail (`MARKETING`) | e-mail | Consentement (art. 6.1.a) |
 | Gérer l'abonnement Premium | abonnement | Exécution du contrat (art. 6.1.b) |
@@ -69,13 +68,13 @@ au suivi médical. Elles ne sont donc pas hébergées chez un hébergeur certifi
 Refuser ou retirer un consentement facultatif ne bloque pas l'accès au reste de l'Application.
 Le retrait ne remet pas en cause ce qui a été fait avant.
 
-## 5. Intelligence artificielle
+## 5. Génération de programmes
 
-Les recommandations par IA sont produites par un modèle de langage **hébergé par l'éditeur**
-(Ollama), et non par un fournisseur d'IA externe. Vos données envoyées au modèle ne quittent donc
-pas l'infrastructure de l'éditeur. Elles ne servent pas à entraîner un modèle. Si un jour un
-entraînement de modèle sur des données d'utilisateurs est envisagé, il fera l'objet d'un
-consentement séparé, sur des données isolées des données de fonctionnement.
+Les programmes proposés par le générateur sont calculés par des **règles fixes** (muscles choisis,
+contraintes physiques déclarées, exercices faits récemment). Aucune intelligence artificielle ni
+modèle de langage n'intervient, et aucune donnée n'est envoyée à un service d'IA. Si une fonction
+d'IA est ajoutée un jour, elle fera l'objet d'une mise à jour de cette politique et, si elle utilise
+vos données, d'un consentement séparé.
 
 ## 6. Qui accède à vos données
 

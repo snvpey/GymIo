@@ -1,8 +1,5 @@
 package com.gymio.recommendation;
 
-import com.gymio.ai.AIRankingContext;
-import com.gymio.ai.AIService;
-import com.gymio.ai.CandidateSummary;
 import com.gymio.common.enums.VarietyPreference;
 import com.gymio.constraint.PhysicalConstraintService;
 import com.gymio.exercise.ExerciseService;
@@ -41,19 +38,21 @@ public class WorkoutBuilderService {
     private final ExerciseService exerciseService;
     private final SessionExerciseRepository sessionExerciseRepository;
     private final SetRepository setRepository;
-    private final AIService aiService;
     private final PhysicalConstraintService physicalConstraintService;
 
+    /**
+     * The generator is a fixed set of rules (RulesEngine): no AI model ranks or picks the
+     * exercises. The optional Ollama reordering that used to sit here was removed (it was never
+     * enabled in production).
+     */
     public WorkoutBuilderService(
             ExerciseService exerciseService,
             SessionExerciseRepository sessionExerciseRepository,
             SetRepository setRepository,
-            AIService aiService,
             PhysicalConstraintService physicalConstraintService) {
         this.exerciseService = exerciseService;
         this.sessionExerciseRepository = sessionExerciseRepository;
         this.setRepository = setRepository;
-        this.aiService = aiService;
         this.physicalConstraintService = physicalConstraintService;
     }
 
@@ -79,7 +78,6 @@ public class WorkoutBuilderService {
         Set<UUID> recentlyPerformedExerciseIds = findRecentlyPerformedExerciseIds(userId);
         List<ProposedExerciseResponse> ranked =
                 RulesEngine.rankCandidates(candidates, request.targetMuscleCodes(), recentlyPerformedExerciseIds);
-        ranked = applyAiReorderIfAvailable(ranked, request);
         List<String> warnings = new ArrayList<>(constraintFilter.warnings());
         warnings.addAll(RulesEngine.findMusclesWithoutCandidates(candidates, request.targetMuscleCodes()));
         warnings.addAll(RulesEngine.checkMuscleFrequencyWarnings(request.sessionsPerWeek(), request.targetMuscleCodes()));
@@ -134,31 +132,6 @@ public class WorkoutBuilderService {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
-    }
-
-    /**
-     * The AI (Besoin.txt section 40) may only reorder the already-Rules-Engine-validated
-     * candidates — never add, drop, or substitute one. If it's unavailable, or its response isn't
-     * an exact permutation of {@code ranked}'s IDs, the Rules Engine order is kept unchanged.
-     */
-    private List<ProposedExerciseResponse> applyAiReorderIfAvailable(
-            List<ProposedExerciseResponse> ranked, WorkoutBuilderRequest request) {
-        if (ranked.isEmpty() || !aiService.isAvailable()) {
-            return ranked;
-        }
-
-        Map<UUID, ProposedExerciseResponse> byId = ranked.stream().collect(Collectors.toMap(ProposedExerciseResponse::exerciseId, r -> r));
-        List<CandidateSummary> candidateSummaries = ranked.stream()
-                .map(r -> new CandidateSummary(r.exerciseId(), r.code(), r.name(), r.movementType(), r.score()))
-                .toList();
-        AIRankingContext context =
-                new AIRankingContext(candidateSummaries, request.level(), request.objectives(), request.constraints());
-
-        List<UUID> aiOrder = aiService.selectPreferredOrder(context);
-        if (aiOrder.size() != ranked.size() || !byId.keySet().equals(Set.copyOf(aiOrder))) {
-            return ranked;
-        }
-        return aiOrder.stream().map(byId::get).toList();
     }
 
     /** Exercises with at least one recorded {@code Set} (not just planned) in the last {@value #RECENCY_WINDOW_DAYS} days. */

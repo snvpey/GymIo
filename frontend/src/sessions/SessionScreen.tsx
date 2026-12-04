@@ -15,7 +15,7 @@ import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Button } from "@/components/Button";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
-import { CreateSetInput, SessionExercise, sessionService } from "@/services/sessionService";
+import { CreateSetInput, SessionDetail, SessionExercise, SetEntry, sessionService } from "@/services/sessionService";
 import { LastPerformanceSet, performanceService } from "@/services/performanceService";
 import { formatEstimatedCalories } from "@/utils/calories";
 import { WorkoutExercise, workoutService } from "@/services/workoutService";
@@ -438,6 +438,10 @@ function SessionFinishedView({ summary, onDone }: { summary: FinishedSummary; on
   );
 }
 
+// Temporary id of a set shown before the server answered (optimistic update). Not the offline
+// queue's "local-" ids: those are real pending writes, these only live until the refetch.
+const OPTIMISTIC_SET_PREFIX = "optimistic-";
+
 // A set's value as typed text ("" means none).
 function parseSetNumber(text: string): number | null {
   const trimmed = text.trim();
@@ -478,6 +482,7 @@ function SessionExerciseCard({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const queryClient = useQueryClient();
   const { isOffline } = useNetworkStatus();
   const pendingActions = useOfflineQueueStore((s) => s.actions);
   const enqueueCreate = useOfflineQueueStore((s) => s.enqueueCreate);
@@ -516,18 +521,92 @@ function SessionExerciseCard({
   const canRemoveRow = editable && plannedRows > Math.max(sortedSets.length, 1);
   const allPlannedDone = sortedSets.length > 0 && sortedSets.length >= Math.max(minRows + rowDelta, 1);
 
+  // Validating a set is instant: the cached session is patched right away (optimistic update) and
+  // the row turns to its validated color on the tap, instead of after the server round trip and
+  // the refetch (~1 s on Render). On error the cache goes back to what it was; in every case the
+  // session is refetched afterwards so the real ids and values replace the temporary ones.
+  const sessionKey = ["session", sessionId];
+  const patchSets = (update: (sets: SetEntry[]) => SetEntry[]) =>
+    queryClient.setQueryData<SessionDetail>(sessionKey, (current) =>
+      current
+        ? {
+            ...current,
+            exercises: current.exercises.map((e) =>
+              e.sessionExerciseId === exercise.sessionExerciseId ? { ...e, sets: update(e.sets) } : e,
+            ),
+          }
+        : current,
+    );
+  const snapshot = async () => {
+    await queryClient.cancelQueries({ queryKey: sessionKey });
+    return { previous: queryClient.getQueryData<SessionDetail>(sessionKey) };
+  };
+  const rollback = (context: { previous?: SessionDetail } | undefined) => {
+    if (context?.previous) queryClient.setQueryData(sessionKey, context.previous);
+  };
+
   const createSetMutation = useMutation({
     mutationFn: (input: CreateSetInput) => sessionService.createSet(sessionId, exercise.sessionExerciseId, input),
-    onSuccess: onChanged,
+    onMutate: async (input) => {
+      const context = await snapshot();
+      const tempId = `${OPTIMISTIC_SET_PREFIX}${Date.now()}`;
+      patchSets((sets) => [
+        ...sets,
+        {
+          id: tempId,
+          orderIndex: sets.length > 0 ? Math.max(...sets.map((s) => s.orderIndex)) + 1 : 0,
+          performedAt: new Date().toISOString(),
+          repetitions: input.repetitions ?? null,
+          durationSeconds: input.durationSeconds ?? null,
+          externalLoadKg: input.externalLoadKg ?? null,
+          bodyWeightAtSetKg: null,
+          estimatedTotalLoadKg: null,
+          notes: null,
+          equipment: null,
+          equipmentCount: null,
+        },
+      ]);
+      return { ...context, tempId };
+    },
+    // The real set replaces the temporary one as soon as the server answers, before the refetch,
+    // so it can be edited or removed straight away.
+    onSuccess: (created, _input, context) => {
+      if (context?.tempId) patchSets((sets) => sets.map((s) => (s.id === context.tempId ? created : s)));
+    },
+    onError: (_error, _input, context) => rollback(context),
+    onSettled: onChanged,
   });
   // Re-validating an edited set updates the same set instead of creating a duplicate.
   const updateSetMutation = useMutation({
     mutationFn: ({ setId, input }: { setId: string; input: CreateSetInput }) => sessionService.updateSet(setId, input),
-    onSuccess: onChanged,
+    onMutate: async ({ setId, input }) => {
+      const context = await snapshot();
+      patchSets((sets) =>
+        sets.map((s) =>
+          s.id === setId
+            ? {
+                ...s,
+                repetitions: input.repetitions ?? null,
+                durationSeconds: input.durationSeconds ?? null,
+                externalLoadKg: input.externalLoadKg ?? null,
+              }
+            : s,
+        ),
+      );
+      return context;
+    },
+    onError: (_error, _input, context) => rollback(context),
+    onSettled: onChanged,
   });
   const deleteSetMutation = useMutation({
     mutationFn: (setId: string) => sessionService.deleteSet(setId),
-    onSuccess: onChanged,
+    onMutate: async (setId) => {
+      const context = await snapshot();
+      patchSets((sets) => sets.filter((s) => s.id !== setId));
+      return context;
+    },
+    onError: (_error, _input, context) => rollback(context),
+    onSettled: onChanged,
   });
 
   const [drafts, setDrafts] = useState<Record<string, { weight: string; value: string }>>({});
@@ -646,6 +725,8 @@ function SessionExerciseCard({
             });
 
             const onPressCheck = () => {
+              // A set still waiting for the server's id: ignore the tap until the refetch lands.
+              if (set && set.id.startsWith(OPTIMISTIC_SET_PREFIX)) return;
               // Offline: never call the API, queue it (offlineSetQueue.ts) and show it right away.
               if (!isDone) {
                 // An empty set is a valid, deliberate set: it counts for zero.

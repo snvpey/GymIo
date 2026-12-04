@@ -98,18 +98,3 @@ gymio:
     # valid for url-ttl after the end of that window.
     url-ttl: 7d
     url-window: 1d
-  ai:
-    # Disabled by default — Ollama is not guaranteed to be installed/running. When disabled,
-    # AIConfig wires a no-op AIService and the Workout Builder behaves exactly as without AI.
-    enabled: ${GYMIO_AI_ENABLED:false}
-    ollama-base-url: ${GYMIO_OLLAMA_BASE_URL:http://localhost:11434}
-    ollama-model: ${GYMIO_OLLAMA_MODEL:llama3.2}
-    timeout-ms: 4000
-  ai-dataset:
-    # KAN-77 (Besoin section 44). Collecte d'échantillons pseudonymisés pour un futur dataset
-    # d'entraînement, séparée des données opérationnelles. Désactivée par défaut ; même activée,
-    # rien n'est collecté sans consentement AI_TRAINING accordé ni sans secret de pseudonymisation.
-    enabled: ${GYMIO_AI_DATASET_ENABLED:false}
-    # Clé HMAC pour contributor_key. Ne jamais la changer sans purger la table : les anciens
-    # échantillons ne pourraient plus être rattachés à un utilisateur pour être supprimés.
-    pseudonymization-secret: ${GYMIO_AI_DATASET_SECRET:}

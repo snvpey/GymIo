@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { SwitchLoader } from "./SwitchLoader";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { radius, spacing } from "@/theme/tokens";
@@ -134,7 +135,7 @@ export function AttractButton({
           accessibilityState={{ disabled: !!disabled, busy: !!loading }}
           style={[styles.button, { backgroundColor: background }, disabled && styles.disabled]}>
           {loading ? (
-            <ActivityIndicator size="small" color={foreground} />
+            <SwitchLoader color={foreground} background={background} size={18} />
           ) : (
             <Ionicons name={icon} size={18} color={particleColor} />
           )}

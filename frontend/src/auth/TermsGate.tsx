@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
-import { LoadingState } from "@/components/LoadingState";
+import { BrandLoader } from "@/splash/BrandLoader";
 import { DetailRow, DetailText } from "@/components/motion/SharedLayoutModal";
 import { privacyService } from "@/services/privacyService";
 // Reuses the existing generic consent system (see PrivacyController/PrivacyService on the
@@ -33,7 +33,8 @@ export function TermsGate({ children }: { children: React.ReactNode }) {
   const policyVersionQuery = useQuery({ queryKey: ["policyVersion"], queryFn: privacyService.getPolicyVersion });
 
   if (consentsQuery.isLoading || policyVersionQuery.isLoading) {
-    return <LoadingState message={t("common.loading")} />;
+    // Same screen as the splash, so opening the app shows one loading screen, not two.
+    return <BrandLoader />;
   }
 
   const termsStatus = getTermsStatus(consentsQuery.data, policyVersionQuery.data?.currentPolicyVersion);

@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 040-remove-ai-training-dataset
+      author: gymio
+      comment: >
+        GymIo n'utilise pas d'IA : le jeu de données d'entraînement (KAN-77, 032-ai-training-dataset)
+        et son consentement AI_TRAINING sont retirés. Les échantillons éventuellement collectés sont
+        supprimés avec la table, et les consentements AI_TRAINING enregistrés sont effacés pour ne plus
+        apparaître dans l'historique des consentements.
+      changes:
+        - sql:
+            sql: >
+              DROP TABLE IF EXISTS ai_training_samples;
+              DELETE FROM consents WHERE consent_type = 'AI_TRAINING';

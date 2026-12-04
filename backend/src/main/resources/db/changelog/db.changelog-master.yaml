@@ -71,3 +71,5 @@ databaseChangeLog:
       file: db/changelog/modules/038-user-google-subject.yaml
   - include:
       file: db/changelog/modules/039-user-apple-subject.yaml
+  - include:
+      file: db/changelog/modules/040-remove-ai-training-dataset.yaml

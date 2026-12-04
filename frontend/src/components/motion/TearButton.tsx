@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { SwitchLoader } from "./SwitchLoader";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -173,7 +174,11 @@ export function TearButton({
         style={[styles.body, { backgroundColor: paper }]}>
         <View style={[styles.chip, { backgroundColor: tone === "danger" ? "rgba(255,255,255,0.18)" : tokens.surfaceSecondary }]}>
           {loading ? (
-            <ActivityIndicator size="small" color={tone === "danger" ? "#FFFFFF" : tokens.textPrimary} />
+            <SwitchLoader
+              color={tone === "danger" ? "#FFFFFF" : tokens.textPrimary}
+              background={tone === "danger" ? paper : tokens.surfaceSecondary}
+              size={18}
+            />
           ) : (
             <Ionicons
               name={torn ? "checkmark" : icon}

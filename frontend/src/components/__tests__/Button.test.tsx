@@ -35,13 +35,12 @@ describe("Button", () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it("shows a spinner instead of the label while loading, and ignores taps", () => {
-    const { onPress, queryByText, UNSAFE_getByType } = renderButton({ loading: true });
-    const { ActivityIndicator } = jest.requireActual("react-native");
+  it("shows the switch loader instead of the label while loading, and ignores taps", () => {
+    const { onPress, queryByText, getByTestId } = renderButton({ loading: true });
 
     expect(queryByText("Se connecter")).toBeNull();
-    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
-    fireEvent.press(UNSAFE_getByType(ActivityIndicator));
+    expect(getByTestId("switch-loader")).toBeTruthy();
+    fireEvent.press(getByTestId("switch-loader"));
     expect(onPress).not.toHaveBeenCalled();
   });
 });

@@ -72,8 +72,8 @@ santé.
 5.3. Les contraintes physiques que l'utilisateur peut déclarer servent uniquement à filtrer des
 exercices. Ce filtrage ne garantit pas qu'un exercice est sans risque pour lui.
 
-5.4. Les recommandations générées par intelligence artificielle peuvent être incomplètes ou
-inadaptées. L'utilisateur reste seul juge de ce qu'il réalise.
+5.4. Les programmes générés automatiquement (par des règles fixes, sans intelligence artificielle)
+peuvent être incomplets ou inadaptés. L'utilisateur reste seul juge de ce qu'il réalise.
 
 5.5. La comparaison statistique est une fonctionnalité **bêta**. Elle peut être inexacte,
 modifiée ou désactivée à tout moment.

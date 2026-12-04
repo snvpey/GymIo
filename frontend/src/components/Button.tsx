@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, ViewStyle } from "react-native";
+import { SwitchLoader } from "./motion/SwitchLoader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 
@@ -59,11 +60,13 @@ export function Button({
         compact && styles.compact,
         variant === "plain" && styles.plainPadding,
         pressed && !disabled && !loading && styles.pressed,
-        (disabled || loading) && styles.disabled,
+        // Loading keeps full opacity so the loader reads clearly; only a real disabled state fades.
+        disabled && !loading && styles.disabled,
         style,
       ]}>
       {loading ? (
-        <ActivityIndicator size="small" color={textColor} />
+        // Shared loading motion of every button (kokonutui switch-button: sun folding into a moon).
+        <SwitchLoader color={textColor} background={variant === "plain" ? tokens.background : backgroundColor} />
       ) : (
         <Text style={[styles.label, compact && styles.compactLabel, { color: textColor }]} numberOfLines={2}>
           {label}

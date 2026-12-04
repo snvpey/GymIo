@@ -4,9 +4,6 @@
  * without touching call sites — see src/i18n/index.ts.
  */
 export default {
-  splash: {
-    tagline: "La flemme, c'est pour les autres.",
-  },
   tabs: {
     home: "Accueil",
     workouts: "Workouts",
@@ -361,7 +358,7 @@ export default {
     consentTurnOff: "Désactiver",
     consentRevocableAnytime: "Tu peux changer d'avis à tout moment ici.",
     groupHealth: "Santé et mensurations",
-    groupPersonalization: "Personnalisation et IA",
+    groupPersonalization: "Personnalisation",
     groupImprovement: "Amélioration de l'app et communications",
     exportRunning: "Préparation…",
     exportDone: "Prêt",
@@ -371,8 +368,6 @@ export default {
     consentTypeAnalyticsDescription: "Aide à améliorer l'application (aucune donnée revendue à des tiers).",
     consentTypeMarketing: "Communications marketing",
     consentTypeMarketingDescription: "Reçois des nouveautés sur l'application par e-mail.",
-    consentTypeAiTraining: "Amélioration de l'IA",
-    consentTypeAiTrainingDescription: "Autorise une copie pseudonymisée de tes séances terminées (exercices, séries, charges, sans nom, notes ni poids) dans un jeu de données séparé pour entraîner l'IA. Le retrait supprime ces copies.",
     consentTypeBodyData: "Données corporelles",
     consentTypeBodyDataDescription: "Poids, taille et mensurations, utilisés uniquement pour suivre ta progression.",
     bodyDataConsentTitle: "Tes données corporelles",
@@ -444,7 +439,6 @@ export default {
     },
   },
   builder: {
-    aiBadge: "IA",
     generatingTitle: "Génération en cours",
     generatingSubtitle: "GymIo compose ta séance à partir de tes objectifs et de ton historique.",
     title: "Générer un programme",
@@ -627,7 +621,7 @@ export default {
     startWorkoutCta: "Commencer le workout",
     startErrorAlreadyInProgress: "Une séance est déjà en cours",
     headerAdd: "Ajouter",
-    headerGenerate: "Générer avec l'IA",
+    headerGenerate: "Générer un programme",
     estimatedDurationLabel: "Durée estimée",
     programLabel: "Programme",
     muscleMapHint: "Un clic = groupe principal · Deux clics = sous-groupe · Sélection multiple",
@@ -951,7 +945,7 @@ export default {
     startStepWeight: "Ajoute ton poids",
     startPickProgram: "Voir les programmes prêts",
     startCreateOwn: "Créer le mien",
-    startGenerate: "Générer avec l'IA",
+    startGenerate: "Générer un programme",
     startFirstSession: "Démarrer une séance",
     startAddWeight: "Ajouter mon poids",
     startHide: "Masquer",

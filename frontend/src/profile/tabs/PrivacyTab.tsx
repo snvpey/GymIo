@@ -26,15 +26,14 @@ const CONSENT_TYPES = [
   { type: "PERSONALIZATION", labelKey: "privacy.consentTypePersonalization", descriptionKey: "privacy.consentTypePersonalizationDescription" },
   { type: "ANALYTICS", labelKey: "privacy.consentTypeAnalytics", descriptionKey: "privacy.consentTypeAnalyticsDescription" },
   { type: "MARKETING", labelKey: "privacy.consentTypeMarketing", descriptionKey: "privacy.consentTypeMarketingDescription" },
-  // KAN-77: gates the separated AI training dataset (backend AiTrainingConsent.CONSENT_TYPE).
-  { type: "AI_TRAINING", labelKey: "privacy.consentTypeAiTraining", descriptionKey: "privacy.consentTypeAiTrainingDescription" },
 ];
 type ConsentType = (typeof CONSENT_TYPES)[number];
 
 // GYM-128: grouped by purpose (what the data is for), no global "accept all".
 const CONSENT_GROUPS: { titleKey: string; types: string[] }[] = [
   { titleKey: "privacy.groupHealth", types: [BODY_DATA_CONSENT, "HEALTH_DATA"] },
-  { titleKey: "privacy.groupPersonalization", types: ["PERSONALIZATION", "AI_TRAINING"] },
+  // No AI in GymIo: the former AI_TRAINING consent was removed (backend 040-remove-ai-training-dataset).
+  { titleKey: "privacy.groupPersonalization", types: ["PERSONALIZATION"] },
   { titleKey: "privacy.groupImprovement", types: ["ANALYTICS", "MARKETING"] },
 ];
 

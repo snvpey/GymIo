@@ -12,7 +12,10 @@ BESOIN.md section 54 : "Les textes juridiques définitifs devront être validés
 
 Les deux textes sont écrits à partir de ce que le code fait réellement sur la branche `vfg`
 (entités `User`, `BodyMeasurement`, `Workout`, `WorkoutSession`, `Consent`, `Subscription`,
-module `privacy`, `MediaStorageService`, `OllamaAIService`). Si le code change, ces textes doivent suivre.
+module `privacy`, `MediaStorageService`, générateur `WorkoutBuilderService`). Si le code change, ces
+textes doivent suivre. Le 04/12/2026, tout ce qui touchait à l'IA a été retiré du code (réordonnancement
+Ollama, jeu de données d'entraînement et consentement `AI_TRAINING`) : les textes disent maintenant que
+GymIo n'utilise pas d'IA.
 
 ## Sous-traitants ajoutés depuis le brouillon initial (KAN-115)
 
@@ -81,7 +84,7 @@ Les valeurs entre `[[...]]` dans les textes sont des trous à remplir.
   sans perdre le reste de l'app.
 - Les **contraintes physiques** (BESOIN.md section 41) ne sont pas encore implémentées. Quand elles le
   seront : consentement explicite `PHYSICAL_CONSTRAINTS` avant la première saisie, suppression possible
-  à tout moment, jamais transmises à l'IA sans ce consentement.
+  à tout moment.
 - La **purge des comptes inactifs** (3 ans) n'existe pas : prévoir un job planifié + e-mail de prévenance.
 - Le texte court `terms.bodyText` (i18n `fr-FR.ts`) et l'écran `TermsGate` devraient pointer vers les
   textes complets (Profil > CGU / Politique de confidentialité, BESOIN.md section 54).

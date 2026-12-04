@@ -17,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { SwitchLoader } from "@/components/motion/SwitchLoader";
 import { showAlert } from "@/utils/alert";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { workoutService } from "@/services/workoutService";
@@ -148,7 +149,7 @@ function ExampleRow({
           accessibilityLabel={added ? t("workouts.exampleAdded") : t("workouts.exampleAdd", { name })}
           style={[styles.addButton, { backgroundColor: added ? tokens.surfaceSecondary : tokens.accent }]}>
           {addMutation.isPending ? (
-            <ActivityIndicator size="small" color={tokens.onAccent} />
+            <SwitchLoader color={tokens.onAccent} background={tokens.accent} size={18} />
           ) : (
             <Ionicons name={added ? "checkmark" : "add"} size={20} color={added ? tokens.textPrimary : tokens.onAccent} />
           )}

@@ -61,23 +61,23 @@ class PrivacyServiceEventsTest {
     @Test
     void revokingGrantedConsent_publishesConsentRevokedEvent() {
         UUID userId = UUID.randomUUID();
-        Consent consent = consent("AI_TRAINING", true);
-        when(consentRepository.findByUserIdAndConsentType(userId, "AI_TRAINING")).thenReturn(Optional.of(consent));
+        Consent consent = consent("MARKETING", true);
+        when(consentRepository.findByUserIdAndConsentType(userId, "MARKETING")).thenReturn(Optional.of(consent));
         when(consentRepository.save(consent)).thenReturn(consent);
 
-        service.updateConsent(userId, "AI_TRAINING", false);
+        service.updateConsent(userId, "MARKETING", false);
 
-        verify(eventPublisher).publishEvent(new ConsentRevokedEvent(userId, "AI_TRAINING"));
+        verify(eventPublisher).publishEvent(new ConsentRevokedEvent(userId, "MARKETING"));
     }
 
     @Test
     void grantingConsent_publishesNothing() {
         UUID userId = UUID.randomUUID();
-        Consent consent = consent("AI_TRAINING", false);
-        when(consentRepository.findByUserIdAndConsentType(userId, "AI_TRAINING")).thenReturn(Optional.of(consent));
+        Consent consent = consent("MARKETING", false);
+        when(consentRepository.findByUserIdAndConsentType(userId, "MARKETING")).thenReturn(Optional.of(consent));
         when(consentRepository.save(consent)).thenReturn(consent);
 
-        service.updateConsent(userId, "AI_TRAINING", true);
+        service.updateConsent(userId, "MARKETING", true);
 
         verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
@@ -85,11 +85,11 @@ class PrivacyServiceEventsTest {
     @Test
     void revokingAlreadyRevokedConsent_publishesNothing() {
         UUID userId = UUID.randomUUID();
-        Consent consent = consent("AI_TRAINING", false);
-        when(consentRepository.findByUserIdAndConsentType(userId, "AI_TRAINING")).thenReturn(Optional.of(consent));
+        Consent consent = consent("MARKETING", false);
+        when(consentRepository.findByUserIdAndConsentType(userId, "MARKETING")).thenReturn(Optional.of(consent));
         when(consentRepository.save(consent)).thenReturn(consent);
 
-        service.updateConsent(userId, "AI_TRAINING", false);
+        service.updateConsent(userId, "MARKETING", false);
 
         verify(eventPublisher, never()).publishEvent(any(Object.class));
     }

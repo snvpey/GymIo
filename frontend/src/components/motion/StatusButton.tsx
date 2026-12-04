@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Svg, { Circle } from "react-native-svg";
+import { SwitchLoader } from "./SwitchLoader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -48,7 +48,7 @@ export function useProcessStatus({
 
 /**
  * Multi-state badge button (motion.dev vue-multi-state-badge) for actions that wait on the
- * backend: idle → loading (spinning arc) → success (check pops in) or error (icon shakes). The
+ * backend: idle → loading (sun folding into a moon, SwitchLoader) → success (check pops in) or error (icon shakes). The
  * pill resizes smoothly to each state's label, and the content crossfades vertically.
  */
 export function StatusButton({
@@ -86,7 +86,6 @@ export function StatusButton({
   const swap = useRef(new Animated.Value(1)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(1)).current;
-  const spin = useRef(new Animated.Value(0)).current;
   const previous = useRef<ProcessStatus>(status);
 
   const background =
@@ -130,13 +129,6 @@ export function StatusButton({
     }
   }, [status, reducedMotion, swap, pop, shake]);
 
-  useEffect(() => {
-    if (status !== "loading" || reducedMotion) return;
-    spin.setValue(0);
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 800, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [status, reducedMotion, spin]);
 
   const measure = (key: ProcessStatus) => (event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.width);
@@ -145,15 +137,8 @@ export function StatusButton({
 
   const renderIcon = (state: ProcessStatus) => {
     if (state === "loading") {
-      return (
-        <Animated.View
-          style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }}>
-          <Svg width={16} height={16} viewBox="0 0 16 16">
-            <Circle cx={8} cy={8} r={6} stroke={foreground} strokeOpacity={0.25} strokeWidth={2} fill="none" />
-            <Circle cx={8} cy={8} r={6} stroke={foreground} strokeWidth={2} strokeLinecap="round" strokeDasharray={[10, 40]} fill="none" />
-          </Svg>
-        </Animated.View>
-      );
+      // Same loading motion as every other button (SwitchLoader, kokonutui switch-button).
+      return <SwitchLoader color={foreground} background={background} size={18} />;
     }
     if (state === "success") {
       return (

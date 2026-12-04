@@ -14,7 +14,7 @@ import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
 import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
 import { useAuthStore } from "@/auth/useAuthStore";
-import { LoadingState } from "@/components/LoadingState";
+import { BrandLoader } from "@/splash/BrandLoader";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
 import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
@@ -109,7 +109,8 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-      {status === "restoring" && <LoadingState message={t("common.loading")} />}
+      {/* Same screen as the splash (wordmark + loader), so a longer restore never shows a second screen. */}
+      {status === "restoring" && <BrandLoader />}
       {status !== "restoring" && accountLink && (
         <AccountLinkScreen
           link={accountLink}
