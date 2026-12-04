@@ -14,9 +14,11 @@ import { BodyMeasurement, Sex, UserProfile, userService } from "@/services/userS
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { showAlert } from "@/utils/alert";
+import { formatDecimal } from "@/utils/format";
 import {
-  PROFILE_ACCENT,
+  PROFILE_CARD_PADDING,
   PROFILE_CARD_RADIUS,
+  PROFILE_LABEL_GAP,
   PROFILE_CARD_SHADOW,
   PROFILE_POSITIVE_DELTA_ON_DARK,
   PROFILE_SUMMARY_CARD_BG,
@@ -37,7 +39,7 @@ function formatDelta(current: number | null, previous: number | null, unit: stri
   const delta = current - previous;
   if (Math.abs(delta) < 0.05) return null;
   const sign = delta > 0 ? "+" : "−";
-  return `${sign}${Math.abs(delta).toFixed(1)} ${unit}`;
+  return `${sign}${formatDecimal(Math.abs(delta))} ${unit}`;
 }
 
 type SubTab = "mesures" | "progression" | "historique";
@@ -142,7 +144,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
         {weightChangePercent != null && (
           <Text style={{ color: weightChangePercent <= 0 ? "#23845b" : tokens.error, fontSize: 13 }}>
             {weightChangePercent > 0 ? "+" : ""}
-            {weightChangePercent.toFixed(1)} %
+            {formatDecimal(weightChangePercent)} %
           </Text>
         )}
       </View>
@@ -154,7 +156,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
           return (
             <View
               key={m.id}
-              style={[styles.bar, { height: Math.max(8, heightRatio * 72), backgroundColor: isLast ? PROFILE_ACCENT : tokens.surfaceSecondary }]}
+              style={[styles.bar, { height: Math.max(8, heightRatio * 72), backgroundColor: isLast ? tokens.accent : tokens.surfaceSecondary }]}
             />
           );
         })}
@@ -240,19 +242,19 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                 <View style={styles.summaryRow}>
                   <View style={styles.summaryStat}>
                     <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${latest.weightKg} kg` : "—"}</Text>
+                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} kg` : "—"}</Text>
                     {formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg") && (
                       <Text style={styles.summaryStatDelta}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg")}</Text>
                     )}
                   </View>
                   <View style={styles.summaryStat}>
                     <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryHeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${latest.heightCm} cm` : "—"}</Text>
+                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} cm` : "—"}</Text>
                   </View>
                   {latest.waistCircumferenceCm != null && (
                     <View style={styles.summaryStat}>
                       <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWaist")}</Text>
-                      <Text style={styles.summaryStatValue}>{latest.waistCircumferenceCm} cm</Text>
+                      <Text style={styles.summaryStatValue}>{formatDecimal(latest.waistCircumferenceCm)} cm</Text>
                       {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm") && (
                         <Text style={styles.summaryStatDelta}>
                           {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm")}
@@ -286,9 +288,9 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                       <View style={[styles.recentIcon, { backgroundColor: tokens.surfaceSecondary }]}>
                         <Ionicons name="scale-outline" size={18} color={tokens.textPrimary} />
                       </View>
-                      <View style={{ flex: 1, gap: 2 }}>
+                      <View style={{ flex: 1, gap: PROFILE_LABEL_GAP }}>
                         <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                          {m.weightKg != null ? `${m.weightKg} kg` : "—"}
+                          {m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : "—"}
                         </Text>
                         <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
                           {new Date(m.measuredAt).toLocaleDateString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
@@ -332,9 +334,9 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                   <View style={[styles.recentIcon, { backgroundColor: tokens.surfaceSecondary }]}>
                     <Ionicons name="scale-outline" size={18} color={tokens.textPrimary} />
                   </View>
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flex: 1, gap: PROFILE_LABEL_GAP }}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                      {[m.weightKg != null ? `${m.weightKg} kg` : null, m.heightCm != null ? `${m.heightCm} cm` : null]
+                      {[m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : null, m.heightCm != null ? `${formatDecimal(m.heightCm)} cm` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>
@@ -358,27 +360,27 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  subTabsBar: { flexDirection: "row", borderRadius: 12, padding: 3, gap: 4 },
-  subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 10 },
+  subTabsBar: { flexDirection: "row", borderRadius: 12, padding: spacing.xs, gap: spacing.xs },
+  subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: 10 },
   summaryCard: { borderRadius: 22, padding: spacing.lg, gap: spacing.md },
   summaryDate: { color: "#b9b7b2", fontSize: 12 },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
-  summaryStat: { gap: 4 },
+  summaryStat: { gap: PROFILE_LABEL_GAP },
   summaryStatLabel: { color: "#b9b7b2", fontSize: 11 },
   summaryStatValue: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
   summaryStatDelta: { color: PROFILE_POSITIVE_DELTA_ON_DARK, fontSize: 11 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
-  chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
+  chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },
   barsRow: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-end", height: 86 },
   bar: { flex: 1, borderRadius: 6, minWidth: 4 },
-  recentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md },
+  recentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   recentIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   addButton: {},
-  consentCard: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  consentCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   consentActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
   consentButton: { flex: 1 },
   wheelRow: { flexDirection: "row", gap: spacing.md },
   wheelColumn: { flex: 1 },
-  wheelLabel: { fontSize: 12, textTransform: "uppercase", marginBottom: spacing.sm },
+  wheelLabel: { fontSize: 12, marginBottom: spacing.sm },
 });

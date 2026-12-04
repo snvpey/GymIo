@@ -12,6 +12,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.gymio.app",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -32,8 +33,18 @@
       ],
       "expo-video",
       "expo-notifications",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "GymIo lit votre nombre de pas et votre poids dans Apple Santé pour compléter votre profil et vos statistiques.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
+      ],
       "expo-secure-store",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-apple-authentication",
+      "./plugins/withDisableSwiftExplicitModules"
     ],
     "web": {
       "bundler": "metro",

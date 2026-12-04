@@ -12,11 +12,9 @@ import { RootNavigator } from "@/RootNavigator";
 import { SPLASH_HOLD_MS, SplashScreen } from "@/splash/SplashScreen";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { WarpProvider, WarpStage } from "@/components/motion/Warp";
+import { GlobalFetchBar } from "@/components/motion/GlobalFetchBar";
 import { useOfflineSyncManager } from "@/sessions/offlineSetQueue";
-import { installWebAppShell } from "@/web/appShell";
-
-// Web: app-like page behaviour and the portrait column on large landscape screens.
-installWebAppShell();
 
 // gcTime must be at least as long as the persister's maxAge below, or React Query garbage-collects
 // a query from memory before it ever gets persisted to disk (the default 5 minutes is far too
@@ -70,15 +68,23 @@ function App() {
               behind it - the two read as one continuous motion: the splash lifts up and out while
               Home rises into place from below it (item 16), rather than an already-settled screen
               just being uncovered. */}
-          <View style={{ flex: 1 }}>
-            <FadeSlideIn distance={90} duration={620} startDelay={SPLASH_HOLD_MS} style={{ flex: 1 }}>
-              <RootNavigator />
-            </FadeSlideIn>
-            {showSplash && <SplashScreen onFinished={() => setShowSplash(false)} />}
-          </View>
-          {/* Rendered last, outside the splash/navigator tree, so it's visible above whichever
-              screen is on top no matter where the user navigated to when connectivity drops. */}
-          <OfflineBanner />
+          {/* WarpProvider: overlays (search palette, avatar picker) tip the app back in
+              perspective while they are open - WarpStage is the part that gets pushed away. */}
+          <WarpProvider>
+            <View style={{ flex: 1, backgroundColor: "#000" }}>
+              <WarpStage>
+                <FadeSlideIn distance={90} duration={620} startDelay={SPLASH_HOLD_MS} style={{ flex: 1 }}>
+                  <RootNavigator />
+                </FadeSlideIn>
+              </WarpStage>
+              {showSplash && <SplashScreen onFinished={() => setShowSplash(false)} />}
+            </View>
+            {/* Loader between pages: thin progress bar while the backend is being waited on. */}
+            <GlobalFetchBar />
+            {/* Rendered last, outside the splash/navigator tree, so it's visible above whichever
+                screen is on top no matter where the user navigated to when connectivity drops. */}
+            <OfflineBanner />
+          </WarpProvider>
         </ThemeProvider>
       </PersistQueryClientProvider>
     </SafeAreaProvider>

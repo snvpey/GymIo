@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -64,7 +63,6 @@ export function WorkoutInProgressBanner() {
 function FullBanner({ sessionId, elapsedSeconds }: { sessionId: string; elapsedSeconds: number }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
-  const insets = useSafeAreaInsets();
   const { workoutName, dismiss } = useActiveSessionStore();
   // The rest timer keeps running outside SessionScreen (KAN-61) - surfaced here so it stays
   // visible from any tab.
@@ -136,28 +134,27 @@ function FullBanner({ sessionId, elapsedSeconds }: { sessionId: string; elapsedS
   return (
     <Animated.View
       {...panResponder.panHandlers}
-      style={[styles.wrapper, { top: insets.top + spacing.sm, transform: [{ translateX }, { translateY }], opacity }]}
-      pointerEvents="box-none">
+      style={{ transform: [{ translateX }, { translateY }], opacity }}>
       <Pressable
         onPress={() => navigateToSession(sessionId)}
         style={[styles.pill, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-        <View style={[styles.statusIcon, { backgroundColor: tokens.error }]}>
-          <Ionicons name="stop-circle" size={20} color="#fff" />
+        <View style={[styles.statusIcon, { backgroundColor: tokens.accent }]}>
+          <Ionicons name="barbell" size={18} color={tokens.onAccent} />
         </View>
 
         <View style={styles.info}>
           <View style={styles.statusRow}>
-            <View style={[styles.statusPill, { backgroundColor: tokens.error }]}>
-              <Text style={styles.statusPillLabel}>{t("session.inProgress")}</Text>
-            </View>
-            <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{formatElapsedShort(elapsedSeconds)}</Text>
+            <Text style={[styles.statusLabel, { color: tokens.textPrimary }]} numberOfLines={1}>
+              {t("session.inProgress")}
+            </Text>
+            <Text style={[styles.elapsed, { color: tokens.textSecondary }]}>{formatElapsedShort(elapsedSeconds)}</Text>
             {restRemaining > 0 && (
               <Text testID="banner-rest-remaining" style={{ color: tokens.accent, fontSize: 12, fontWeight: "600" }}>
                 {t("session.restTimerBanner", { time: formatRest(restRemaining) })}
               </Text>
             )}
           </View>
-          <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>
+          <Text style={{ color: tokens.textSecondary, fontSize: 13 }} numberOfLines={1}>
             {workoutName}
           </Text>
         </View>
@@ -165,7 +162,9 @@ function FullBanner({ sessionId, elapsedSeconds }: { sessionId: string; elapsedS
         <Pressable
           onPress={() => navigateToSession(sessionId)}
           style={[styles.sessionButton, { backgroundColor: tokens.surfaceSecondary }]}>
-          <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "500" }}>{t("session.bannerOpen")}</Text>
+          <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>
+            {t("session.bannerOpen")}
+          </Text>
         </Pressable>
         <Pressable onPress={dismiss} hitSlop={8} style={styles.closeButton}>
           <Ionicons name="close" size={16} color={tokens.textSecondary} />
@@ -185,7 +184,7 @@ function FullBanner({ sessionId, elapsedSeconds }: { sessionId: string; elapsedS
  * explicitly for "la branche apple".
  */
 function CompactTimePill({ sessionId, elapsedSeconds }: { sessionId: string; elapsedSeconds: number }) {
-  const insets = useSafeAreaInsets();
+  const { tokens } = useTheme();
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -194,18 +193,19 @@ function CompactTimePill({ sessionId, elapsedSeconds }: { sessionId: string; ela
 
   return (
     <Animated.View
-      style={[styles.compactWrapper, { top: insets.top + 6, opacity }]}
-      pointerEvents="box-none">
-      <Pressable onPress={() => navigateToSession(sessionId)} style={styles.compactPill}>
-        <View style={styles.compactDot} />
-        <Text style={styles.compactLabel}>{formatElapsedShort(elapsedSeconds)}</Text>
+      style={[styles.compactWrapper, { opacity }]}>
+      <Pressable
+        onPress={() => navigateToSession(sessionId)}
+        accessibilityRole="button"
+        style={[styles.compactPill, { backgroundColor: tokens.accent }]}>
+        <View style={[styles.compactDot, { backgroundColor: tokens.onAccent }]} />
+        <Text style={[styles.compactLabel, { color: tokens.onAccent }]}>{formatElapsedShort(elapsedSeconds)}</Text>
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: "absolute", left: 12, right: 12, zIndex: 100, elevation: 100 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -219,14 +219,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 10,
   },
-  statusIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  info: { flex: 1, gap: 2 },
+  statusIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  info: { flex: 1, minWidth: 0, gap: 2 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  statusPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  statusPillLabel: { color: "#fff", fontSize: 11, fontWeight: "600" },
-  sessionButton: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill },
+  statusLabel: { fontSize: 13, fontWeight: "600", flexShrink: 1 },
+  elapsed: { fontSize: 13, fontVariant: ["tabular-nums"] },
+  sessionButton: { minHeight: 32, paddingHorizontal: spacing.md, borderRadius: radius.pill, justifyContent: "center" },
   closeButton: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  compactWrapper: { position: "absolute", right: 12, zIndex: 100, elevation: 100 },
+  compactWrapper: { alignSelf: "flex-end" },
   compactPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -234,12 +234,11 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
-    backgroundColor: "#FFFFFF",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 6,
   },
-  compactDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF3B30" },
-  compactLabel: { color: "#000000", fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  compactDot: { width: 8, height: 8, borderRadius: 4 },
+  compactLabel: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
 });

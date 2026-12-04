@@ -51,6 +51,8 @@ test.describe("Inscription / connexion", () => {
 
     // Déconnexion : Profil > Compte > Se déconnecter
     await tab(page, "Profile").click();
+    // Réglages (StackPanel) > Compte.
+    await page.getByLabel(fr.profile.menuSettings, { exact: true }).click();
     await page.getByLabel(fr.profile.menuAccount, { exact: true }).click();
     await page.getByTestId("profile-account-screen").getByText(fr.auth.logout, { exact: true }).click();
     await expect(text(page, fr.auth.register)).toBeVisible();

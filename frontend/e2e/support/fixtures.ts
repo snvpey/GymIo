@@ -60,6 +60,17 @@ export function tab(page: Page, routeName: "Home" | "Workouts" | "Exercises" | "
   return page.getByTestId(`tab-${routeName}`);
 }
 
+/**
+ * Opens a root tab and waits until it is really the selected one. A tap sent while the app is
+ * still settling after launch is sometimes lost (seen about once per full run), so it retries.
+ */
+export async function openTab(page: Page, routeName: "Home" | "Workouts" | "Exercises" | "Performance" | "Profile") {
+  await expect(async () => {
+    await tab(page, routeName).click();
+    await expect(tab(page, routeName)).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 /** Visible text, exact match - RN-web renders Pressable/Text as plain divs, not ARIA buttons. */
 export function text(page: Page, value: string) {
   return page.getByText(value, { exact: true });

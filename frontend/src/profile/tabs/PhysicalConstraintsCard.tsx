@@ -16,7 +16,7 @@ import {
   PHYSICAL_CONSTRAINTS_CONSENT_REQUIRED,
   physicalConstraintService,
 } from "@/services/physicalConstraintService";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 
 const QUERY_KEY = ["physical-constraints"];
 
@@ -119,10 +119,12 @@ export function PhysicalConstraintsCard() {
             ))}
           </View>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
-          {data.bodyAreas.length > 0 && (
-            <Button label={t("physicalConstraints.deleteAction")} onPress={confirmDelete} disabled={busy} variant="plain" />
-          )}
-          <Button label={t("physicalConstraints.revokeAction")} onPress={confirmRevoke} disabled={busy} variant="plain" />
+          <View style={styles.actions}>
+            {data.bodyAreas.length > 0 && (
+              <Button label={t("physicalConstraints.deleteAction")} onPress={confirmDelete} disabled={busy} variant="secondary" compact />
+            )}
+            <Button label={t("physicalConstraints.revokeAction")} onPress={confirmRevoke} disabled={busy} variant="secondary" compact />
+          </View>
         </>
       )}
     </View>
@@ -130,8 +132,9 @@ export function PhysicalConstraintsCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   noticeRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  actions: { gap: spacing.sm },
   divider: { height: 1, marginVertical: spacing.xs },
 });

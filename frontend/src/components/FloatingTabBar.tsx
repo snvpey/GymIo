@@ -1,10 +1,12 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialTopTabBarProps } from "@react-navigation/material-top-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
+
+const BAR_PADDING = spacing.sm;
 
 const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   Home: "home",
@@ -41,18 +43,37 @@ export const FLOATING_TAB_BAR_CLEARANCE = FLOATING_TAB_BAR_HEIGHT + spacing.md +
  * `navigation.setOptions({ tabBarStyle: { display: "none" } })` for that mode; see
  * WorkoutsScreen/ExercisesScreen for the pattern.
  */
-export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTabBarProps) {
+export function FloatingTabBar({ state, descriptors, navigation, position }: MaterialTopTabBarProps) {
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  // As wide as the phone allows (16 pt margins), capped so it stays a floating pill on big screens.
+  const barWidth = Math.min(windowWidth - spacing.lg * 2, 380);
+  const tabWidth = (barWidth - BAR_PADDING * 2) / state.routes.length;
 
   const focusedOptions = descriptors[state.routes[state.index].key].options as { tabBarStyle?: { display?: string } };
   if (focusedOptions.tabBarStyle?.display === "none") {
     return null;
   }
 
+  // "Smooth tab": one highlight pill that follows the pager's live position, so it glides with
+  // the finger during a swipe and slides to the tapped tab.
+  const indicatorX = position.interpolate({
+    inputRange: state.routes.map((_, index) => index),
+    outputRange: state.routes.map((_, index) => index * tabWidth),
+    extrapolate: "clamp",
+  });
+
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, { bottom: insets.bottom + spacing.md }]}>
-      <View style={[styles.bar, { backgroundColor: tokens.surface, borderTopColor: tokens.separator }]}>
+      <View style={[styles.bar, { width: barWidth, backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.indicator,
+            { width: tabWidth - 8, backgroundColor: tokens.surfaceSecondary, transform: [{ translateX: indicatorX }] },
+          ]}
+        />
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const label = (options.title ?? route.name) as string;
@@ -68,9 +89,21 @@ export function FloatingTabBar({ state, descriptors, navigation }: MaterialTopTa
           };
 
           return (
-            <Pressable key={route.key} testID={`tab-${route.name}`} onPress={onPress} style={styles.tab} hitSlop={4}>
+            <Pressable
+              key={route.key}
+              testID={`tab-${route.name}`}
+              onPress={onPress}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              // react-native-web drops accessibilityState here: give the web its aria-selected too.
+              aria-selected={focused}>
               {iconName && <Ionicons name={iconName} size={22} color={color} />}
-              <Text style={[styles.label, { color }]} numberOfLines={2}>
+              <Text
+                style={[styles.label, { color, fontWeight: focused ? "600" : "500" }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}>
                 {label}
               </Text>
             </Pressable>
@@ -89,15 +122,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   bar: {
-    width: 320,
-    height: 72,
-    borderTopWidth: 1,
+    height: 64,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.pill,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -105,13 +136,23 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   tab: {
-    width: 48,
+    flex: 1,
+    height: "100%",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 3,
   },
+  indicator: {
+    position: "absolute",
+    left: BAR_PADDING + 4,
+    top: 6,
+    bottom: 6,
+    borderRadius: radius.pill,
+  },
+  // 12 pt minimum (GYM-135); one short word per tab so none wraps (GYM-133: "Stats").
   label: {
-    fontSize: 10,
+    fontSize: 12,
+    letterSpacing: -0.1,
     textAlign: "center",
   },
 });

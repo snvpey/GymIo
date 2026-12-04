@@ -10,9 +10,11 @@ import { SegmentedControl } from "@/components/SegmentedControl";
 import { EditableField } from "@/components/EditableField";
 import { DateInput } from "@/components/DateInput";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_ROW_PADDING_VERTICAL } from "../profileDesign";
+import { formatCalendarDate } from "@/utils/format";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
@@ -90,7 +92,12 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
     setEditingField(null);
   };
 
-  const save = () => updateMutation.mutate(values);
+  const [savedAt, setSavedAt] = useState(0);
+  const saveStatus = useProcessStatus({ ...updateMutation, submittedAt: savedAt });
+  const save = () => {
+    setSavedAt(Date.now());
+    updateMutation.mutate(values);
+  };
 
   return (
     <View style={styles.container}>
@@ -134,7 +141,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
             label={t("profile.birthDate")}
-            displayValue={values.birthDate ?? t("profile.notSpecified")}
+            displayValue={values.birthDate ? formatCalendarDate(values.birthDate) : t("profile.notSpecified")}
             isEditing={editingField === "birthDate"}
             onStartEdit={() => startEdit("birthDate")}
             onConfirm={save}
@@ -224,7 +231,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
       </FadeSlideIn>
 
       <FadeSlideIn index={4}>
-        <Button label={t("profile.identityUpdateAction")} onPress={save} disabled={updateMutation.isPending} style={styles.saveButton} />
+        <StatusButton fullWidth status={saveStatus} onPress={save} icon="checkmark" label={t("profile.identityUpdateAction")} loadingLabel={t("common.saving")} successLabel={t("common.saved")} errorLabel={t("common.retry")} style={styles.saveButton} />
       </FadeSlideIn>
 
       <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
@@ -234,14 +241,14 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
+  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm, textTransform: "uppercase" },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS },
   input: { fontSize: 16, borderWidth: 1, borderRadius: 8, padding: spacing.sm },
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: 14 },
-  hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: spacing.md, paddingBottom: 14 },
+  staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
+  hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: PROFILE_CARD_PADDING, paddingBottom: PROFILE_ROW_PADDING_VERTICAL },
   saveButton: {},
 });

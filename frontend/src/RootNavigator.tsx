@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { Platform, ViewStyle } from "react-native";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { HomeScreen } from "@/home/HomeScreen";
 import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
 import { ExercisesScreen } from "@/exercises/ExercisesScreen";
@@ -9,15 +11,15 @@ import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
 import { AuthGate, AuthGateMode } from "@/auth/AuthGate";
 import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
-import { EmailVerificationBanner } from "@/auth/EmailVerificationBanner";
 import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { LoadingState } from "@/components/LoadingState";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
-import { WorkoutInProgressBanner } from "@/components/WorkoutInProgressBanner";
+import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
 import { sessionService } from "@/services/sessionService";
+import { prefetchMainData } from "@/services/prefetch";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -26,6 +28,13 @@ import { useTheme } from "@/theme/ThemeProvider";
 // still what's rendered on screen, this only swaps the navigator driving the paging.
 const Tab = createMaterialTopTabNavigator();
 
+// Web only (GYM-126): the tab view's root is `overflow: hidden` and holds the 5 pages side by side
+// (5 x screen width) plus the floating tab bar. The browser can still scroll such a box when it
+// moves focus or brings an element into view, and it did: after a few taps its scrollLeft drifted
+// (25 to 85 px measured), which shifted every page and pushed the tab bar sideways, up to fully
+// off screen. `overflow: clip` cuts the overflow the same way but cannot be scrolled at all.
+const TAB_VIEW_WEB_STYLE = Platform.OS === "web" ? ({ overflow: "clip" } as unknown as ViewStyle) : undefined;
+
 /** The five tabs required by the spec: Accueil, Workouts, Exercices, Performance, Profil. */
 function MainTabs() {
   const { t } = useTranslation();
@@ -33,12 +42,13 @@ function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={{ swipeEnabled: true, animationEnabled: true }}
-      tabBarPosition="top"
+      tabBarPosition="bottom"
+      style={TAB_VIEW_WEB_STYLE}
       tabBar={(props) => <FloatingTabBar {...props} />}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
       <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
       <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
-      <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performance") }} />
+      <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
       <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
     </Tab.Navigator>
   );
@@ -49,6 +59,7 @@ export function RootNavigator() {
   const { tokens, mode } = useTheme();
   const status = useAuthStore((state) => state.status);
   const restoreSession = useAuthStore((state) => state.restoreSession);
+  const queryClient = useQueryClient();
   // A confirmation / reset link opened from an e-mail: handled before anything else.
   const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
   const [authInitialMode, setAuthInitialMode] = useState<AuthGateMode>("welcome");
@@ -79,6 +90,11 @@ export function RootNavigator() {
     };
   }, [status]);
 
+  // First connection: nothing is cached yet, so fetch the main tabs' data now (GYM-123).
+  useEffect(() => {
+    if (status === "authenticated") prefetchMainData(queryClient);
+  }, [status, queryClient]);
+
   const navigationTheme = {
     ...(mode === "dark" ? DarkTheme : DefaultTheme),
     colors: {
@@ -107,9 +123,9 @@ export function RootNavigator() {
       {status === "unauthenticated" && !accountLink && <AuthGate initialMode={authInitialMode} />}
       {status === "authenticated" && !accountLink && (
         <TermsGate>
-          <MainTabs />
-          <WorkoutInProgressBanner />
-          <EmailVerificationBanner />
+          <TopBanners>
+            <MainTabs />
+          </TopBanners>
         </TermsGate>
       )}
     </NavigationContainer>

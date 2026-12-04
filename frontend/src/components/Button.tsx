@@ -11,6 +11,7 @@ export function Button({
   variant = "primary",
   disabled,
   loading,
+  compact,
   style,
 }: {
   label: string;
@@ -20,6 +21,8 @@ export function Button({
   // item 4: a spinner in place of the label while a request is in flight (login, register, ...)
   // instead of the button just going flat/disabled with no feedback that something is happening.
   loading?: boolean;
+  /** Smaller control for secondary actions inside a card (15 pt label, still a 44 pt target). */
+  compact?: boolean;
   style?: ViewStyle;
 }) {
   const { tokens } = useTheme();
@@ -45,15 +48,24 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!(disabled || loading) }}
       style={({ pressed }) => [
         styles.base,
         { backgroundColor },
+        compact && styles.compact,
         variant === "plain" && styles.plainPadding,
         pressed && !disabled && !loading && styles.pressed,
         (disabled || loading) && styles.disabled,
         style,
       ]}>
-      {loading ? <ActivityIndicator size="small" color={textColor} /> : <Text style={[styles.label, { color: textColor }]}>{label}</Text>}
+      {loading ? (
+        <ActivityIndicator size="small" color={textColor} />
+      ) : (
+        <Text style={[styles.label, compact && styles.compactLabel, { color: textColor }]} numberOfLines={2}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -72,8 +84,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
+  },
+  compact: {
+    minHeight: 44,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
   },
   plainPadding: {
     paddingVertical: spacing.sm,
@@ -88,6 +107,10 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.headline.fontSize,
     fontWeight: typography.headline.fontWeight,
+    textAlign: "center",
+  },
+  compactLabel: {
+    fontSize: 15,
   },
   iconButton: {
     minWidth: 32,

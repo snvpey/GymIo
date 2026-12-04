@@ -6,7 +6,7 @@
 
 ios
 
-L'app sort sur iOS et Android avec un seul et même design, inspiré des principes d'Apple. iOS sert de référence (HIG, iPhone en priorité, intégration Apple Santé) ; Android reprend le même langage visuel, sans adaptation Material.
+L'app sort uniquement sur iOS pour l'instant (iPhone en priorité, HIG, intégration Apple Santé). La version web est abandonnée. Une version Android est prévue plus tard : la branche `vanilla` garde tout le développement sans le spécifique Apple pour la préparer, et elle reprendra le même langage visuel, sans adaptation Material.
 
 ## Users
 
@@ -50,7 +50,7 @@ Deux différences assumées face à Hevy, Strong ou Fitbod :
 ## Brand Commitments
 
 - Nom : **GymIo**.
-- Voix : tutoiement, phrases courtes et concrètes (« Commence ton premier workout pour voir apparaître ta progression. »). Certains textes actuels vouvoient encore ; le tutoiement est la cible.
+- Voix : tutoiement, phrases courtes et concrètes (« Commence ton premier workout pour voir apparaître ta progression. »). Registre tranché (GYM-145) : tutoiement partout dans l'app ; seuls les textes légaux (CGU, politique) gardent le vouvoiement. Un test (src/i18n/__tests__/register.test.ts) échoue si « vous / votre / vos » réapparaît hors des textes légaux.
 - Direction imposée : inspirée des principes de design d'Apple (simplicité, lisibilité, hiérarchie claire, animations sobres, espaces généreux, priorité au contenu, sensation premium) sans copier une interface Apple existante. Thèmes clair et sombre, le sombre en priorité, palette en niveaux de gris sans le bleu Apple ; le rouge et l'orange sont réservés aux états musculaires (et le rouge aux actions destructives).
 - Principes à conserver même avec la future personnalisation Premium : lisibilité, simplicité, cohérence, accessibilité, performance, rapidité des interactions, hiérarchie visuelle.
 

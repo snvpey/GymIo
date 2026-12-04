@@ -17,5 +17,8 @@ public interface MediaBlobStore {
     /** Size, type and date without downloading the file; empty when it does not exist. */
     Optional<MediaStorageService.StoredMediaInfo> stat(String name);
 
+    /** Removes the file; does nothing when it does not exist. */
+    void delete(String name);
+
     record StoredBlob(byte[] content, String contentType) {}
 }

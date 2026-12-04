@@ -103,6 +103,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
   const [countryPickerOpen, setCountryPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitFailures, setSubmitFailures] = useState(0);
 
   // Format is checked live as the user types (debounced so it doesn't flash red mid-keystroke),
   // instead of only surfacing "invalid email" once the whole 7-step form is submitted.
@@ -186,6 +187,8 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
       } else {
         setError(t("auth.errorGeneric"));
       }
+      // Prints a fresh stub on the tear-off ticket so the user can try again.
+      setSubmitFailures((count) => count + 1);
     } finally {
       setSubmitting(false);
     }
@@ -529,6 +532,12 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
             onPrimaryPress={onPrimaryPress}
             primaryDisabled={primaryDisabled}
             primaryLoading={step === STEP_COUNT - 1 && submitting}
+            // Last step: the sign-up is confirmed by tearing off the ticket stub (tap works too).
+            tear={
+              step === STEP_COUNT - 1
+                ? { description: t("auth.registerTearHint"), confirmedLabel: t("auth.registerDone"), resetSignal: submitFailures }
+                : undefined
+            }
           />
           {step === 0 && (
             <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>

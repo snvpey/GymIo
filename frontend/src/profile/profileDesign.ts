@@ -1,14 +1,21 @@
 import { ViewStyle } from "react-native";
+import { spacing } from "@/theme/tokens";
 
 /**
  * Visual language specific to the Profile section's Figma mockup (fileKey wmNosOg75hjCvFH0mDZJoS,
- * node 82:23) - a warm cream background and a blue accent, which is intentionally different from
- * the rest of the app's monochrome black/white token system (see theme/tokens.ts). Scoped to this
- * one folder rather than touching the shared tokens, which every other screen also reads from.
+ * node 82:23): a warm cream background in light mode and the dark Hero card. The mockup's blue
+ * accent was dropped: PRODUCT.md keeps the app grayscale (no Apple blue), so selected states use
+ * the shared tokens.accent like every other screen.
  */
-export const PROFILE_ACCENT = "#1769ff";
 export const PROFILE_BACKGROUND_LIGHT = "#f4f1ec";
 export const PROFILE_CARD_RADIUS = 16;
+
+// Spacing rules for every profile screen (GYM-124), all taken from the shared spacing scale
+// (4 / 8 / 12 / 16 / 24 / 32): text never sits closer than 16 to a card or screen edge, rows breathe
+// the same in every card, and a label always sits 4 above its value.
+export const PROFILE_CARD_PADDING = spacing.lg;
+export const PROFILE_ROW_PADDING_VERTICAL = spacing.md;
+export const PROFILE_LABEL_GAP = spacing.xs;
 export const PROFILE_SUMMARY_CARD_BG = "#1d1d1f";
 
 // The dark "Hero" card (avatar/name/stats, shared by the Confidentialité/Mensurations/Identité
@@ -33,7 +40,11 @@ export const PROFILE_CARD_SHADOW: ViewStyle = {
   elevation: 3,
 };
 
-/** Figma only designed the light appearance - dark mode falls back to the app's own token. */
-export function profileScreenBackground(mode: "light" | "dark", darkFallback: string): string {
-  return mode === "dark" ? darkFallback : PROFILE_BACKGROUND_LIGHT;
+/**
+ * GYM-136: one neutral background for the whole app, Profil included - the warm cream of the
+ * Figma mockup made the Profile tab feel like another app. Kept as a function so the call sites
+ * stay unchanged; `mode` no longer matters.
+ */
+export function profileScreenBackground(_mode: "light" | "dark", appBackground: string): string {
+  return appBackground;
 }

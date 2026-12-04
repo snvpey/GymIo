@@ -66,9 +66,10 @@ public class SecurityConfig {
     }
 
     /**
-     * CORS for the web build (Vercel PWA). The native app does not send an Origin header, so it is
-     * not affected. Origins come from GYMIO_CORS_ALLOWED_ORIGINS (comma separated, patterns such as
-     * https://gymio-*.vercel.app allowed). Empty list means no cross-origin access.
+     * CORS for the Expo web build, which now only serves the Playwright tests (the Vercel PWA was
+     * dropped, GYM-120). The native app does not send an Origin header, so it is not affected.
+     * Origins come from GYMIO_CORS_ALLOWED_ORIGINS (comma separated, localhost by default). Empty
+     * list means no cross-origin access.
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {

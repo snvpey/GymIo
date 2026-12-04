@@ -52,10 +52,14 @@ export function TypewriterText({
     return () => loop.stop();
   }, [cursorOpacity]);
 
+  // GYM-135: the "_" cursor goes away once the greeting is fully typed (it used to stay forever
+  // and read as a stray underscore after the name).
+  const done = text.length > 0 && typedLength >= text.length;
+
   return (
     <Text style={style}>
       {text.slice(0, typedLength)}
-      <Animated.Text style={{ opacity: cursorOpacity, color: cursorColor }}>_</Animated.Text>
+      {!done && <Animated.Text style={{ opacity: cursorOpacity, color: cursorColor }}>_</Animated.Text>}
     </Text>
   );
 }

@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { apiClient } from "./apiClient";
 import { PickedMedia } from "./mediaPicker";
 
@@ -7,7 +8,8 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8
 const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
 export function resolveMediaUrl(url: string): string {
-  if (/^https?:\/\//.test(url)) return url;
+  // Absolute URLs, and generated avatars ("gymio-avatar:...", drawn on the device), stay as they are.
+  if (/^https?:\/\//.test(url) || url.startsWith("gymio-avatar:")) return url;
   return `${API_ORIGIN}${url}`;
 }
 
@@ -27,9 +29,17 @@ interface MediaUploadResult {
 export const mediaService = {
   upload: async (media: PickedMedia): Promise<string> => {
     const form = new FormData();
-    // React Native's FormData accepts this { uri, name, type } shape for a file part - it isn't a
-    // real Blob/File, but RN's networking layer streams the file from `uri` when it sees this shape.
-    form.append("file", { uri: media.uri, name: media.fileName, type: media.mimeType } as unknown as Blob);
+    if (Platform.OS === "web") {
+      // Browser (PWA): the picker hands back a blob:/data: URL, and the browser's FormData needs a
+      // real Blob - the { uri, name, type } object below would be sent as the text
+      // "[object Object]" and the upload always failed on the web (GYM-125).
+      const blob = await (await fetch(media.uri)).blob();
+      form.append("file", blob, media.fileName);
+    } else {
+      // React Native's FormData accepts this { uri, name, type } shape for a file part - it isn't a
+      // real Blob/File, but RN's networking layer streams the file from `uri` when it sees this shape.
+      form.append("file", { uri: media.uri, name: media.fileName, type: media.mimeType } as unknown as Blob);
+    }
     const result = await apiClient.uploadFile<MediaUploadResult>("/media/uploads", form);
     return resolveMediaUrl(result.url);
   },

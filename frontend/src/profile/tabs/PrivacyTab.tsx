@@ -10,11 +10,12 @@ import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_LABEL_GAP } from "../profileDesign";
 import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
 
 // Health data & personalization match the Figma "Confidentialité" frame's two consent toggles;
@@ -29,6 +30,13 @@ const CONSENT_TYPES = [
   { type: "MARKETING", labelKey: "privacy.consentTypeMarketing", descriptionKey: "privacy.consentTypeMarketingDescription" },
   // KAN-77: gates the separated AI training dataset (backend AiTrainingConsent.CONSENT_TYPE).
   { type: "AI_TRAINING", labelKey: "privacy.consentTypeAiTraining", descriptionKey: "privacy.consentTypeAiTrainingDescription" },
+];
+
+// GYM-128: grouped by purpose (what the data is for), no global "accept all".
+const CONSENT_GROUPS: { titleKey: string; types: string[] }[] = [
+  { titleKey: "privacy.groupHealth", types: [BODY_DATA_CONSENT, "HEALTH_DATA"] },
+  { titleKey: "privacy.groupPersonalization", types: ["PERSONALIZATION", "AI_TRAINING"] },
+  { titleKey: "privacy.groupImprovement", types: ["ANALYTICS", "MARKETING"] },
 ];
 
 // PHYSICAL_CONSTRAINTS (KAN-76) is managed by PhysicalConstraintsCard, not a bare toggle: revoking it
@@ -111,6 +119,9 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
     },
   });
 
+  const [exportedAt, setExportedAt] = useState(0);
+  const exportStatus = useProcessStatus({ ...exportMutation, submittedAt: exportedAt });
+
   const deleteAccountMutation = useMutation({
     mutationFn: () => privacyService.deleteAccount(password, socialLogin),
     onSuccess: () => logout(),
@@ -138,14 +149,28 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
       <FadeSlideIn index={1}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.consentsTitle")}</Text>
+        {/* GYM-128: consents grouped by purpose, each row says in words whether it is on, and
+            shows its own saving state - never color or the checkmark animation alone. */}
+        {CONSENT_GROUPS.map((group) => (
+        <View key={group.titleKey} style={styles.consentGroup}>
+        <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t(group.titleKey)}</Text>
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-          {CONSENT_TYPES.map((consent, index) => (
+          {group.types.map((type) => CONSENT_TYPES.find((c) => c.type === type)!).map((consent, index) => (
             <View key={consent.type}>
               {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
               <View style={styles.consentRow}>
                 <View style={styles.consentTextColumn}>
                   <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t(consent.labelKey)}</Text>
                   <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t(consent.descriptionKey)}</Text>
+                  <Text
+                    style={{ color: tokens.textPrimary, fontSize: 12, fontWeight: "600", marginTop: 2 }}
+                    accessibilityLiveRegion="polite">
+                    {updateConsentMutation.isPending && updateConsentMutation.variables?.type === consent.type
+                      ? t("common.saving")
+                      : (grantedByType.get(consent.type) ?? false)
+                        ? t("privacy.consentOn")
+                        : t("privacy.consentOff")}
+                  </Text>
                 </View>
                 <Switch
                   value={grantedByType.get(consent.type) ?? false}
@@ -157,11 +182,14 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                   // the right thumb color whenever the track is the accent color, in either theme.
                   trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
                   thumbColor={(grantedByType.get(consent.type) ?? false) ? tokens.onAccent : tokens.surface}
+                  accessibilityLabel={t(consent.labelKey)}
                 />
               </View>
             </View>
           ))}
         </View>
+        </View>
+        ))}
       </FadeSlideIn>
 
       <FadeSlideIn index={2}>
@@ -177,7 +205,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
               <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("privacy.subscriptionCurrentPlanDescription")}</Text>
             </View>
             <View style={[styles.planBadge, { backgroundColor: tokens.accent }]}>
-              <Text style={styles.planBadgeText}>{t("privacy.subscriptionCurrentPlanName")}</Text>
+              <Text style={[styles.planBadgeText, { color: tokens.onAccent }]}>{t("privacy.subscriptionCurrentPlanName")}</Text>
             </View>
           </View>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
@@ -192,10 +220,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
           ))}
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("privacy.subscriptionManageTitle")}</Text>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: 2 }}>{t("privacy.subscriptionManageDescription")}</Text>
+          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: PROFILE_LABEL_GAP }}>{t("privacy.subscriptionManageDescription")}</Text>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("privacy.subscriptionHistoryTitle")}</Text>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: 2 }}>{t("privacy.subscriptionHistoryEmpty")}</Text>
+          <Text style={{ color: tokens.textSecondary, fontSize: 12, marginTop: PROFILE_LABEL_GAP }}>{t("privacy.subscriptionHistoryEmpty")}</Text>
         </View>
       </FadeSlideIn>
 
@@ -207,32 +235,21 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
               <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("privacy.exportTitle")}</Text>
               <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("privacy.exportDescription")}</Text>
             </View>
-            {/* Was the shared Button component (17px bold label, generous padding) - fine for a
-                full-width primary action, but here it made "Exporter mes données" wrap onto two
-                cramped lines while the button itself stretched too tall ("le texte est tout
-                compacté et le bouton trop grand"). A small icon+label pill, like the app's other
-                compact inline actions, fits this "secondary action next to a two-line
-                description" row much better - the label is shortened to "Exporter" since "mes
-                données" is already said just above, in exportDescription. */}
-            <Pressable
-              onPress={() => exportMutation.mutate()}
-              disabled={exportMutation.isPending}
-              style={({ pressed }) => [
-                styles.exportButton,
-                { backgroundColor: tokens.surfaceSecondary },
-                (pressed || exportMutation.isPending) && { opacity: 0.6 },
-              ]}>
-              {exportMutation.isPending ? (
-                <ActivityIndicator size="small" color={tokens.textPrimary} />
-              ) : (
-                <>
-                  <Ionicons name="download-outline" size={14} color={tokens.textPrimary} />
-                  <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }}>
-                    {t("privacy.exportAction")}
-                  </Text>
-                </>
-              )}
-            </Pressable>
+            {/* Compact pill (a full-width Button wrapped "Exporter mes données" on two lines), now a
+                multi-state badge: Exporter → Préparation (spinner) → Prêt (check) or error. */}
+            <StatusButton
+              variant="secondary"
+              status={exportStatus}
+              icon="download-outline"
+              label={t("privacy.exportAction")}
+              loadingLabel={t("privacy.exportRunning")}
+              successLabel={t("privacy.exportDone")}
+              errorLabel={t("common.retry")}
+              onPress={() => {
+                setExportedAt(Date.now());
+                exportMutation.mutate();
+              }}
+            />
           </View>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <View style={styles.dataRow}>
@@ -240,8 +257,8 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
             <Button
               label={historyOpen ? t("privacy.historyHide") : t("privacy.historyShow")}
               onPress={() => setHistoryOpen((v) => !v)}
-              variant="plain"
-              style={styles.inlineButton}
+              variant="secondary"
+              compact
             />
           </View>
           {historyOpen && (
@@ -327,25 +344,26 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: 4 },
+  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm, textTransform: "uppercase" },
-  card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
+  card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   divider: { height: 1, marginVertical: spacing.xs },
   consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  consentTextColumn: { flex: 1, gap: 2 },
+  consentGroup: { marginBottom: spacing.md },
+  groupLabel: { fontSize: 13, fontWeight: "500", marginBottom: spacing.xs, marginLeft: spacing.xs },
+  consentTextColumn: { flex: 1, gap: PROFILE_LABEL_GAP },
   subscriptionPlanRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  planBadge: { paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: 999 },
-  planBadgeText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
+  planBadge: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
+  planBadgeText: { fontSize: 12, fontWeight: "700" },
+  benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
   dataRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  inlineButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   exportButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 7,
+    paddingVertical: spacing.sm,
     borderRadius: radius.pill,
   },
   historyList: { gap: spacing.sm, marginTop: spacing.xs },

@@ -1,20 +1,24 @@
 import React, { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { spacing } from "@/theme/tokens";
-import { LoadingState } from "@/components/LoadingState";
+import { LoadingFallback } from "@/components/LoadingFallback";
+import { ProfileSkeleton } from "@/components/ScreenSkeletons";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { TabSwitchTransition } from "@/components/motion/TabSwitchTransition";
+import { SpinNumber } from "@/components/motion/SpinNumber";
+import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { AvatarPickerSheet } from "@/components/avatar/AvatarPickerSheet";
 import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { performanceService } from "@/services/performanceService";
-import { pickImageFromLibrary } from "@/services/mediaPicker";
-import { mediaService } from "@/services/mediaService";
-import { PROFILE_ACCENT, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { PROFILE_SUMMARY_CARD_BG, PROFILE_SURFACE_ON_DARK, profileScreenBackground } from "./profileDesign";
 import { PrivacyTab } from "./tabs/PrivacyTab";
 import { MeasurementsTab } from "./tabs/MeasurementsTab";
 import { IdentityTab } from "./tabs/IdentityTab";
@@ -36,24 +40,14 @@ const TABS: { key: ProfileTabKey; labelKey: string }[] = [
 ];
 
 /**
- * This is the Profile TAB's root screen (ProfileNavigator hides its native header just for this
- * one). It now follows the updated Figma "Profil — Confidentialité/Mensurations/Identité" frame:
- * a single shared Hero (avatar + name + level) and StatsBar sit above a 3-way tab pill switcher
- * that swaps between the tab content components that used to be separate drill-down screens
- * (IdentityTab / MeasurementsTab / PrivacyTab, all under ./tabs) - ProfileAppearance and
- * ProfileAccount stay as their own drill-down screens, reached from the two Hero header icons.
+ * Profile tab root: the dark hero (avatar, name, level), the stats bar, then the three tabs
+ * (Confidentialité / Mensurations / Identité) on the shared SegmentedControl (GYM-137) with a
+ * sliding content transition. Réglages (Compte, Apparence, Apple Santé) sits behind the single
+ * gear icon, as one StackPanel screen (GYM-131 structure).
  *
- * The Hero/StatsBar are always drawn dark (PROFILE_SUMMARY_CARD_BG), matching the Figma exactly -
- * this is deliberate, not a theming bug: it's the same "always-dark accent card" treatment
- * MeasurementsTab already uses for its summary card.
- *
- * Two fabricated bits of the Figma mockup are intentionally left out rather than faked:
- * - the "VerifiedBadge" checkmark next to the name (no email/account verification concept
- *   exists in this app)
- * - the "Objectif force · 4 séances / sem" subtitle under the level badge (no goal-tracking
- *   field exists on UserProfile - only the real declared level is shown)
- * The StatsBar's third slot ("pas/j", Apple Health step count) is replaced with a real stat
- * (records personnels), not a fake tile.
+ * The hero and stats bar stay dark in both themes on purpose (same always-dark card as
+ * MeasurementsTab's summary). Tapping the avatar opens the avatar picker: generated faces, or a
+ * photo from the library / camera, or removal (GYM-125). The stats spin to their value.
  */
 export function ProfileHomeScreen() {
   const { t } = useTranslation();
@@ -61,8 +55,8 @@ export function ProfileHomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<{ key: string; name: string; params?: { initialTab?: ProfileTabKey } }>();
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<ProfileTabKey>(route.params?.initialTab ?? "privacy");
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const sessionsCountQuery = useQuery({
@@ -75,172 +69,149 @@ export function ProfileHomeScreen() {
     queryFn: () => performanceService.getTopRecords(200).then((records) => records.length),
   });
 
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
-
-  const updateAvatarMutation = useMutation({
-    mutationFn: (avatarUrl: string | null) => userService.updateAvatar(avatarUrl),
-    onSuccess: (updated) => queryClient.setQueryData(["profile"], updated),
-  });
-
-  const handlePickAvatar = async () => {
-    const picked = await pickImageFromLibrary();
-    if (!picked) return;
-    setAvatarError(null);
-    setAvatarUploading(true);
-    try {
-      const url = await mediaService.upload(picked);
-      await updateAvatarMutation.mutateAsync(url);
-    } catch {
-      setAvatarError(t("profile.avatarUploadError"));
-    } finally {
-      setAvatarUploading(false);
-    }
-  };
-
   const background = profileScreenBackground(mode, tokens.groupedBackground);
   const profile = profileQuery.data;
-  const avatarUrl = profile?.avatarUrl ?? null;
   const levelLabelKey = profile?.declaredLevel ? LEVEL_LABEL_KEYS[profile.declaredLevel] : "profile.levelUnspecified";
+  const tabIndex = TABS.findIndex((tab) => tab.key === activeTab);
 
   if (!profile) {
     return (
-      <View style={{ flex: 1, backgroundColor: PROFILE_SUMMARY_CARD_BG }}>
-        <LoadingState message={t("common.loading")} />
-      </View>
+      <ScrollView style={{ flex: 1, backgroundColor: background }}>
+        <View style={{ height: insets.top, backgroundColor: PROFILE_SUMMARY_CARD_BG }} />
+        <LoadingFallback
+          skeleton={<ProfileSkeleton heroColor={PROFILE_SUMMARY_CARD_BG} heroBlockColor={PROFILE_SURFACE_ON_DARK} />}
+          isError={profileQuery.isError}
+          onRetry={() => profileQuery.refetch()}
+        />
+      </ScrollView>
     );
   }
 
+  const stats = [
+    { value: sessionsCountQuery.data, label: t("profile.statsSessions") },
+    { value: streakQuery.data?.currentStreakDays, label: t("profile.statsStreak") },
+    { value: recordsCountQuery.data, label: t("profile.statsRecords") },
+  ];
+
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: background }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}>
-      <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
-        <View style={styles.heroHeader}>
-          <Text style={styles.heroTitle}>{t("tabs.profile")}</Text>
-          <View style={styles.heroHeaderActions}>
+    <View style={{ flex: 1, backgroundColor: background }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}>
+        <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
+          <View style={styles.heroHeader}>
+            <Text style={styles.heroTitle}>{t("tabs.profile")}</Text>
             <Pressable
-              accessibilityLabel={t("profile.menuAccount")}
-              onPress={() => navigation.navigate("ProfileAccount" as never)}
-              hitSlop={8}>
+              testID="profile-settings-button"
+              accessibilityLabel={t("profile.menuSettings")}
+              accessibilityRole="button"
+              onPress={() => navigation.navigate("ProfileSettings" as never)}
+              hitSlop={10}
+              style={styles.heroIconButton}>
               <Ionicons name="settings-outline" size={22} color="#FFFFFF" />
             </Pressable>
+          </View>
+
+          <View style={styles.heroIdentity}>
             <Pressable
-              accessibilityLabel={t("profile.menuAppearance")}
-              onPress={() => navigation.navigate("ProfileAppearance" as never)}
-              hitSlop={8}>
-              <Ionicons name="color-palette-outline" size={22} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.heroIdentity}>
-          <Pressable onPress={handlePickAvatar} disabled={avatarUploading} style={styles.avatarRing}>
-            {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={34} color="#98989D" />
+              testID="profile-avatar"
+              onPress={() => setPickerOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("profile.avatarChangeLabel")}
+              style={styles.avatarRing}>
+              <UserAvatar
+                avatarUrl={profile.avatarUrl}
+                firstName={profile.firstName}
+                lastName={profile.lastName}
+                displayName={profile.displayName}
+                size={AVATAR_SIZE - 8}
+                backgroundColor={PROFILE_SURFACE_ON_DARK}
+                textColor="#F2F2F2"
+              />
+              <View style={styles.avatarBadge}>
+                <Ionicons name="camera" size={13} color="#000000" />
               </View>
-            )}
-            <View style={styles.avatarBadge}>
-              <Ionicons name="pencil" size={13} color="#000000" />
-            </View>
-          </Pressable>
-          {avatarError && <Text style={styles.avatarError}>{avatarError}</Text>}
+            </Pressable>
 
-          <Text style={styles.heroName} numberOfLines={1}>
-            {profile.displayName}
-          </Text>
-          <View style={styles.levelBadge}>
-            <Text style={styles.levelBadgeText}>⚡ {t(levelLabelKey)}</Text>
+            <Text style={styles.heroName} numberOfLines={1}>
+              {profile.displayName}
+            </Text>
+            <View style={styles.levelBadge}>
+              <Ionicons name="flash" size={12} color="#000000" />
+              <Text style={styles.levelBadgeText}>{t(levelLabelKey)}</Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{sessionsCountQuery.data ?? "—"}</Text>
-          <Text style={styles.statLabel}>{t("profile.statsSessions")}</Text>
-        </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{streakQuery.data?.currentStreakDays ?? "—"}</Text>
-          <Text style={styles.statLabel}>{t("profile.statsStreak")}</Text>
-        </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{recordsCountQuery.data ?? "—"}</Text>
-          <Text style={styles.statLabel}>{t("profile.statsRecords")}</Text>
-        </View>
-      </View>
-
-      <View style={[styles.corps, { paddingBottom: spacing.xl }]}>
-        <View style={[styles.tabsPill, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-          {TABS.map((tab) => {
-            const isActive = tab.key === activeTab;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => setActiveTab(tab.key)}
-                style={[styles.tabPillItem, isActive && { backgroundColor: PROFILE_ACCENT }]}>
-                <Text
-                  style={[
-                    styles.tabPillLabel,
-                    { color: isActive ? "#FFFFFF" : tokens.textSecondary, fontWeight: isActive ? "600" : "500" },
-                  ]}
-                  numberOfLines={1}>
-                  {t(tab.labelKey)}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.statsBar}>
+          {stats.map((stat, index) => (
+            <React.Fragment key={stat.label}>
+              {index > 0 && <View style={styles.statDivider} />}
+              <View style={styles.statItem}>
+                <SpinNumber value={stat.value ?? "—"} style={styles.statValue} />
+                <Text style={styles.statLabel}>{stat.label}</Text>
+              </View>
+            </React.Fragment>
+          ))}
         </View>
 
-        <View style={styles.tabContent}>
-          {activeTab === "privacy" && <PrivacyTab profile={profile} />}
-          {activeTab === "measurements" && <MeasurementsTab profile={profile} />}
-          {activeTab === "identity" && <IdentityTab profile={profile} />}
+        <View style={[styles.corps, { paddingBottom: spacing.xl }]}>
+          <SegmentedControl
+            options={TABS.map((tab) => ({ value: tab.key, label: t(tab.labelKey) }))}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+
+          <TabSwitchTransition index={tabIndex} style={styles.tabContent}>
+            {activeTab === "privacy" && <PrivacyTab profile={profile} />}
+            {activeTab === "measurements" && <MeasurementsTab profile={profile} />}
+            {activeTab === "identity" && <IdentityTab profile={profile} />}
+          </TabSwitchTransition>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+
+      <AvatarPickerSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} profile={profile} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   hero: { backgroundColor: PROFILE_SUMMARY_CARD_BG, paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
-  heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 40 },
+  heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 44 },
   heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "700" },
-  heroHeaderActions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  heroIdentity: { alignItems: "center", gap: 6, marginTop: spacing.sm },
+  heroIconButton: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
+  heroIdentity: { alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   avatarRing: {
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
-    borderWidth: 3,
-    borderColor: PROFILE_ACCENT,
+    borderWidth: 2,
+    borderColor: "#F2F2F2",
     alignItems: "center",
     justifyContent: "center",
   },
-  avatar: { width: AVATAR_SIZE - 8, height: AVATAR_SIZE - 8, borderRadius: (AVATAR_SIZE - 8) / 2 },
-  avatarPlaceholder: { backgroundColor: "#2C2C2E", alignItems: "center", justifyContent: "center" },
   avatarBadge: {
     position: "absolute",
     right: -2,
     bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: PROFILE_ACCENT,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#F2F2F2",
     borderWidth: 2,
     borderColor: PROFILE_SUMMARY_CARD_BG,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarError: { color: "#FF453A", fontSize: 12, marginTop: 2 },
   heroName: { color: "#FFFFFF", fontSize: 22, fontWeight: "700", marginTop: spacing.xs },
-  levelBadge: { backgroundColor: PROFILE_ACCENT, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 4 },
-  levelBadgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  levelBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    backgroundColor: "#F2F2F2",
+    borderRadius: 999,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  levelBadgeText: { color: "#000000", fontSize: 12, fontWeight: "600" },
   statsBar: {
     flexDirection: "row",
     backgroundColor: PROFILE_SUMMARY_CARD_BG,
@@ -248,13 +219,10 @@ const styles = StyleSheet.create({
     borderBottomColor: "#2C2C2E",
     paddingVertical: spacing.md,
   },
-  statItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
+  statItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs },
   statDivider: { width: 1, height: 36, backgroundColor: "#2C2C2E", alignSelf: "center" },
   statValue: { color: "#FFFFFF", fontSize: 17, fontWeight: "600" },
   statLabel: { color: "#98989D", fontSize: 12 },
   corps: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  tabsPill: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4, borderWidth: StyleSheet.hairlineWidth },
-  tabPillItem: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, borderRadius: 9 },
-  tabPillLabel: { fontSize: 11, textAlign: "center" },
   tabContent: { marginTop: spacing.lg },
 });

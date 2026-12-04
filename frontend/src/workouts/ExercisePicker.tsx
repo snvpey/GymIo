@@ -10,6 +10,7 @@ import { RibbonLoader } from "@/components/RibbonLoader";
 import { ExerciseSummary } from "@/services/exerciseService";
 import { Muscle } from "@/services/muscleService";
 import { ExerciseSearchResult, useExerciseSearch } from "@/exercises/exerciseSearch";
+import { SearchField } from "@/components/motion/SearchField";
 
 // Exercise search inside the workout form, same tools as the Exercises tab: type an exercise or a
 // muscle name, pick muscle groups on the body (tap once = primary, twice = secondary), or both
@@ -65,25 +66,15 @@ export function ExercisePicker({
 
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={[styles.searchRow, { backgroundColor: tokens.surfaceSecondary }]}>
-        <Ionicons name="search" size={17} color={tokens.textSecondary} />
-        <TextInput
-          style={[styles.searchInput, { color: tokens.textPrimary }]}
-          placeholder={t("workouts.pickerSearchPlaceholder")}
-          placeholderTextColor={tokens.textSecondary}
-          value={text}
-          onChangeText={(value) => {
-            setText(value);
-            setLimit(PAGE);
-          }}
-          autoCorrect={false}
-        />
-        {text.length > 0 && (
-          <Pressable onPress={() => setText("")} hitSlop={8} accessibilityLabel={t("workouts.pickerClear")}>
-            <Ionicons name="close-circle" size={17} color={tokens.textTertiary} />
-          </Pressable>
-        )}
-      </View>
+      <SearchField
+        value={text}
+        onChangeText={(value) => {
+          setText(value);
+          setLimit(PAGE);
+        }}
+        placeholder={t("workouts.pickerSearchPlaceholder")}
+        busy={isLoading && hasQuery}
+      />
 
       <Pressable
         onPress={() => setShowBody((v) => !v)}
@@ -194,7 +185,7 @@ function PickerRow({
         )}
       </View>
       <View style={styles.rowText}>
-        <Text numberOfLines={1} style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
+        <Text numberOfLines={2} style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
           {exercise.name}
         </Text>
         {primary.length > 0 && (

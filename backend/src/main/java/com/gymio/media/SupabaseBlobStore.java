@@ -90,6 +90,18 @@ public class SupabaseBlobStore implements MediaBlobStore {
     }
 
     @Override
+    public void delete(String name) {
+        try {
+            restClient.delete().uri("/object/{bucket}/{name}", bucket, name).retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException e) {
+            // Already gone: Supabase answers 400 or 404 for a missing object.
+            if (e.getStatusCode().value() != 404 && e.getStatusCode().value() != 400) {
+                throw e;
+            }
+        }
+    }
+
+    @Override
     public Optional<MediaStorageService.StoredMediaInfo> stat(String name) {
         try {
             HttpHeaders headers = restClient

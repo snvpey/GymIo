@@ -11,12 +11,16 @@ import static org.mockito.Mockito.when;
 import com.gymio.common.enums.ExperienceLevel;
 import com.gymio.common.enums.Sex;
 import com.gymio.common.error.BusinessRuleException;
+import com.gymio.media.MediaStorageService;
+import com.gymio.media.MediaUrls;
 import com.gymio.privacy.ConsentRepository;
 import com.gymio.privacy.ConsentTypes;
 import com.gymio.user.dto.BodyMeasurementRequest;
+import com.gymio.user.dto.UpdateAvatarRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,12 +44,16 @@ class UserServiceTest {
     @Mock
     private ConsentRepository consentRepository;
 
+    @Mock
+    private MediaStorageService mediaStorageService;
+
     private UserService userService;
     private User user;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, bodyMeasurementRepository, calculatedLevelService, consentRepository);
+        userService = new UserService(
+                userRepository, bodyMeasurementRepository, calculatedLevelService, consentRepository, mediaStorageService);
         user = new User();
         user.setEmail("alice@example.com");
         user.setDisplayName("Alice");
@@ -147,5 +155,106 @@ class UserServiceTest {
         assertThat(response.calculatedLevel()).isEqualTo(ExperienceLevel.ADVANCED);
         assertThat(response.declaredLevel()).isEqualTo(ExperienceLevel.BEGINNER);
         assertThat(user.getDeclaredLevel()).isEqualTo(ExperienceLevel.BEGINNER);
+    }
+
+    // GYM-125: avatar rules.
+
+    private static final String PHOTO = "11111111-2222-3333-4444-555555555555.jpg";
+    private static final String OLD_PHOTO = "99999999-2222-3333-4444-555555555555.png";
+
+    private void storedFile(String filename, long sizeBytes) {
+        when(mediaStorageService.describe(filename))
+                .thenReturn(Optional.of(new MediaStorageService.StoredMediaInfo("image/jpeg", sizeBytes, Instant.now())));
+    }
+
+    private static String errorCodeOf(Throwable ex) {
+        return ((BusinessRuleException) ex).getErrorCode();
+    }
+
+    @Test
+    void updateAvatar_storesTheUploadedPhoto_andDeletesThePreviousFile() {
+        user.setAvatarUrl(MediaUrls.FILES_PATH + OLD_PHOTO);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(bodyMeasurementRepository.findFirstByUserIdOrderByMeasuredAtDesc(any())).thenReturn(Optional.empty());
+        storedFile(PHOTO, 300_000);
+
+        userService.updateAvatar(user.getId(), new UpdateAvatarRequest(MediaUrls.FILES_PATH + PHOTO + "?exp=1&sig=abc"));
+
+        assertThat(user.getAvatarUrl()).isEqualTo(MediaUrls.FILES_PATH + PHOTO);
+        verify(mediaStorageService).delete(OLD_PHOTO);
+    }
+
+    @Test
+    void updateAvatar_null_removesThePhotoAndItsFile() {
+        user.setAvatarUrl(MediaUrls.FILES_PATH + OLD_PHOTO);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(bodyMeasurementRepository.findFirstByUserIdOrderByMeasuredAtDesc(any())).thenReturn(Optional.empty());
+
+        userService.updateAvatar(user.getId(), new UpdateAvatarRequest(null));
+
+        assertThat(user.getAvatarUrl()).isNull();
+        verify(mediaStorageService).delete(OLD_PHOTO);
+    }
+
+    @Test
+    void updateAvatar_rejectsAnExternalUrl() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateAvatar(user.getId(), new UpdateAvatarRequest("https://tracker.example/pixel.png")))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo("user.avatar-invalid"));
+        assertThat(user.getAvatarUrl()).isNull();
+    }
+
+    @Test
+    void updateAvatar_acceptsAGeneratedAvatar_andDeletesThePreviousFile() {
+        user.setAvatarUrl(MediaUrls.FILES_PATH + OLD_PHOTO);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        userService.updateAvatar(user.getId(), new UpdateAvatarRequest("gymio-avatar:42:Alex Martin"));
+
+        assertThat(user.getAvatarUrl()).isEqualTo("gymio-avatar:42:Alex Martin");
+        verify(mediaStorageService).delete(OLD_PHOTO);
+    }
+
+    @Test
+    void updateAvatar_rejectsAMalformedGeneratedAvatar() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateAvatar(user.getId(), new UpdateAvatarRequest("gymio-avatar:abc:")))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo("user.avatar-invalid"));
+        assertThat(user.getAvatarUrl()).isNull();
+    }
+
+    @Test
+    void updateAvatar_rejectsAVideo() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateAvatar(
+                        user.getId(), new UpdateAvatarRequest(MediaUrls.FILES_PATH + "11111111-2222-3333-4444-555555555555.mp4")))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo("user.avatar-unsupported-type"));
+    }
+
+    @Test
+    void updateAvatar_rejectsAPhotoOver5Mb() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        storedFile(PHOTO, UserService.AVATAR_MAX_BYTES + 1);
+
+        assertThatThrownBy(() -> userService.updateAvatar(user.getId(), new UpdateAvatarRequest(MediaUrls.FILES_PATH + PHOTO)))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo("user.avatar-too-large"));
+        verify(mediaStorageService, never()).delete(any());
+    }
+
+    @Test
+    void deleteAvatarFileOf_removesTheFileOfADeletedAccount() {
+        user.setAvatarUrl(MediaUrls.FILES_PATH + OLD_PHOTO);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        userService.deleteAvatarFileOf(user.getId());
+
+        verify(mediaStorageService).delete(OLD_PHOTO);
     }
 }
