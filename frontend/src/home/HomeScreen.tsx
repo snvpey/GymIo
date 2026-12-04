@@ -17,7 +17,7 @@ import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { statisticsService } from "@/services/statisticsService";
 import { performanceService } from "@/services/performanceService";
-import { PROFILE_POSITIVE_DELTA_ON_DARK } from "@/profile/profileDesign";
+import { SpinNumber } from "@/components/motion/SpinNumber";
 import { VaultScreen } from "./VaultScreen";
 
 const ACTIVITY_WEEKS = 7;
@@ -53,7 +53,7 @@ export function HomeScreen() {
     queryKey: ["top-records", TOP_RECORDS_LIMIT],
     queryFn: () => performanceService.getTopRecords(TOP_RECORDS_LIMIT),
   });
-  // Real current + longest-ever streak, computed server-side from the full session history —
+  // Real current + longest-ever streak, computed server-side from the full session history â€”
   // replaces the old client-side estimate that only looked at a rolling 3-month window and had
   // no way to know the user's all-time best.
   const streakQuery = useQuery({ queryKey: ["streak"], queryFn: sessionService.getStreak });
@@ -98,12 +98,14 @@ export function HomeScreen() {
   const activeDaysInWindow = activeDays.size;
 
   const topMuscles = (muscleStatsQuery.data ?? []).slice(0, TOP_MUSCLES_LIMIT);
-  // Share of the user's ALL tracked muscle volume, not just of the top 3 shown — an honest
+  // Share of the user's ALL tracked muscle volume, not just of the top 3 shown â€” an honest
   // "how much of my training went here", which is why the visible bars won't always sum to 100%.
   const totalMuscleVolume = (muscleStatsQuery.data ?? []).reduce((sum, m) => sum + m.weightedVolumeKg, 0);
   const topMuscleValue = topMuscles[0]?.weightedVolumeKg ?? 0;
 
   const topRecords = topRecordsQuery.data ?? [];
+  const currentStreak = streakQuery.data?.currentStreakDays ?? 0;
+  const longestStreak = streakQuery.data?.longestStreakDays ?? 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
@@ -132,17 +134,15 @@ export function HomeScreen() {
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
               <Ionicons name="flame" size={22} color={tokens.textPrimary} />
             </View>
-            <Text style={{ color: tokens.textPrimary, ...styles.streakNumber }}>
-              {streakQuery.data?.currentStreakDays ?? 0}
-            </Text>
+            <SpinNumber value={currentStreak} style={{ color: tokens.textPrimary, ...styles.streakNumber }} />
             <Text style={[styles.streakDaysActiveLabel, { color: tokens.textSecondary }]}>
-              {t("home.streakDaysActive")}
+              {t("home.streakDaysActive", { count: currentStreak })}
             </Text>
             <View style={[styles.streakDivider, { backgroundColor: tokens.separator }]} />
             <View style={styles.streakBestRow}>
               <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("home.streakPersonalBest")}</Text>
               <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "700" }}>
-                {streakQuery.data?.longestStreakDays ?? 0} {t("home.streakDays")}
+                {t("home.streakDaysCount", { count: longestStreak })}
               </Text>
             </View>
             <Pressable
@@ -225,9 +225,12 @@ export function HomeScreen() {
                         {new Date(record.achievedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
                       </Text>
                     </View>
-                    <Text style={[styles.recordValue, { color: tokens.textPrimary }]}>
-                      {record.estimatedOneRepMaxKg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg
-                    </Text>
+                    <View style={styles.recordValueColumn}>
+                      <Text style={[styles.recordValue, { color: tokens.textPrimary }]}>
+                        {record.estimatedOneRepMaxKg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg
+                      </Text>
+                      <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>{t("home.vaultMetric")}</Text>
+                    </View>
                   </View>
                 ))}
               </View>
@@ -240,27 +243,49 @@ export function HomeScreen() {
             <View style={styles.cardHeaderRow}>
               <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("home.activityTitle")}</Text>
               <Text style={[styles.activityCount, { color: tokens.textPrimary }]}>
-                {activeDaysInWindow} {t("home.activitySessions")}
+                {t("home.activitySessionsCount", { count: activeDaysInWindow })}
               </Text>
             </View>
             {activeDaysInWindow === 0 ? (
               <InlineEmptyState icon="calendar-outline" message={t("home.activityEmpty")} />
             ) : (
-              <View style={styles.activityGrid}>
-                {activityWeeks.map((count, weekIndex) => (
-                  <View key={weekIndex} style={styles.activityColumn}>
-                    {Array.from({ length: MAX_SESSIONS_PER_WEEK_BAR }, (_, barIndex) => (
+              <>
+                <View style={styles.activityGrid}>
+                  {activityWeeks.map((count, weekIndex) => (
+                    <View key={weekIndex} style={styles.activityColumn}>
+                      {Array.from({ length: MAX_SESSIONS_PER_WEEK_BAR }, (_, barIndex) => (
+                        <View
+                          key={barIndex}
+                          style={[
+                            styles.activityBar,
+                            { backgroundColor: barIndex < count ? tokens.textPrimary : tokens.surfaceSecondary },
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </View>
+                {/* GYM-140: say what a column is (one week) and how to read the fill. */}
+                <View style={styles.activityLegend}>
+                  <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendWeeks")}</Text>
+                  <View style={styles.legendScale}>
+                    <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendLess")}</Text>
+                    {[0, 1, 2, 3].map((level) => (
                       <View
-                        key={barIndex}
+                        key={level}
                         style={[
-                          styles.activityBar,
-                          { backgroundColor: barIndex < count ? PROFILE_POSITIVE_DELTA_ON_DARK : tokens.surfaceSecondary },
+                          styles.legendSwatch,
+                          {
+                            backgroundColor: level === 0 ? tokens.surfaceSecondary : tokens.textPrimary,
+                            opacity: level === 0 ? 1 : 0.4 + level * 0.2,
+                          },
                         ]}
                       />
                     ))}
+                    <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendMore")}</Text>
                   </View>
-                ))}
-              </View>
+                </View>
+              </>
             )}
           </Card>
         </FadeSlideIn>
@@ -273,12 +298,11 @@ export function HomeScreen() {
   );
 }
 
+// GYM-135 type scale: nothing under 12 pt, labels in sentence case (no tracked ALL CAPS).
 const styles = StyleSheet.create({
   eyebrow: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
+    fontSize: 13,
+    fontWeight: "600",
     marginBottom: 2,
   },
   greeting: { ...typography.largeTitle, marginBottom: spacing.lg },
@@ -290,12 +314,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   streakHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
-  streakNumber: { fontSize: 40, fontWeight: "800", lineHeight: 46, marginTop: 4 },
+  streakNumber: { fontSize: 40, fontWeight: "700", lineHeight: 46, marginTop: 4 },
   streakDaysActiveLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
+    fontSize: 13,
+    fontWeight: "500",
   },
   streakDivider: { height: 1, width: "100%", marginVertical: spacing.md },
   streakBestRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
@@ -324,13 +346,13 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   muscleName: {
-    fontSize: 11,
-    fontWeight: "700",
-    textTransform: "uppercase",
+    fontSize: 13,
+    fontWeight: "600",
   },
   musclePercent: {
-    fontSize: 11,
-    fontWeight: "800",
+    fontSize: 13,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   gauge: {
     height: 4,
@@ -348,7 +370,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   vaultSeeAll: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "600",
   },
   recordList: {
@@ -376,22 +398,24 @@ const styles = StyleSheet.create({
   },
   recordExercise: {
     flex: 1,
-    gap: 1,
+    gap: 2,
   },
   recordName: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "600",
   },
   recordDate: {
-    fontSize: 9,
+    fontSize: 12,
   },
+  recordValueColumn: { alignItems: "flex-end", gap: 2 },
   recordValue: {
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 15,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   activityCount: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
   },
   activityGrid: {
     flexDirection: "row",
@@ -408,4 +432,14 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     width: "100%",
   },
+  activityLegend: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+    marginTop: spacing.sm,
+  },
+  legendScale: { flexDirection: "row", alignItems: "center", gap: 4 },
+  legendSwatch: { width: 10, height: 10, borderRadius: 2 },
+  legendText: { fontSize: 12 },
 });

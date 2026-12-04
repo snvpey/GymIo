@@ -1,9 +1,17 @@
 import React, { useMemo, useState } from "react";
-import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { formatDecimal } from "@/utils/format";
+
+// GYM-141: svg <text> has no inherited font, so the browser fell back to Times New Roman for the
+// axis ticks. Give every label the app's system stack explicitly.
+const CHART_FONT = Platform.select({
+  ios: "System",
+  android: "sans-serif",
+  default: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+});
 
 const HEIGHT = 180;
 const PADDING = 16;
@@ -148,7 +156,7 @@ export function LineChart({ points, unit }: { points: ChartPoint[]; unit?: strin
           return (
             <React.Fragment key={tick}>
               <Line x1={plotLeft} y1={y} x2={plotRight} y2={y} stroke={tokens.separator} strokeWidth={1} />
-              <SvgText x={plotLeft - 6} y={y + 4} fontSize={11} fill={tokens.textTertiary} textAnchor="end">
+              <SvgText x={plotLeft - 6} y={y + 4} fontSize={12} fontFamily={CHART_FONT} fill={tokens.textTertiary} textAnchor="end">
                 {formatValue(tick)}
               </SvgText>
             </React.Fragment>
@@ -166,17 +174,17 @@ export function LineChart({ points, unit }: { points: ChartPoint[]; unit?: strin
                 strokeWidth={1}
                 strokeDasharray="2,3"
               />
-              <SvgText x={tick.x} y={HEIGHT - 4} fontSize={11} fill={tokens.textTertiary} textAnchor="middle">
+              <SvgText x={tick.x} y={HEIGHT - 4} fontSize={12} fontFamily={CHART_FONT} fill={tokens.textTertiary} textAnchor="middle">
                 {tick.label}
               </SvgText>
             </React.Fragment>
           ))}
         {monthTicks.length === 0 && (
           <>
-            <SvgText x={coords[0].x} y={HEIGHT - 4} fontSize={11} fill={tokens.textTertiary} textAnchor="start">
+            <SvgText x={coords[0].x} y={HEIGHT - 4} fontSize={12} fontFamily={CHART_FONT} fill={tokens.textTertiary} textAnchor="start">
               {formatBubbleDate(sorted[0].date, spansMultipleYears)}
             </SvgText>
-            <SvgText x={coords[coords.length - 1].x} y={HEIGHT - 4} fontSize={11} fill={tokens.textTertiary} textAnchor="end">
+            <SvgText x={coords[coords.length - 1].x} y={HEIGHT - 4} fontSize={12} fontFamily={CHART_FONT} fill={tokens.textTertiary} textAnchor="end">
               {formatBubbleDate(sorted[sorted.length - 1].date, spansMultipleYears)}
             </SvgText>
           </>

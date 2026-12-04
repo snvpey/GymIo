@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowIcon: { width: ROW_ICON_SIZE, height: ROW_ICON_SIZE, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   rowTextColumn: { flex: 1, gap: spacing.xs },
-  rowLabel: { fontSize: 11, fontWeight: "600", letterSpacing: 0.4, textTransform: "uppercase" },
+  rowLabel: { fontSize: 13, fontWeight: "600" },
   chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
   // Lines the sub-block up with the row text, right after the icon and its gap.
   subBlock: { paddingLeft: ROW_ICON_SIZE + spacing.md, paddingTop: spacing.sm, gap: spacing.sm },

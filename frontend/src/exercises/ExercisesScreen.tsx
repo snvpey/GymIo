@@ -36,6 +36,8 @@ import { ExerciseSearchResult, useExerciseSearch } from "./exerciseSearch";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { WarpModal } from "@/components/motion/Warp";
+import { SearchField } from "@/components/motion/SearchField";
 import { Muscle, muscleService } from "@/services/muscleService";
 import {
   CreateExerciseInput,
@@ -346,70 +348,75 @@ function NameSearchModal({
   const muscleSummary = (result: ExerciseSearchResult) => result.exercise.muscles.map((m) => muscleName(m.muscleCode)).join(" · ");
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={[styles.modalCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-          <View style={styles.modalHeaderRow}>
-            <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("exercises.searchByName")}</Text>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              style={[styles.closeButton, { backgroundColor: tokens.surfaceSecondary }]}>
-              <Ionicons name="close" size={16} color={tokens.textPrimary} />
-            </Pressable>
-          </View>
+    // Command palette (motion.dev react-command-palette): the app warps back while the palette
+    // drops in from the top, the search icon reacts to focus/loading, results cascade in.
+    <WarpModal visible={visible} onClose={onClose} placement="top">
+      <View style={[styles.modalCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+        <View style={styles.modalHeaderRow}>
+          <Text style={[styles.title, { color: tokens.textPrimary }]}>{t("exercises.searchByName")}</Text>
+          <Pressable
+            onPress={onClose}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.cancel")}
+            style={[styles.closeButton, { backgroundColor: tokens.surfaceSecondary }]}>
+            <Ionicons name="close" size={16} color={tokens.textPrimary} />
+          </Pressable>
+        </View>
 
-          <View style={[styles.searchField, { backgroundColor: tokens.groupedBackground, borderColor: tokens.separator }]}>
-            <Ionicons name="search" size={16} color={tokens.textSecondary} />
-            <TextInput
-              style={[styles.searchFieldInput, { color: tokens.textPrimary }]}
-              placeholder={t("exercises.searchMuscleNamePlaceholder")}
-              placeholderTextColor={tokens.textTertiary}
-              value={searchText}
-              onChangeText={setSearchText}
-              autoFocus
-            />
-          </View>
+        <SearchField
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder={t("exercises.searchMuscleNamePlaceholder")}
+          busy={search.isLoading}
+          autoFocus
+          style={{ marginBottom: spacing.md }}
+        />
 
-          <ScrollView style={styles.modalResults}>
-            {searchText.trim() === "" && <EmptyState icon="search-outline" message={t("exercises.searchEmptyHint")} />}
-            {search.isLoading && <ExerciseRowSkeletonList />}
-            {search.hasQuery && !search.isLoading && search.results.length === 0 && (
-              <EmptyState icon="search-outline" message={t("exercises.noResults")} />
-            )}
-            {search.results.map((result) => (
+        <ScrollView style={styles.modalResults} keyboardShouldPersistTaps="handled">
+          {searchText.trim() === "" && <EmptyState icon="search-outline" message={t("exercises.searchEmptyHint")} />}
+          {search.isLoading && <ExerciseRowSkeletonList />}
+          {search.hasQuery && !search.isLoading && search.results.length === 0 && (
+            <EmptyState icon="search-outline" message={t("exercises.noResults")} />
+          )}
+          {search.results.map((result, index) => (
+            <FadeSlideIn key={result.exercise.id} index={Math.min(index, 8)} distance={8} duration={240}>
               <Pressable
-                key={result.exercise.id}
                 onPress={() => onSelect(result.exercise)}
                 style={({ pressed }) => [
                   styles.resultRow,
                   { backgroundColor: tokens.surfaceSecondary },
                   pressed && styles.pressed,
                 ]}>
+                <View style={[styles.resultIcon, { backgroundColor: tokens.surface }]}>
+                  <Ionicons name="barbell-outline" size={16} color={tokens.textPrimary} />
+                </View>
                 <View style={styles.resultText}>
-                  <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
+                  <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }} numberOfLines={2}>
                     {result.exercise.name}
                   </Text>
-                  <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{muscleSummary(result)}</Text>
+                  <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
+                    {muscleSummary(result)}
+                  </Text>
                 </View>
                 {result.matchTier != null && (
                   <Text style={{ color: TIER_BADGE_COLOR, ...typography.caption }}>{t(TIER_LABEL_KEYS[result.matchTier])}</Text>
                 )}
+                <Ionicons name="return-down-forward-outline" size={16} color={tokens.textTertiary} />
               </Pressable>
-            ))}
-          </ScrollView>
+            </FadeSlideIn>
+          ))}
+        </ScrollView>
 
-          {search.results.some((result) => result.matchTier != null) && (
-            <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.md }}>
-              {t("exercises.matchSortCaption")}
-            </Text>
-          )}
+        {search.results.some((result) => result.matchTier != null) && (
+          <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.md }}>
+            {t("exercises.matchSortCaption")}
+          </Text>
+        )}
 
-          <Button label={t("exercises.createCustom")} onPress={onCreateExercise} style={styles.topButton} />
-        </View>
+        <Button label={t("exercises.createCustom")} onPress={onCreateExercise} style={styles.topButton} />
       </View>
-    </Modal>
+    </WarpModal>
   );
 }
 
@@ -881,31 +888,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
   },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center" },
-  modalCard: { width: "88%", maxHeight: "75%", borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
+  modalCard: { maxHeight: 560, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.lg },
   modalHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
-  closeButton: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  searchField: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    height: 42,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
-  searchFieldInput: { flex: 1, fontSize: typography.body.fontSize },
+  closeButton: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   modalResults: { marginBottom: spacing.sm },
   resultRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: spacing.md,
     borderRadius: radius.md,
-    padding: 11,
+    padding: spacing.md,
     marginBottom: spacing.sm,
   },
-  resultText: { gap: 2, flexShrink: 1 },
+  resultIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  resultText: { gap: 2, flex: 1 },
   backPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -924,7 +920,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
-    textTransform: "uppercase",
   },
   divider: { height: 1 },
   formHeader: {

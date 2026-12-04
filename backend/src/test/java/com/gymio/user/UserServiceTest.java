@@ -207,6 +207,27 @@ class UserServiceTest {
     }
 
     @Test
+    void updateAvatar_acceptsAGeneratedAvatar_andDeletesThePreviousFile() {
+        user.setAvatarUrl(MediaUrls.FILES_PATH + OLD_PHOTO);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        userService.updateAvatar(user.getId(), new UpdateAvatarRequest("gymio-avatar:42:Alex Martin"));
+
+        assertThat(user.getAvatarUrl()).isEqualTo("gymio-avatar:42:Alex Martin");
+        verify(mediaStorageService).delete(OLD_PHOTO);
+    }
+
+    @Test
+    void updateAvatar_rejectsAMalformedGeneratedAvatar() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateAvatar(user.getId(), new UpdateAvatarRequest("gymio-avatar:abc:")))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo("user.avatar-invalid"));
+        assertThat(user.getAvatarUrl()).isNull();
+    }
+
+    @Test
     void updateAvatar_rejectsAVideo() {
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
 

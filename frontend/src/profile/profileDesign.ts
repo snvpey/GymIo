@@ -40,7 +40,11 @@ export const PROFILE_CARD_SHADOW: ViewStyle = {
   elevation: 3,
 };
 
-/** Figma only designed the light appearance - dark mode falls back to the app's own token. */
-export function profileScreenBackground(mode: "light" | "dark", darkFallback: string): string {
-  return mode === "dark" ? darkFallback : PROFILE_BACKGROUND_LIGHT;
+/**
+ * GYM-136: one neutral background for the whole app, Profil included - the warm cream of the
+ * Figma mockup made the Profile tab feel like another app. Kept as a function so the call sites
+ * stay unchanged; `mode` no longer matters.
+ */
+export function profileScreenBackground(_mode: "light" | "dark", appBackground: string): string {
+  return appBackground;
 }

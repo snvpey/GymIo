@@ -4,9 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
 
-// Matches the Figma profile mockup's field-row label style (uppercase, tracked, semibold) -
-// only used by the Profile tabs (IdentityTab and friends), so this is safe to specialize without a prop.
-const LABEL_LETTER_SPACING = 0.6;
+// Field-row label: semibold, sentence case (GYM-135 dropped the tracked ALL CAPS of the Figma
+// mockup). Only used by the Profile tabs (IdentityTab and friends).
 
 /**
  * Shows a field as read-only (label + value + pencil) until the user asks to edit it;
@@ -74,7 +73,7 @@ const styles = StyleSheet.create({
   readColumn: { flex: 1 },
   editingBlock: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   // Same label style in read and edit mode, so a row doesn't change look when it opens (GYM-144).
-  label: { fontSize: 11, fontWeight: "600", letterSpacing: LABEL_LETTER_SPACING, textTransform: "uppercase" },
+  label: { fontSize: 13, fontWeight: "600" },
   confirmRow: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
   // 44x44 minimum touch target around the small cancel/confirm glyphs (GYM-144).
   actionTarget: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },

@@ -8,7 +8,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { showAlert } from "@/utils/alert";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
-import { LoadingState } from "@/components/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Card } from "@/components/Card";
@@ -16,6 +15,8 @@ import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { BodyMap, BodyMapView, MuscleSelectionState } from "@/components/BodyMap";
 import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
+import { IntelligenceGlow } from "@/components/motion/IntelligenceGlow";
+import { ProgressBar } from "@/components/motion/Loader";
 import { muscleService } from "@/services/muscleService";
 import {
   ProposedExercise,
@@ -146,14 +147,33 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
 
       {error && <Text style={{ color: tokens.error, marginTop: spacing.md }}>{error}</Text>}
 
-      <Button
-        label={t("builder.submit")}
-        onPress={onSubmit}
-        disabled={generateMutation.isPending}
-        style={styles.submitButton}
-      />
-
-      {generateMutation.isPending && <LoadingState message={t("common.loading")} />}
+      {/* Apple Intelligence glow (motion.dev apple-intelligence) around the generator: calm while
+          idle, brighter and faster while the backend composes the program. */}
+      <IntelligenceGlow
+        active={generateMutation.isPending}
+        borderRadius={18}
+        innerBackground={tokens.surface}
+        style={styles.submitButton}>
+        <Pressable
+          onPress={onSubmit}
+          disabled={generateMutation.isPending}
+          accessibilityRole="button"
+          accessibilityState={{ busy: generateMutation.isPending }}
+          style={({ pressed }) => [styles.generateButton, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="sparkles" size={18} color={tokens.textPrimary} />
+          <Text style={[styles.generateLabel, { color: tokens.textPrimary }]}>
+            {generateMutation.isPending ? t("builder.generatingTitle") : t("builder.submit")}
+          </Text>
+        </Pressable>
+        {generateMutation.isPending && (
+          <View style={styles.generatingBody}>
+            <ProgressBar height={3} />
+            <Text style={{ color: tokens.textSecondary, ...typography.caption, textAlign: "center" }}>
+              {t("builder.generatingSubtitle")}
+            </Text>
+          </View>
+        )}
+      </IntelligenceGlow>
 
       {result && (
         <ProgramProposal
@@ -497,12 +517,14 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
-    textTransform: "uppercase",
   },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   input: { fontSize: typography.body.fontSize, paddingVertical: spacing.sm },
   divider: { height: 1, marginVertical: spacing.sm },
   submitButton: { marginTop: spacing.lg },
+  generateButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 52, paddingHorizontal: spacing.lg },
+  generateLabel: { fontSize: 17, fontWeight: "600" },
+  generatingBody: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   resultsSection: { marginTop: spacing.lg },
   dayHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   smallAction: { fontSize: typography.caption.fontSize, marginTop: spacing.lg, marginBottom: spacing.sm },

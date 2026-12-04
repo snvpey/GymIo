@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/SegmentedControl";
 import { EditableField } from "@/components/EditableField";
 import { DateInput } from "@/components/DateInput";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_ROW_PADDING_VERTICAL } from "../profileDesign";
@@ -91,7 +92,12 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
     setEditingField(null);
   };
 
-  const save = () => updateMutation.mutate(values);
+  const [savedAt, setSavedAt] = useState(0);
+  const saveStatus = useProcessStatus({ ...updateMutation, submittedAt: savedAt });
+  const save = () => {
+    setSavedAt(Date.now());
+    updateMutation.mutate(values);
+  };
 
   return (
     <View style={styles.container}>
@@ -225,7 +231,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
       </FadeSlideIn>
 
       <FadeSlideIn index={4}>
-        <Button label={t("profile.identityUpdateAction")} onPress={save} disabled={updateMutation.isPending} style={styles.saveButton} />
+        <StatusButton fullWidth status={saveStatus} onPress={save} icon="checkmark" label={t("profile.identityUpdateAction")} loadingLabel={t("common.saving")} successLabel={t("common.saved")} errorLabel={t("common.retry")} style={styles.saveButton} />
       </FadeSlideIn>
 
       <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
@@ -237,7 +243,7 @@ const styles = StyleSheet.create({
   container: { gap: spacing.lg },
   introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm, textTransform: "uppercase" },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS },
   input: { fontSize: 16, borderWidth: 1, borderRadius: 8, padding: spacing.sm },
   divider: { height: 1 },

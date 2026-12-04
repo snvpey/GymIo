@@ -48,7 +48,7 @@ function MainTabs() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
       <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
       <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
-      <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performance") }} />
+      <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
       <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
     </Tab.Navigator>
   );

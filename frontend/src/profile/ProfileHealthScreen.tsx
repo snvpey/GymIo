@@ -19,8 +19,9 @@ import {
   isHealthKitPlatform,
   requestHealthKitAuthorization,
 } from "@/services/healthKitService";
-import { ProfileSubScreenHeader } from "./ProfileSubScreenHeader";
-import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG, profileScreenBackground } from "./profileDesign";
+import { AttractButton } from "@/components/motion/AttractButton";
+import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
 
 /**
  * Entry point for the previously-inert "Lier Apple Santé" stat tile on ProfileHomeScreen.
@@ -39,14 +40,14 @@ import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE
  * than inventing a second, HealthKit-specific consent flag: authorizing here also records that
  * consent, and revoking it from the Confidentialité screen is still the one place to withdraw it.
  */
-export function ProfileHealthScreen() {
+export function HealthSettings() {
   const { t } = useTranslation();
-  const { tokens, mode } = useTheme();
+  const { tokens } = useTheme();
   const queryClient = useQueryClient();
-  const background = profileScreenBackground(mode, tokens.groupedBackground);
 
   const [authRequested, setAuthRequested] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [importSubmittedAt, setImportSubmittedAt] = useState(0);
 
   const stepsQuery = useQuery({
     queryKey: ["healthkit", "steps"],
@@ -104,18 +105,14 @@ export function ProfileHealthScreen() {
     },
   });
 
+  const importStatus = useProcessStatus({ ...importWeightMutation, submittedAt: importSubmittedAt });
+
   if (!isHealthKitPlatform) {
-    return (
-      <View style={{ flex: 1, backgroundColor: background }}>
-        <ProfileSubScreenHeader title={t("health.title")} />
-        <EmptyState icon="logo-apple" message={t("health.unsupportedDescription")} />
-      </View>
-    );
+    return <EmptyState icon="logo-apple" message={t("health.unsupportedDescription")} />;
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
-      <ProfileSubScreenHeader title={t("health.title")} />
+    <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
         <FadeSlideIn index={0}>
           <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
@@ -124,12 +121,14 @@ export function ProfileHealthScreen() {
               <Text style={styles.summaryTitle}>{t("health.title")}</Text>
             </View>
             <Text style={styles.summaryIntro}>{t("health.intro")}</Text>
-            <Button
+            {/* Particles drawn into the button while pressed / while the permission sheet is up. */}
+            <AttractButton
               label={authRequested ? t("health.reconnectAction") : t("health.connectAction")}
               onPress={() => authorizeMutation.mutate()}
-              variant="secondary"
-              disabled={authorizeMutation.isPending}
-              style={styles.connectButton}
+              loading={authorizeMutation.isPending}
+              particleColor="#FF375F"
+              background="#FFFFFF"
+              foreground="#000000"
             />
           </View>
         </FadeSlideIn>
@@ -152,13 +151,19 @@ export function ProfileHealthScreen() {
                 </Text>
               </View>
               {weightQuery.data && (
-                <Button
-                  label={t("health.importWeightAction")}
-                  onPress={() =>
-                    importWeightMutation.mutate({ weightKg: weightQuery.data!.weightKg, measuredAt: weightQuery.data!.measuredAt })
-                  }
-                  disabled={importWeightMutation.isPending}
+                <StatusButton
+                  fullWidth
                   style={styles.importButton}
+                  status={bodyDataPromptVisible ? "idle" : importStatus}
+                  icon="download-outline"
+                  label={t("health.importWeightAction")}
+                  loadingLabel={t("health.importing")}
+                  successLabel={t("health.imported")}
+                  errorLabel={t("common.retry")}
+                  onPress={() => {
+                    setImportSubmittedAt(Date.now());
+                    importWeightMutation.mutate({ weightKg: weightQuery.data!.weightKg, measuredAt: weightQuery.data!.measuredAt });
+                  }}
                 />
               )}
               {bodyDataPromptVisible && (

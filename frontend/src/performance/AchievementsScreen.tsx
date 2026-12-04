@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: typography.caption.fontSize,
     marginBottom: spacing.sm,
-    textTransform: "uppercase",
   },
   divider: { height: 1, marginVertical: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },

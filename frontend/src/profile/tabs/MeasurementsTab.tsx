@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   summaryStatLabel: { color: "#b9b7b2", fontSize: 11 },
   summaryStatValue: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
   summaryStatDelta: { color: PROFILE_POSITIVE_DELTA_ON_DARK, fontSize: 11 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },
   barsRow: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-end", height: 86 },
@@ -382,5 +382,5 @@ const styles = StyleSheet.create({
   consentButton: { flex: 1 },
   wheelRow: { flexDirection: "row", gap: spacing.md },
   wheelColumn: { flex: 1 },
-  wheelLabel: { fontSize: 12, textTransform: "uppercase", marginBottom: spacing.sm },
+  wheelLabel: { fontSize: 12, marginBottom: spacing.sm },
 });

@@ -1002,7 +1002,6 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
-    textTransform: "uppercase",
   },
   sectionHeader: {
     flexDirection: "row",

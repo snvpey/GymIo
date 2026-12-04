@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { ApiError } from "@/services/apiClient";
-import { Button } from "@/components/Button";
+import { TearButton } from "@/components/motion/TearButton";
 import { useAuthStore } from "./useAuthStore";
 import { AuthField, AuthIntro, AuthTextInput } from "./AuthUI";
 import { AuthScreenLayout } from "./AuthScreenLayout";
@@ -29,6 +29,7 @@ export function LoginScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [failures, setFailures] = useState(0);
 
   const canSubmit = identifier.trim().length > 0 && password.length > 0 && !submitting;
 
@@ -45,6 +46,7 @@ export function LoginScreen({
           : t("auth.errorGeneric"),
       );
       setSubmitting(false);
+      setFailures((count) => count + 1);
     }
   };
 
@@ -100,12 +102,19 @@ export function LoginScreen({
       </View>
 
       <View style={{ width: "100%", gap: spacing.lg }}>
-        <Button
+        {/* Tear-off ticket (kokonutui tear-button): drag the stub or simply tap. A failed login
+            prints a fresh stub (resetSignal). */}
+        <TearButton
+          testID="login-submit"
+          icon="log-in-outline"
           label={t("auth.login")}
-          onPress={onSubmit}
-          disabled={!canSubmit}
+          description={t("auth.loginTearHint")}
+          stubLabel={t("auth.tearStub")}
+          confirmedLabel={t("auth.loginDone")}
+          onConfirm={onSubmit}
+          disabled={!canSubmit && !submitting}
           loading={submitting}
-          style={{ borderRadius: radius.pill }}
+          resetSignal={failures}
         />
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
           <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("auth.noAccountYet")}</Text>

@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,9 @@ public class UserService {
     static final Set<String> AVATAR_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "heic", "heif");
     /** The app crops and compresses the photo first, so a real avatar stays far below this. */
     static final long AVATAR_MAX_BYTES = 5L * 1024 * 1024;
+    /** Generated avatar drawn by the app: variant number, then the seed (display name, no control chars). */
+    static final String GENERATED_AVATAR_PREFIX = "gymio-avatar:";
+    private static final Pattern GENERATED_AVATAR = Pattern.compile("^gymio-avatar:\\d{1,6}:[^\\p{Cntrl}]{1,120}$");
 
     private final UserRepository userRepository;
     private final BodyMeasurementRepository bodyMeasurementRepository;
@@ -93,8 +97,18 @@ public class UserService {
         userRepository.findById(userId).map(User::getAvatarUrl).ifPresent(this::deleteAvatarFileAfterCommit);
     }
 
-    /** An avatar must be a photo uploaded to GymIo, in a photo format, of a reasonable size. */
+    /**
+     * An avatar is either a photo uploaded to GymIo (photo format, reasonable size) or a face the
+     * app generates on the device from a seed, stored as {@code gymio-avatar:<variant>:<seed>}
+     * (avatar picker). The generated form is plain text: no file, nothing fetched from outside.
+     */
     private void requireValidAvatar(String canonicalUrl) {
+        if (canonicalUrl.startsWith(GENERATED_AVATAR_PREFIX)) {
+            if (!GENERATED_AVATAR.matcher(canonicalUrl).matches()) {
+                throw new BusinessRuleException("user.avatar-invalid", "Malformed generated avatar");
+            }
+            return;
+        }
         String filename = MediaUrls.localFilename(canonicalUrl)
                 .orElseThrow(() -> new BusinessRuleException("user.avatar-invalid", "The avatar must be a photo uploaded to GymIo"));
         String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
