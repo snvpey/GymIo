@@ -37,7 +37,7 @@
         "@kingstinct/react-native-healthkit",
         {
           "NSHealthShareUsageDescription": "GymIo lit votre nombre de pas et votre poids dans Apple Santé pour compléter votre profil et vos statistiques.",
-          "NSHealthUpdateUsageDescription": false,
+          "NSHealthUpdateUsageDescription": "GymIo n'enregistre aucune donnée dans Apple Santé : l'app lit uniquement votre nombre de pas et votre poids.",
           "background": false
         }
       ],
