@@ -63,6 +63,15 @@ public class ExerciseController {
                 .toList();
     }
 
+    /** GYM-150: resolves the catalog codes of a ready-made workout, in the order given. */
+    @GetMapping("/by-codes")
+    public List<ExerciseSummaryResponse> findByCodes(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @RequestParam List<String> codes) {
+        return exerciseService.findByCodes(authenticatedUser.id(), codes).stream()
+                .map(exercise -> exercise.withMediaUrls(mediaUrlSigner::toClientUrl))
+                .toList();
+    }
+
     @GetMapping("/{id}")
     public ExerciseDetailResponse getDetail(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {

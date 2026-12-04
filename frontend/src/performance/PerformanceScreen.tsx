@@ -34,6 +34,7 @@ import { Body3DView } from "@/components/body3d/Body3DView";
 import { heatmapColors } from "@/components/body3d/bodyModel";
 import { MuscleStatistics } from "@/services/statisticsService";
 import { muscleService } from "@/services/muscleService";
+import { navigateToWorkouts } from "@/navigation/navigationRef";
 import { formatDecimal } from "@/utils/format";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unit: string }[] = [
@@ -908,7 +909,12 @@ function EvolutionTab({
               </View>
             </View>
           ) : (
-            <EmptyState icon="body-outline" message={t("performance.noMuscleDataYet")} />
+            <EmptyState
+              icon="body-outline"
+              message={t("performance.noMuscleDataYet")}
+              actionLabel={t("home.streakLogToday")}
+              onAction={() => navigateToWorkouts()}
+            />
           )}
         </Card>
       </FadeSlideIn>

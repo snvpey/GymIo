@@ -3,14 +3,16 @@ import type { GymioApi, SessionDetail } from "./support/api";
 import { expect, fr, openAppAs, tab, test, text } from "./support/fixtures";
 import { tr } from "./support/i18n";
 
-/** Workouts > "Commencer" on the seeded workout, returns the session the backend opened. */
+/** Workouts > the seeded workout's sheet > "Commencer", returns the session the backend opened. */
 async function startSession(page: Page, userApi: GymioApi, workoutName: string): Promise<SessionDetail> {
   await tab(page, "Workouts").click();
   await expect(text(page, workoutName)).toBeVisible();
+  // GYM-150: the list rows open the workout sheet, "Commencer" lives there.
+  await text(page, workoutName).click();
   const started = page.waitForResponse((r) => r.url().endsWith("/workout-sessions") && r.request().method() === "POST");
   await text(page, fr.workouts.startSession).click();
   expect((await started).ok()).toBeTruthy();
-  await expect(text(page, fr.session.headerTitle)).toBeVisible();
+  await expect(page.getByTestId("session-minimize")).toBeVisible();
 
   const session = await userApi.currentSession();
   expect(session, "a session should be IN_PROGRESS after start").toBeDefined();
@@ -80,6 +82,10 @@ test.describe("Séance", () => {
     const completed = page.waitForResponse((r) => r.url().endsWith(`/workout-sessions/${session.id}/complete`));
     await text(page, fr.session.complete).click();
     expect((await completed).ok()).toBeTruthy();
+
+    // GYM-150: the end-of-session screen, then back to the list.
+    await expect(page.getByTestId("session-finished")).toBeVisible();
+    await page.getByTestId("session-finished-done").click();
 
     const stored = await userApi.session(session.id);
     expect(stored.status).toBe("COMPLETED");

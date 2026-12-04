@@ -15,6 +15,13 @@ export function navigateToSession(sessionId: string): void {
   }
 }
 
+/** GYM-149: empty states point to the Workouts tab (optionally straight to "Exemples"). */
+export function navigateToWorkouts(intent?: "examples" | "create" | "builder"): void {
+  if (navigationRef.isReady()) {
+    navigationRef.dispatch(CommonActions.navigate({ name: "Workouts", params: intent ? { intent } : undefined }));
+  }
+}
+
 /** Same pattern as navigateToSession, used by the exercise detail view's "Voir mes performances"
  * button (item 10) — jumps to the Performance tab's Évolution sub-tab pre-loaded for that exercise. */
 export function navigateToExercisePerformance(exerciseId: string, exerciseName: string): void {

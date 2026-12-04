@@ -1,5 +1,6 @@
-import React from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { DetailText, OriginFrame, SharedLayoutModal, measureOrigin } from "@/components/motion/SharedLayoutModal";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -60,6 +61,17 @@ export function PhysicalConstraintsCard() {
     onError: () => showAlert(t("physicalConstraints.saveError")),
   });
 
+  const titleRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [infoOrigin, setInfoOrigin] = useState<OriginFrame | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  // "consent": opened from the accept button, so the explanation is read before agreeing.
+  const [askingConsent, setAskingConsent] = useState(false);
+  const openInfo = async (forConsent = false) => {
+    setAskingConsent(forConsent);
+    setInfoOrigin(await measureOrigin(titleRef));
+    setInfoOpen(true);
+  };
+
   const data = constraintsQuery.data;
   const busy = consentMutation.isPending || replaceMutation.isPending || deleteMutation.isPending;
 
@@ -85,22 +97,53 @@ export function PhysicalConstraintsCard() {
 
   return (
     <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-      <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("physicalConstraints.title")}</Text>
-      <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("physicalConstraints.description")}</Text>
-
-      <View style={styles.noticeRow}>
-        <Ionicons name="information-circle-outline" size={16} color={tokens.textSecondary} />
-        <Text style={{ color: tokens.textSecondary, fontSize: 12, flex: 1 }}>{t("physicalConstraints.medicalNotice")}</Text>
+      {/* GYM-151: title and one line at rest; what it is for, the medical notice and what the
+          consent covers open from the "i" in a card that grows out of the title row. */}
+      <View ref={titleRef} collapsable={false} style={styles.titleRow}>
+        <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600", flex: 1 }}>{t("physicalConstraints.title")}</Text>
+        <Pressable
+          onPress={() => openInfo(false)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("physicalConstraints.moreInfo")}
+          style={styles.infoButton}>
+          <Ionicons name="information-circle-outline" size={20} color={tokens.textSecondary} />
+        </Pressable>
       </View>
+      <Text style={{ color: tokens.textSecondary, fontSize: 13 }} numberOfLines={1}>
+        {t("physicalConstraints.shortDescription")}
+      </Text>
+
+      <SharedLayoutModal
+        visible={infoOpen}
+        origin={infoOrigin}
+        onClose={() => setInfoOpen(false)}
+        icon="information-circle-outline"
+        title={t("physicalConstraints.title")}
+        footer={
+          askingConsent ? (
+            <Button
+              label={t("physicalConstraints.consentConfirm")}
+              onPress={() => {
+                consentMutation.mutate(true);
+                setInfoOpen(false);
+              }}
+              disabled={busy}
+            />
+          ) : undefined
+        }>
+        <DetailText>{t("physicalConstraints.description")}</DetailText>
+        <DetailText muted>{t("physicalConstraints.medicalNotice")}</DetailText>
+        <DetailText muted>{t("physicalConstraints.consentExplanation")}</DetailText>
+      </SharedLayoutModal>
 
       {constraintsQuery.isLoading || !data ? (
         <ActivityIndicator size="small" color={tokens.textSecondary} />
       ) : !data.consentGranted ? (
         <>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("physicalConstraints.consentExplanation")}</Text>
           <Button
             label={t("physicalConstraints.consentAction")}
-            onPress={() => consentMutation.mutate(true)}
+            onPress={() => openInfo(true)}
             disabled={busy}
             variant="secondary"
           />
@@ -133,7 +176,8 @@ export function PhysicalConstraintsCard() {
 
 const styles = StyleSheet.create({
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
-  noticeRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  infoButton: { width: 32, height: 32, alignItems: "center", justifyContent: "center", marginRight: -spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   actions: { gap: spacing.sm },
   divider: { height: 1, marginVertical: spacing.xs },

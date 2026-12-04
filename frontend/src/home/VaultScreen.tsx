@@ -12,6 +12,7 @@ import { RankedListSkeleton } from "@/components/ScreenSkeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import { performanceService } from "@/services/performanceService";
+import { navigateToWorkouts } from "@/navigation/navigationRef";
 
 // Effectively "all" exercises with a recorded best — the vault is a full leaderboard, not just
 // the home screen's top-3 preview.
@@ -47,7 +48,17 @@ export function VaultScreen({ onBack }: { onBack: () => void }) {
           onRetry={() => topRecordsQuery.refetch()}
         />
       )}
-      {topRecordsQuery.data && topRecordsQuery.data.length === 0 && <EmptyState icon="trophy-outline" message={t("home.vaultEmpty")} />}
+      {topRecordsQuery.data && topRecordsQuery.data.length === 0 && (
+        <EmptyState
+          icon="trophy-outline"
+          message={t("home.vaultEmptyHint")}
+          actionLabel={t("home.streakLogToday")}
+          onAction={() => {
+            onBack();
+            navigateToWorkouts();
+          }}
+        />
+      )}
 
       {topRecordsQuery.data && topRecordsQuery.data.length > 0 && (
         <Card>

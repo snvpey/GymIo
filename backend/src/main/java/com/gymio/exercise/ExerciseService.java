@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -37,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExerciseService {
 
     private static final String LOCALE = "fr-FR";
+    private static final int MAX_CODES_PER_LOOKUP = 50;
 
     private final ExerciseRepository exerciseRepository;
     private final ExerciseTranslationRepository exerciseTranslationRepository;
@@ -143,6 +145,37 @@ public class ExerciseService {
                 .map(scored -> new MuscleSearchResultResponse(toSummary(scored.exercise(), lookups), scored.tier()))
                 // Cached in Redis: an ArrayList, not Stream.toList() (see MuscleService.listAll).
                 .collect(Collectors.toCollection(java.util.ArrayList::new));
+    }
+
+    /**
+     * Visible exercises for the given catalog codes, in the order they were asked for (GYM-150:
+     * the ready-made workouts of the Workouts "Exemples" tab are lists of codes). Unknown or
+     * hidden codes are skipped rather than failing the whole call, so a catalog clean-up never
+     * breaks an example: it just comes back one exercise shorter.
+     */
+    @Transactional(readOnly = true)
+    public List<ExerciseSummaryResponse> findByCodes(UUID userId, List<String> codes) {
+        List<String> wanted = codes.stream()
+                .filter(code -> code != null && !code.isBlank())
+                .map(String::trim)
+                .distinct()
+                .limit(MAX_CODES_PER_LOOKUP)
+                .toList();
+        if (wanted.isEmpty()) {
+            return List.of();
+        }
+
+        List<Exercise> found = exerciseRepository.findAll(
+                ExerciseSpecifications.visibleToUser(userId).and(ExerciseSpecifications.codeIn(wanted)));
+        SummaryLookups lookups = loadSummaryLookups(found.stream().map(Exercise::getId).toList());
+        Map<String, Exercise> byCode =
+                found.stream().collect(Collectors.toMap(Exercise::getCode, exercise -> exercise, (first, second) -> first));
+
+        return wanted.stream()
+                .map(byCode::get)
+                .filter(Objects::nonNull)
+                .map(exercise -> toSummary(exercise, lookups))
+                .toList();
     }
 
     private record SummaryLookups(

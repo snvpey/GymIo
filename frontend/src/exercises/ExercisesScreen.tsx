@@ -408,12 +408,7 @@ function NameSearchModal({
           ))}
         </ScrollView>
 
-        {search.results.some((result) => result.matchTier != null) && (
-          <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.md }}>
-            {t("exercises.matchSortCaption")}
-          </Text>
-        )}
-
+        {/* GYM-151: the sort explanation sentence is gone, each result already shows its match label. */}
         <Button label={t("exercises.createCustom")} onPress={onCreateExercise} style={styles.topButton} />
       </View>
     </WarpModal>

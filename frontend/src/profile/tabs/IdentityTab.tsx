@@ -103,7 +103,6 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
     <View style={styles.container}>
       <FadeSlideIn index={0}>
         <Text style={[styles.introTitle, { color: tokens.textPrimary }]}>{t("profile.identityIntroTitle")}</Text>
-        <Text style={[styles.introDescription, { color: tokens.textSecondary }]}>{t("profile.identityIntroDescription")}</Text>
       </FadeSlideIn>
 
       <FadeSlideIn index={1}>

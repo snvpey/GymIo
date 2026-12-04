@@ -88,6 +88,11 @@ export const exerciseService = {
       .then((page) => ({ ...page, content: page.content.map(withResolvedMedia) }));
   },
   getDetail: (id: string) => apiClient.get<ExerciseDetail>(`/exercises/${id}`).then(withResolvedMedia),
+  // GYM-150: the ready-made workouts are lists of catalog codes. Order is kept, unknown codes skipped.
+  getByCodes: (codes: string[]) =>
+    apiClient
+      .get<ExerciseSummary[]>(`/exercises/by-codes?codes=${codes.map(encodeURIComponent).join(",")}`)
+      .then((exercises) => exercises.map(withResolvedMedia)),
   create: (input: CreateExerciseInput) => apiClient.post<ExerciseDetail>("/exercises", input).then(withResolvedMedia),
   searchByMuscles: (main: string[], sub: string[]) => {
     const params = new URLSearchParams();

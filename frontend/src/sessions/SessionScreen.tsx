@@ -1,26 +1,28 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { useDeviceInsets } from "@/components/TopBanners";
-import { ScreenHeader } from "@/components/ScreenHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { Button } from "@/components/Button";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { CreateSetInput, SessionExercise, sessionService } from "@/services/sessionService";
+import { LastPerformanceSet, performanceService } from "@/services/performanceService";
 import { formatEstimatedCalories } from "@/utils/calories";
 import { WorkoutExercise, workoutService } from "@/services/workoutService";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
-import { RestTimerCard } from "@/sessions/RestTimerCard";
 import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
@@ -33,6 +35,22 @@ function formatElapsed(totalSeconds: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+interface FinishedSummary {
+  workoutName: string;
+  elapsedSeconds: number;
+  sets: number;
+  calories: string | null;
+}
+
+/**
+ * Live session (GYM-150, layout taken from Basic-Fit's session screen): the workout name and the
+ * running time in the header, a "minimise" chevron that keeps the session running behind the
+ * banner, and a cross that offers "Enregistrer et quitter" or "Abandonner". One exercise card is
+ * open at a time with its set table (Série, Précédent, Kg, Reps, check); a validated row turns
+ * into the accent color, and once the planned sets of an exercise are all validated the next one
+ * opens by itself. No rest timer anymore (GYM-150). Saving, offline queue and set editing are
+ * GymIo's own logic, unchanged.
+ */
 export function SessionScreen({
   sessionId,
   onBack,
@@ -47,16 +65,15 @@ export function SessionScreen({
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
-  // The add-exercise picker is a full-screen Modal covering the top banners: real status bar inset.
   const deviceInsets = useDeviceInsets();
   const queryClient = useQueryClient();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const cardOffsets = useRef<Record<number, number>>({});
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
+  const [finished, setFinished] = useState<FinishedSummary | null>(null);
 
   const detailQuery = useQuery({ queryKey: ["session", sessionId], queryFn: () => sessionService.getDetail(sessionId) });
-  // Pulls the workout's planned sets/reps/load per exercise, so each exercise card below can
-  // pre-render the right number of series rows (Figma always shows a fixed set of rows to fill
-  // in, e.g. "4 séries") instead of the old flat "add one set at a time" list.
+  // The workout's planned sets/reps/load per exercise: each card pre-renders that many rows.
   const workoutQuery = useQuery({
     queryKey: ["workout", detailQuery.data?.workoutId],
     queryFn: () => workoutService.getDetail(detailQuery.data!.workoutId),
@@ -78,9 +95,18 @@ export function SessionScreen({
   const completeMutation = useMutation({
     mutationFn: () => sessionService.complete(sessionId),
     onSuccess: () => {
+      // A timer left over from before GYM-150 must not ring after the session.
       useRestTimerStore.getState().skip();
       invalidate();
-      onComplete?.();
+      queryClient.invalidateQueries({ queryKey: ["streak"] });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const session = detailQuery.data;
+      setFinished({
+        workoutName: session?.workoutName ?? "",
+        elapsedSeconds: session ? Math.max(0, Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000)) : 0,
+        sets: session ? session.exercises.reduce((sum, e) => sum + e.sets.length, 0) : 0,
+        calories: formatEstimatedCalories(session?.estimatedCalories),
+      });
     },
   });
   const cancelMutation = useMutation({
@@ -101,35 +127,34 @@ export function SessionScreen({
   });
   const addExerciseMutation = useMutation({
     mutationFn: (exerciseId: string) => sessionService.addExercise(sessionId, exerciseId),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       invalidate();
       setAddExerciseVisible(false);
       setAddExerciseQuery("");
+      // Open the exercise that was just added.
+      if (updated?.exercises) setExpandedIndex(updated.exercises.length - 1);
     },
   });
-  // Only ever touches this session's own exercise slots (session_exercises) - the Workout
-  // template it was started from is never written to, so this can't affect other sessions or
-  // future runs of the same workout. See the backend note on SessionExercise.
+  // Only this session's own exercise slots: the workout it came from is never changed.
   const removeExerciseMutation = useMutation({
     mutationFn: (sessionExerciseId: string) => sessionService.removeExercise(sessionId, sessionExerciseId),
     onSuccess: invalidate,
   });
 
   const confirmRemoveExercise = (sessionExerciseId: string, exerciseName: string) => {
-    showAlert(
-      t("session.removeExerciseConfirmTitle"),
-      t("session.removeExerciseConfirmMessage", { name: exerciseName }),
-      [
-        { text: t("workouts.back"), style: "cancel" },
-        {
-          text: t("session.removeExerciseConfirmAction"),
-          style: "destructive",
-          onPress: () => removeExerciseMutation.mutate(sessionExerciseId),
-        },
-      ],
-    );
+    showAlert(t("session.removeExerciseConfirmTitle"), t("session.removeExerciseConfirmMessage", { name: exerciseName }), [
+      { text: t("workouts.back"), style: "cancel" },
+      {
+        text: t("session.removeExerciseConfirmAction"),
+        style: "destructive",
+        onPress: () => removeExerciseMutation.mutate(sessionExerciseId),
+      },
+    ]);
   };
 
+  if (finished) {
+    return <SessionFinishedView summary={finished} onDone={() => onComplete?.()} />;
+  }
   if (detailQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
   }
@@ -149,89 +174,114 @@ export function SessionScreen({
     })),
   );
   const totalCount = session.exercises.length;
-  // Progress is now based on remaining SERIES across the whole session, not just on how many
-  // exercises have at least one set done - "en fonction des nombres de séries qu'il reste". Each
-  // exercise's planned row count mirrors SessionExerciseCard's own minRows logic (target sets if
-  // the workout declared any, otherwise sets already done, otherwise 1) so this total matches
-  // what's actually rendered as rows, excluding rows the user manually added beyond the plan.
+  // Progress counts the remaining SERIES over the whole session (planned rows, see the card).
   const totalPlannedSets = session.exercises.reduce((sum, e) => {
     const targetSets = targetByExerciseId.get(e.exerciseId)?.targetSets ?? 0;
     return sum + plannedSetCount(e.sets.length, targetSets);
   }, 0);
   const totalDoneSets = session.exercises.reduce((sum, e) => sum + e.sets.length, 0);
   const progressRatio = totalPlannedSets > 0 ? Math.min(1, totalDoneSets / totalPlannedSets) : 0;
-  const progressPercent = Math.round(progressRatio * 100);
   const sessionCalories = formatEstimatedCalories(session.estimatedCalories);
 
-  const goToNextExercise = () => {
-    const nextIncomplete = session.exercises.findIndex((e) => e.sets.length === 0);
-    const targetIndex = nextIncomplete === -1 ? session.exercises.length - 1 : nextIncomplete;
-    const y = cardOffsets.current[targetIndex];
-    if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.lg), animated: true });
+  const scrollToCard = (index: number) => {
+    // After the cards re-layout (one closes, the next one opens).
+    setTimeout(() => {
+      const y = cardOffsets.current[index];
+      if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true });
+    }, 260);
   };
+
+  const openNextAfter = (index: number) => {
+    const next = index + 1 < session.exercises.length ? index + 1 : null;
+    setExpandedIndex(next);
+    if (next != null) scrollToCard(next);
+  };
+
+  const askNothingSaved = () => {
+    showAlert(t("session.nothingSavedTitle"), t("session.nothingSavedMessage"), [
+      { text: t("session.keepGoing"), style: "cancel" },
+      { text: t("session.discard"), style: "destructive", onPress: () => cancelMutation.mutate() },
+    ]);
+  };
+
+  const finish = () => {
+    if (totalDoneSets === 0) {
+      askNothingSaved();
+      return;
+    }
+    completeMutation.mutate();
+  };
+
+  const openExitMenu = () => {
+    showAlert(session.workoutName, undefined, [
+      { text: t("session.saveAndExit"), onPress: finish },
+      {
+        text: t("session.discard"),
+        style: "destructive",
+        onPress: () =>
+          showAlert(t("session.discardConfirmTitle"), t("session.discardConfirmMessage"), [
+            { text: t("common.cancel"), style: "cancel" },
+            { text: t("session.discard"), style: "destructive", onPress: () => cancelMutation.mutate() },
+          ]),
+      },
+      { text: t("session.keepGoing"), style: "cancel" },
+    ]);
+  };
+
+  const subtitle = [inProgress ? formatElapsed(elapsedSeconds) : null, sessionCalories != null ? t("session.caloriesShort", { value: sessionCalories }) : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
-      <ScreenHeader
-        title={t("session.headerTitle")}
-        onBack={onBack}
-        actionLabel={inProgress ? t("session.headerFinish") : undefined}
-        onAction={inProgress ? () => completeMutation.mutate() : undefined}
-      />
+      <View style={[styles.header, { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top }]}>
+        <View style={styles.headerRow}>
+          <Pressable
+            testID="session-minimize"
+            onPress={onBack}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("session.minimize")}
+            style={[styles.headerButton, { backgroundColor: tokens.surfaceSecondary }]}>
+            <Ionicons name="chevron-down" size={20} color={tokens.textPrimary} />
+          </Pressable>
+          <View style={styles.headerTitle}>
+            <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={1} accessibilityRole="header">
+              {session.workoutName}
+            </Text>
+            <Text style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+              {subtitle || t("session.headerTitle")}
+            </Text>
+          </View>
+          {inProgress ? (
+            <Pressable
+              testID="session-exit"
+              onPress={openExitMenu}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("session.exitMenu")}
+              style={[styles.headerButton, { backgroundColor: tokens.surfaceSecondary }]}>
+              <Ionicons name="close" size={20} color={tokens.textPrimary} />
+            </Pressable>
+          ) : (
+            <View style={styles.headerButton} />
+          )}
+        </View>
+        <View style={styles.progressRow}>
+          <View style={[styles.progressTrack, { backgroundColor: tokens.surfaceSecondary }]}>
+            <View style={[styles.progressValue, { backgroundColor: tokens.accent, width: `${Math.round(progressRatio * 100)}%` }]} />
+          </View>
+          <Text style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }}>
+            {t("session.exercisesProgressShort", { done: performedCount, total: totalCount })}
+          </Text>
+        </View>
+      </View>
 
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md }}>
-        <View style={[styles.progressCard, { backgroundColor: tokens.surface }]}>
-          <View style={styles.progressHeading}>
-            {/* flex + minWidth 0: a long workout name wraps instead of pushing the timer off the card. */}
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{session.workoutName}</Text>
-              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                {t("session.exercisesProgress", { done: performedCount, total: totalCount })}
-                {inProgress ? ` · ${t("session.progressPercent", { percent: progressPercent })}` : ""}
-              </Text>
-              {sessionCalories != null && (
-                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                  {t("session.estimatedCalories", { value: sessionCalories })}
-                </Text>
-              )}
-            </View>
-            {inProgress && (
-              <View style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
-                <Text style={{ color: tokens.textPrimary, ...typography.headline, fontVariant: ["tabular-nums"] }}>
-                  {formatElapsed(elapsedSeconds)}
-                </Text>
-                <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("session.elapsedTime")}</Text>
-              </View>
-            )}
-          </View>
-          <View style={[styles.progressTrack, { backgroundColor: tokens.surfaceSecondary }]}>
-            <View
-              style={[
-                styles.progressValue,
-                { backgroundColor: tokens.accent, width: `${Math.round(progressRatio * 100)}%` },
-              ]}
-            />
-          </View>
-        </View>
-
-        {inProgress && (
-          <Pressable
-            onPress={() => setAddExerciseVisible(true)}
-            style={({ pressed }) => [styles.addExerciseRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
-            <View style={[styles.addExerciseIcon, { backgroundColor: tokens.surfaceSecondary }]}>
-              <Ionicons name="add" size={18} color={tokens.textPrimary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("session.addExerciseTitle")}</Text>
-              <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("session.addExerciseSubtitle")}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
-          </Pressable>
-        )}
-
+        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm }}
+        keyboardShouldPersistTaps="handled">
         {session.exercises.map((exercise, index) => (
           <View
             key={exercise.sessionExerciseId}
@@ -244,7 +294,9 @@ export function SessionScreen({
                 exercise={exercise}
                 target={targetByExerciseId.get(exercise.exerciseId)}
                 editable={inProgress}
-                defaultExpanded={index === 0}
+                expanded={expandedIndex === index}
+                onToggle={() => setExpandedIndex((current) => (current === index ? null : index))}
+                onPlannedSetsDone={() => openNextAfter(index)}
                 onChanged={invalidate}
                 onRemove={() => confirmRemoveExercise(exercise.sessionExerciseId, exercise.exerciseName)}
               />
@@ -253,57 +305,41 @@ export function SessionScreen({
         ))}
 
         {inProgress && (
-          // Not on the Figma bottom bar (Terminer / Exercice suivant only) — kept as an
-          // understated link so abandoning a session doesn't require completing it first.
-          <Pressable onPress={() => cancelMutation.mutate()} style={styles.cancelLink} hitSlop={8}>
-            <Text style={{ color: tokens.error, ...typography.callout }}>{t("session.cancel")}</Text>
+          <Pressable
+            onPress={() => setAddExerciseVisible(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.addExercise, { borderColor: tokens.separator }, pressed && styles.pressed]}>
+            <Ionicons name="add" size={18} color={tokens.textPrimary} />
+            <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }}>{t("session.addExerciseTitle")}</Text>
           </Pressable>
         )}
       </ScrollView>
 
-      {inProgress && <RestTimerCard />}
-
       {inProgress && (
-        <View
-          style={[
-            styles.actionBar,
-            { backgroundColor: tokens.groupedBackground, paddingBottom: insets.bottom + spacing.md },
-          ]}>
-          <Pressable
-            onPress={() => completeMutation.mutate()}
-            style={({ pressed }) => [styles.actionButton, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
-            <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("session.complete")}</Text>
-          </Pressable>
-          <Pressable
-            onPress={goToNextExercise}
-            style={({ pressed }) => [styles.actionButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-            <Text style={{ color: tokens.onAccent, fontSize: 15, fontWeight: "500" }}>{t("session.nextExercise")}</Text>
-          </Pressable>
+        <View style={[styles.actionBar, { backgroundColor: tokens.surface, borderTopColor: tokens.separator, paddingBottom: insets.bottom + spacing.sm }]}>
+          <Button label={t("session.complete")} onPress={finish} loading={completeMutation.isPending} />
         </View>
       )}
 
-      {/* Full-screen picker instead of the old small centered card - "un écran similaire à
-          celui de exercice" (photo + name rows, like ExercisesScreen's ExoCard) rather than a
-          cramped plain-text list. */}
-      <Modal
-        visible={addExerciseVisible}
-        animationType="slide"
-        onRequestClose={() => setAddExerciseVisible(false)}>
+      <Modal visible={addExerciseVisible} animationType="slide" onRequestClose={() => setAddExerciseVisible(false)}>
         <View style={{ flex: 1, backgroundColor: tokens.groupedBackground, paddingTop: deviceInsets.top }}>
-          <View style={[styles.addExerciseModalHeader, { borderBottomColor: tokens.separator }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: tokens.separator }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.title }}>{t("session.addExerciseTitle")}</Text>
             <Pressable
               onPress={() => setAddExerciseVisible(false)}
               hitSlop={8}
-              style={[styles.modalCloseButton, { backgroundColor: tokens.surfaceSecondary }]}>
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              style={[styles.modalClose, { backgroundColor: tokens.surfaceSecondary }]}>
               <Ionicons name="close" size={18} color={tokens.textPrimary} />
             </Pressable>
           </View>
+          <Text style={[styles.modalHint, { color: tokens.textSecondary }]}>{t("session.addExerciseSubtitle")}</Text>
 
-          <View style={[styles.addExerciseSearchField, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
+          <View style={[styles.searchField, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
             <Ionicons name="search" size={16} color={tokens.textSecondary} />
             <TextInput
-              style={[styles.addExerciseSearchInput, { color: tokens.textPrimary }]}
+              style={[styles.searchInput, { color: tokens.textPrimary }]}
               placeholder={t("exercises.search")}
               placeholderTextColor={tokens.textTertiary}
               autoFocus
@@ -315,19 +351,18 @@ export function SessionScreen({
           <FlatList
             data={addExerciseSearchQuery.data?.content ?? []}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.addExerciseList}
+            contentContainerStyle={styles.searchList}
+            keyboardShouldPersistTaps="handled"
             renderItem={({ item }: { item: ExerciseSummary }) => (
               <Pressable
                 onPress={() => addExerciseMutation.mutate(item.id)}
                 disabled={addExerciseMutation.isPending}
                 style={({ pressed }) => [styles.exoRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
-                <View style={styles.exoRowPhoto}>
+                <View style={[styles.exoPhoto, { backgroundColor: tokens.surfaceSecondary }]}>
                   {item.photoUrl ? (
-                    <Image source={{ uri: item.photoUrl }} style={styles.exoRowImage} resizeMode="cover" />
+                    <Image source={{ uri: item.photoUrl }} style={styles.fill} resizeMode="cover" />
                   ) : (
-                    <View style={[styles.exoRowImage, styles.exoCardPlaceholder, { backgroundColor: tokens.surfaceSecondary }]}>
-                      <Ionicons name="barbell-outline" size={22} color={tokens.textTertiary} />
-                    </View>
+                    <Ionicons name="barbell-outline" size={22} color={tokens.textTertiary} />
                   )}
                 </View>
                 <Text numberOfLines={1} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", flex: 1 }}>
@@ -348,9 +383,62 @@ export function SessionScreen({
   );
 }
 
-// A confirmed set's stored value, or a user's in-progress edit of it, as plain text - "" means
-// "no value" either way. Kept as a free function (not a hook) since it's pure string/number
-// plumbing shared by both columns of a row.
+/** Basic-Fit's "Well done" screen, in GymIo's colors: what was done, then back to the list. */
+function SessionFinishedView({ summary, onDone }: { summary: FinishedSummary; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+  const appear = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    Animated.spring(appear, { toValue: 1, damping: 14, stiffness: 160, useNativeDriver: true }).start();
+  }, [appear, reducedMotion]);
+
+  const scale = appear.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  const stats = [
+    { icon: "time-outline" as const, value: formatElapsed(summary.elapsedSeconds), label: t("session.duration") },
+    { icon: "layers-outline" as const, value: String(summary.sets), label: t("session.setsDone", { count: summary.sets }) },
+    ...(summary.calories != null ? [{ icon: "flame-outline" as const, value: summary.calories, label: t("session.kcal") }] : []),
+  ];
+
+  return (
+    <View
+      testID="session-finished"
+      style={[styles.finished, { backgroundColor: tokens.accent, paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.lg }]}>
+      <View style={styles.finishedCenter}>
+        <Animated.View style={[styles.trophy, { borderColor: tokens.onAccent, opacity: appear, transform: [{ scale }] }]}>
+          <Ionicons name="trophy-outline" size={56} color={tokens.onAccent} />
+        </Animated.View>
+        <Text style={[styles.finishedTitle, { color: tokens.onAccent }]} accessibilityRole="header">
+          {t("session.finishedTitle")}
+        </Text>
+        <Text style={{ color: tokens.onAccent, ...typography.callout, textAlign: "center", opacity: 0.8 }}>
+          {t("session.finishedSubtitle", { name: summary.workoutName })}
+        </Text>
+        <View style={styles.finishedStats}>
+          {stats.map((stat) => (
+            <View key={stat.label} style={styles.finishedStat}>
+              <Ionicons name={stat.icon} size={20} color={tokens.onAccent} />
+              <Text style={{ color: tokens.onAccent, ...typography.headline, fontVariant: ["tabular-nums"] }}>{stat.value}</Text>
+              <Text style={{ color: tokens.onAccent, ...typography.caption, opacity: 0.75 }}>{stat.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Pressable
+        testID="session-finished-done"
+        onPress={onDone}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.finishedButton, { backgroundColor: tokens.onAccent }, pressed && styles.pressed]}>
+        <Text style={{ color: tokens.accent, ...typography.headline }}>{t("session.finishedDone")}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// A set's value as typed text ("" means none).
 function parseSetNumber(text: string): number | null {
   const trimmed = text.trim();
   if (trimmed === "") return null;
@@ -358,12 +446,23 @@ function parseSetNumber(text: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
+/** "8 × 30 kg", "45 s" or "12" for the Précédent column. */
+function formatPreviousSet(set: LastPerformanceSet | undefined, column: "reps" | "duration"): string {
+  if (!set) return "-";
+  const value = column === "reps" ? set.repetitions : set.durationSeconds;
+  if (value == null && set.externalLoadKg == null) return "-";
+  const main = value == null ? "-" : column === "reps" ? String(value) : `${value} s`;
+  return set.externalLoadKg ? `${main} × ${set.externalLoadKg} kg` : main;
+}
+
 function SessionExerciseCard({
   sessionId,
   exercise,
   target,
   editable,
-  defaultExpanded,
+  expanded,
+  onToggle,
+  onPlannedSetsDone,
   onChanged,
   onRemove,
 }: {
@@ -371,7 +470,9 @@ function SessionExerciseCard({
   exercise: SessionExercise;
   target: WorkoutExercise | undefined;
   editable: boolean;
-  defaultExpanded: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onPlannedSetsDone: () => void;
   onChanged: () => void;
   onRemove: () => void;
 }) {
@@ -382,48 +483,44 @@ function SessionExerciseCard({
   const enqueueCreate = useOfflineQueueStore((s) => s.enqueueCreate);
   const patchOrEnqueueUpdate = useOfflineQueueStore((s) => s.patchOrEnqueueUpdate);
   const removeOrEnqueueDelete = useOfflineQueueStore((s) => s.removeOrEnqueueDelete);
-  const startRest = useRestTimerStore((s) => s.start);
-  // Planned rest for this exercise: the session slot's own value (copied from the workout at
-  // start, or set when the exercise was added), falling back to the workout template's.
-  const plannedRestSeconds = exercise.plannedRestSeconds ?? target?.restSeconds ?? null;
-  // Cards are now collapsible ("comme sur la maquette") - only the first/active exercise starts
-  // open, the rest start collapsed, and tapping the header toggles either one.
-  const [expanded, setExpanded] = useState(defaultExpanded);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   const exerciseDetailQuery = useQuery({
     queryKey: ["exercise", exercise.exerciseId],
     queryFn: () => exerciseService.getDetail(exercise.exerciseId),
   });
+  const lastPerformanceQuery = useQuery({
+    queryKey: ["performance", "last", exercise.exerciseId],
+    queryFn: () => performanceService.getLastPerformance(exercise.exerciseId),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const profiles = exerciseDetailQuery.data?.measurementProfiles ?? [];
   const repsAllowed = profiles.includes("BODYWEIGHT_REPS") || profiles.includes("WEIGHTED_REPS");
   const durationAllowed = profiles.includes("TIME") || profiles.includes("WEIGHTED_TIME");
-  const valueColumn: "reps" | "duration" = durationAllowed && !repsAllowed ? "duration" : "reps";
+  // Basic-Fit's Temps / Reps switch, only when the exercise can be measured both ways.
+  const [chosenColumn, setChosenColumn] = useState<"reps" | "duration" | null>(null);
+  const derivedColumn: "reps" | "duration" = durationAllowed && !repsAllowed ? "duration" : "reps";
+  const valueColumn = repsAllowed && durationAllowed ? (chosenColumn ?? derivedColumn) : derivedColumn;
   const videoUrl = exerciseDetailQuery.data?.videoUrl ?? null;
 
-  // Sets come back from the API in creation order; sorting defensively by orderIndex keeps a
-  // planned row's position (and therefore which row a new set "completes") stable even if that
-  // ever changes server-side.
-  //
-  // Merging in whatever this exercise still has queued offline (see offlineSetQueue.ts) means a
-  // set logged with no connection shows up immediately, exactly like an already-synced one - the
-  // row doesn't wait for a server round-trip that, offline, will never come until reconnect.
+  // Sets merged with whatever is still queued offline, so a set logged without network shows now.
   const mergedSets = mergeSetsWithQueue(exercise.sets, pendingActions, exercise.sessionExerciseId);
   const sortedSets = [...mergedSets].sort((a, b) => a.orderIndex - b.orderIndex);
 
-  const [extraRows, setExtraRows] = useState(0);
   const targetSets = target?.targetSets ?? 0;
-  const minRows = targetSets > 0 ? targetSets : sortedSets.length > 0 ? sortedSets.length : 1;
-  const plannedRows = editable ? Math.max(minRows, sortedSets.length) + extraRows : sortedSets.length;
+  const minRows = targetSets > 0 ? targetSets : 1;
+  // Rows added or removed by hand on top of the plan ("Ajouter / Retirer une série").
+  const [rowDelta, setRowDelta] = useState(0);
+  const plannedRows = editable ? Math.max(sortedSets.length, 1, minRows + rowDelta) : sortedSets.length;
+  const canRemoveRow = editable && plannedRows > Math.max(sortedSets.length, 1);
+  const allPlannedDone = sortedSets.length > 0 && sortedSets.length >= Math.max(minRows + rowDelta, 1);
 
   const createSetMutation = useMutation({
     mutationFn: (input: CreateSetInput) => sessionService.createSet(sessionId, exercise.sessionExerciseId, input),
     onSuccess: onChanged,
   });
-  // A confirmed set can still be edited - re-tapping the checkmark then PUTs the new values onto
-  // the same set instead of creating a duplicate ("on peut modifier le nombre mais il faudra la
-  // revalider").
+  // Re-validating an edited set updates the same set instead of creating a duplicate.
   const updateSetMutation = useMutation({
     mutationFn: ({ setId, input }: { setId: string; input: CreateSetInput }) => sessionService.updateSet(setId, input),
     onSuccess: onChanged,
@@ -433,54 +530,90 @@ function SessionExerciseCard({
     onSuccess: onChanged,
   });
 
-  // Keyed by the set's own id once one exists (so an edit's dirty-check always compares against
-  // that exact set), or "new-<row>" before a set has ever been confirmed for that row.
   const [drafts, setDrafts] = useState<Record<string, { weight: string; value: string }>>({});
+  const previousSets = lastPerformanceQuery.data?.sets ?? [];
 
-  const metaLabel = targetSets
-    ? t(valueColumn === "reps" ? "session.exerciseMetaReps" : "session.exerciseMetaDuration", { count: targetSets })
-    : t(valueColumn === "reps" ? "session.exerciseMetaRepsNoCount" : "session.exerciseMetaDurationNoCount");
+  const muscleLine = profiles.length > 0 ? t(valueColumn === "reps" ? "session.exerciseMetaRepsNoCount" : "session.exerciseMetaDurationNoCount") : "";
+  const metaLabel = targetSets ? `${t("workouts.metaSets", { count: targetSets })} · ${muscleLine}` : muscleLine;
 
   return (
-    <View testID={`session-exercise-${exercise.exerciseCode}`} style={[styles.exerciseCard, { backgroundColor: tokens.surface }]}>
-      <Pressable onPress={() => setExpanded((current) => !current)} style={styles.exerciseCardHeading}>
+    <View testID={`session-exercise-${exercise.exerciseCode}`} style={[styles.card, { backgroundColor: tokens.surface }]}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} style={styles.cardHeading}>
         <Pressable
           onPress={() => videoUrl && setVideoModalOpen(true)}
           disabled={!videoUrl}
           hitSlop={4}
-          style={[styles.cardThumb, { backgroundColor: tokens.surfaceSecondary }]}>
+          accessibilityLabel={videoUrl ? t("session.watchVideo", { name: exercise.exerciseName }) : undefined}
+          style={[styles.thumb, { backgroundColor: tokens.surfaceSecondary }]}>
           {exerciseDetailQuery.data?.photoUrl ? (
-            <Image source={{ uri: exerciseDetailQuery.data.photoUrl }} style={styles.cardThumbImage} resizeMode="cover" />
+            <Image source={{ uri: exerciseDetailQuery.data.photoUrl }} style={styles.fill} resizeMode="cover" />
           ) : (
             <Ionicons name="barbell-outline" size={18} color={tokens.textTertiary} />
           )}
-          {videoUrl && (
-            <View style={[styles.cardThumbPlayBadge, { backgroundColor: tokens.textPrimary }]}>
-              <Ionicons name="play" size={9} color={tokens.groupedBackground} />
+          {allPlannedDone ? (
+            <View style={[styles.thumbBadge, styles.thumbDone, { backgroundColor: tokens.accent }]}>
+              <Ionicons name="checkmark" size={20} color={tokens.onAccent} />
             </View>
+          ) : (
+            videoUrl && (
+              <View style={[styles.thumbBadge, { backgroundColor: tokens.textPrimary }]}>
+                <Ionicons name="play" size={9} color={tokens.groupedBackground} />
+              </View>
+            )
           )}
         </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{exercise.exerciseName}</Text>
-          <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{metaLabel}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={2}>
+            {exercise.exerciseName}
+          </Text>
+          {metaLabel !== "" && (
+            <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
+              {metaLabel}
+            </Text>
+          )}
         </View>
-        <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={tokens.textTertiary} />
         {editable && (
-          <Pressable onPress={onRemove} hitSlop={8} style={styles.cardMenuButton}>
+          <Pressable
+            onPress={onRemove}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("session.removeExercise")}
+            style={styles.cardMenu}>
             <Ionicons name="ellipsis-horizontal" size={18} color={tokens.textSecondary} />
           </Pressable>
         )}
       </Pressable>
 
       {expanded && (
-        <>
-          <View style={styles.columnLabels}>
-            <View style={{ width: 28 }} />
-            <Text style={[styles.columnLabel, { color: tokens.textSecondary }]}>{t("session.weightColumn")}</Text>
-            <Text style={[styles.columnLabel, { color: tokens.textSecondary }]}>
+        <View style={{ gap: spacing.sm }}>
+          {repsAllowed && durationAllowed && editable && (
+            <View style={[styles.modeSwitch, { backgroundColor: tokens.surfaceSecondary }]}>
+              {(["duration", "reps"] as const).map((column) => {
+                const selected = valueColumn === column;
+                return (
+                  <Pressable
+                    key={column}
+                    onPress={() => setChosenColumn(column)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    style={[styles.modeOption, selected && { backgroundColor: tokens.accent }]}>
+                    <Text style={{ color: selected ? tokens.onAccent : tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>
+                      {t(column === "reps" ? "session.modeReps" : "session.modeTime")}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          <View style={styles.tableHead}>
+            <Text style={[styles.colSet, styles.headText, { color: tokens.textSecondary }]}>{t("session.setColumn")}</Text>
+            <Text style={[styles.colPrevious, styles.headText, { color: tokens.textSecondary }]}>{t("session.previousColumn")}</Text>
+            <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>{t("session.kgColumn")}</Text>
+            <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>
               {valueColumn === "reps" ? t("session.repsColumn") : t("session.durationColumn")}
             </Text>
-            <View style={{ width: 36 }} />
+            <View style={styles.colCheck} />
           </View>
 
           {Array.from({ length: plannedRows }).map((_, row) => {
@@ -491,13 +624,9 @@ function SessionExerciseCard({
             const savedValue = set ? (valueColumn === "reps" ? set.repetitions : set.durationSeconds) : null;
             const weightText = rawDraft !== undefined ? rawDraft.weight : set?.externalLoadKg != null ? String(set.externalLoadKg) : "";
             const valueText = rawDraft !== undefined ? rawDraft.value : savedValue != null ? String(savedValue) : "";
-            // Edited-since-confirm is compared numerically (not by string), so retyping "68" as
-            // "68,0" or a value round-tripped through the server doesn't get stuck flagged dirty.
+            // Compared as numbers, so "68" retyped as "68,0" is not seen as an edit.
             const dirty =
               isDone && set != null && (parseSetNumber(weightText) !== (set.externalLoadKg ?? null) || parseSetNumber(valueText) !== savedValue);
-            // A dirty row looks and behaves exactly like an unconfirmed one (still editable,
-            // neutral colors) until it's re-validated - "confirmed" styling only applies once
-            // isDone AND clean.
             const confirmed = isDone && !dirty;
 
             const updateDraft = (field: "weight" | "value", text: string) => {
@@ -517,113 +646,124 @@ function SessionExerciseCard({
             });
 
             const onPressCheck = () => {
-              // Offline: never call the API - queue the action and let the merged sortedSets
-              // above show the result immediately (see offlineSetQueue.ts). A set that's still
-              // only local (isLocalSetId) never went through the API in the first place, so
-              // editing/deleting it always stays purely local even once back online, since the
-              // queue itself already collapsed it down to one pending action.
+              // Offline: never call the API, queue it (offlineSetQueue.ts) and show it right away.
               if (!isDone) {
-                // No value at all is now a valid, deliberate empty set ("une série sans rep ni
-                // temps ni poids") - it just counts for zero, it isn't refused.
+                // An empty set is a valid, deliberate set: it counts for zero.
                 if (isOffline) {
                   enqueueCreate(sessionId, exercise.sessionExerciseId, buildInput());
                 } else {
                   createSetMutation.mutate(buildInput());
                 }
-                // A newly validated series starts the rest timer (BESOIN section 27, KAN-61).
-                // Local and clock-based, so it works offline too. Re-validating an edited series
-                // or un-checking one doesn't restart it.
-                if (plannedRestSeconds != null && plannedRestSeconds > 0) {
-                  startRest(plannedRestSeconds, exercise.exerciseName);
-                }
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                // Last planned set validated: the next exercise opens (Basic-Fit flow).
+                if (sortedSets.length + 1 >= plannedRows) onPlannedSetsDone();
               } else if (dirty) {
                 if (isOffline || isLocalSetId(set!.id)) {
                   patchOrEnqueueUpdate(set!.id, sessionId, buildInput());
                 } else {
                   updateSetMutation.mutate({ setId: set!.id, input: buildInput() });
                 }
+              } else if (isOffline || isLocalSetId(set!.id)) {
+                removeOrEnqueueDelete(set!.id, sessionId);
               } else {
-                if (isOffline || isLocalSetId(set!.id)) {
-                  removeOrEnqueueDelete(set!.id, sessionId);
-                } else {
-                  deleteSetMutation.mutate(set!.id);
-                }
+                deleteSetMutation.mutate(set!.id);
               }
             };
 
-            // Still queued for the next reconnect (either a whole new set, or an edit on top
-            // of an already-synced one) - a small badge so a set logged with no signal still
-            // reads as trustworthy instead of looking identical to one nobody's touched yet.
+            // Still waiting for the next reconnect: a small cloud instead of the number.
             const pendingSync =
               isDone && (isLocalSetId(set!.id) || pendingActions.some((a) => a.type === "update" && a.setId === set!.id));
+            const textColor = confirmed ? tokens.onAccent : tokens.textPrimary;
+            const boxColor = confirmed ? `${tokens.onAccent}26` : tokens.surfaceSecondary;
+            const previousText = formatPreviousSet(previousSets[row], valueColumn);
 
             return (
               <View
                 key={draftKey}
                 testID={`set-row-${row + 1}`}
-                style={[styles.seriesRow, confirmed && { backgroundColor: "#34C75926" }]}>
-                <View style={styles.seriesNumber}>
+                style={[styles.setRow, confirmed && { backgroundColor: tokens.accent }]}>
+                <View style={styles.colSet}>
                   {pendingSync ? (
-                    <Ionicons name="cloud-upload-outline" size={13} color={tokens.textTertiary} />
+                    <Ionicons name="cloud-upload-outline" size={13} color={confirmed ? tokens.onAccent : tokens.textTertiary} />
                   ) : (
-                    <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{row + 1}</Text>
+                    <Text style={{ color: confirmed ? tokens.onAccent : tokens.textSecondary, fontSize: 14, fontWeight: "600" }}>{row + 1}</Text>
                   )}
                 </View>
-
-                <View style={[styles.valueBox, { backgroundColor: tokens.surfaceSecondary }]}>
+                <Text
+                  style={[styles.colPrevious, styles.previousText, { color: confirmed ? tokens.onAccent : tokens.textSecondary }]}
+                  numberOfLines={2}>
+                  {previousText}
+                </Text>
+                <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
                   <TextInput
                     testID="set-weight-input"
-                    style={[styles.valueInput, { color: tokens.textPrimary }]}
-                    placeholder={target?.targetLoadKg?.toString() ?? "—"}
-                    placeholderTextColor={tokens.textTertiary}
+                    style={[styles.valueInput, { color: textColor }]}
+                    placeholder={target?.targetLoadKg?.toString() ?? "0"}
+                    placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
                     keyboardType="decimal-pad"
                     editable={editable}
                     value={weightText}
                     onChangeText={(txt) => updateDraft("weight", txt)}
+                    accessibilityLabel={t("session.weightInputLabel", { index: row + 1 })}
                   />
-                  <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>kg</Text>
                 </View>
-
-                <View style={[styles.valueBox, { backgroundColor: tokens.surfaceSecondary }]}>
+                <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
                   <TextInput
                     testID="set-value-input"
-                    style={[styles.valueInput, { color: tokens.textPrimary }]}
-                    placeholder={
-                      (valueColumn === "reps" ? target?.targetReps : target?.targetDurationSeconds)?.toString() ?? "—"
-                    }
-                    placeholderTextColor={tokens.textTertiary}
+                    style={[styles.valueInput, { color: textColor }]}
+                    placeholder={(valueColumn === "reps" ? target?.targetReps : target?.targetDurationSeconds)?.toString() ?? "0"}
+                    placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
                     keyboardType="number-pad"
                     editable={editable}
                     value={valueText}
                     onChangeText={(txt) => updateDraft("value", txt)}
+                    accessibilityLabel={t(valueColumn === "reps" ? "session.repsInputLabel" : "session.durationInputLabel", { index: row + 1 })}
                   />
-                  <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
-                    {valueColumn === "reps" ? t("session.reps").toLowerCase() : "sec."}
-                  </Text>
                 </View>
-
                 <Pressable
                   testID="set-check-button"
                   disabled={!editable}
                   onPress={onPressCheck}
-                  // Visual size stays the 36x36 the Figma spec wants, but the actual tap target grows
-                  // by 10pt on every side ("les boutons sont trop durs à cliquer") - hitSlop only
-                  // expands the touch-response area, it never affects layout or what's drawn.
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={[styles.completeButton, { backgroundColor: confirmed ? "#17371f" : tokens.surfaceSecondary }]}>
-                  <Ionicons name="checkmark" size={16} color={confirmed ? "#34C759" : tokens.textTertiary} />
+                  accessibilityRole="button"
+                  accessibilityLabel={t(confirmed ? "session.setValidated" : "session.validateSet", { index: row + 1 })}
+                  style={[styles.colCheck, styles.check, { backgroundColor: confirmed ? tokens.onAccent : tokens.surfaceSecondary }]}>
+                  <Ionicons name="checkmark" size={16} color={confirmed ? tokens.accent : tokens.textTertiary} />
                 </Pressable>
               </View>
             );
           })}
 
           {editable && (
-            <Pressable onPress={() => setExtraRows((n) => n + 1)} style={styles.addSeriesRow} hitSlop={8}>
-              <Ionicons name="add" size={16} color={tokens.textPrimary} />
-              <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>{t("session.addSet")}</Text>
-            </Pressable>
+            <View style={styles.rowActions}>
+              <Pressable
+                onPress={() => setRowDelta(plannedRows + 1 - minRows)}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={styles.rowAction}>
+                <Ionicons name="add" size={16} color={tokens.textPrimary} />
+                <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "500" }}>{t("session.addSet")}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  if (!canRemoveRow) return;
+                  setDrafts((current) => {
+                    const next = { ...current };
+                    delete next[`new-${plannedRows - 1}`];
+                    return next;
+                  });
+                  setRowDelta(plannedRows - 1 - minRows);
+                }}
+                disabled={!canRemoveRow}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={[styles.rowAction, !canRemoveRow && styles.disabled]}>
+                <Ionicons name="remove" size={16} color={tokens.textPrimary} />
+                <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "500" }}>{t("session.removeSet")}</Text>
+              </Pressable>
+            </View>
           )}
-        </>
+        </View>
       )}
 
       {videoUrl && (
@@ -638,7 +778,7 @@ function SessionExerciseCard({
   );
 }
 
-/** The exercise's demo video, opened as a "thread" from tapping its thumbnail on the session card. */
+/** The exercise's demo video, opened from its thumbnail. */
 function ExerciseVideoModal({
   visible,
   videoUrl,
@@ -650,6 +790,7 @@ function ExerciseVideoModal({
   exerciseName: string;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { tokens } = useTheme();
   const player = useVideoPlayer(videoUrl, (p) => {
     p.loop = true;
@@ -662,13 +803,18 @@ function ExerciseVideoModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.videoModalOverlay}>
-        <View style={[styles.videoModalCard, { backgroundColor: tokens.surface }]}>
-          <View style={[styles.addExerciseModalHeader, { borderBottomColor: tokens.separator }]}>
+      <View style={styles.videoOverlay}>
+        <View style={[styles.videoCard, { backgroundColor: tokens.surface }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: tokens.separator, paddingTop: spacing.md }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.title, flex: 1 }} numberOfLines={1}>
               {exerciseName}
             </Text>
-            <Pressable onPress={onClose} hitSlop={8} style={[styles.modalCloseButton, { backgroundColor: tokens.surfaceSecondary }]}>
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              style={[styles.modalClose, { backgroundColor: tokens.surfaceSecondary }]}>
               <Ionicons name="close" size={18} color={tokens.textPrimary} />
             </Pressable>
           </View>
@@ -681,31 +827,48 @@ function ExerciseVideoModal({
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
-  progressCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
-  progressHeading: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  progressValue: { height: 6, borderRadius: 3 },
-  exerciseCard: { borderRadius: radius.lg, padding: 14, gap: spacing.sm },
-  exerciseCardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  cardMenuButton: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
-  cardThumb: { width: 40, height: 40, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  cardThumbImage: { width: "100%", height: "100%" },
-  cardThumbPlayBadge: {
-    position: "absolute",
-    right: 2,
-    bottom: 2,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+  disabled: { opacity: 0.35 },
+  fill: { width: "100%", height: "100%" },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56 },
+  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, alignItems: "center", gap: 1 },
+  progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  progressTrack: { flex: 1, height: 4, borderRadius: 2, overflow: "hidden" },
+  progressValue: { height: 4, borderRadius: 2 },
+  card: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
+  cardHeading: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  cardMenu: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  thumb: { width: 48, height: 48, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  thumbBadge: { position: "absolute", right: 2, bottom: 2, width: 14, height: 14, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  thumbDone: { right: 0, bottom: 0, top: 0, left: 0, width: undefined, height: undefined, borderRadius: 0, opacity: 0.92 },
+  modeSwitch: { flexDirection: "row", alignSelf: "flex-start", borderRadius: radius.pill, padding: 3, gap: 2 },
+  modeOption: { paddingHorizontal: spacing.md, minHeight: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  tableHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.xs },
+  headText: { fontSize: 12, fontWeight: "600", textAlign: "center" },
+  setRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radius.md, paddingHorizontal: spacing.xs, paddingVertical: 6 },
+  colSet: { width: 28, alignItems: "center", justifyContent: "center" },
+  colPrevious: { flex: 1.3 },
+  colValue: { flex: 1 },
+  colCheck: { width: 36 },
+  previousText: { fontSize: 12, textAlign: "center", fontVariant: ["tabular-nums"] },
+  valueBox: { height: 38, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  valueInput: { fontSize: 16, fontWeight: "600", textAlign: "center", padding: 0, minWidth: 36, fontVariant: ["tabular-nums"] },
+  check: { height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  rowActions: { flexDirection: "row", justifyContent: "space-between" },
+  rowAction: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36, paddingHorizontal: spacing.xs },
+  addExercise: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: spacing.sm,
+    minHeight: 52,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
   },
-  videoModalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  videoModalCard: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing.lg, overflow: "hidden" },
-  videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000" },
-  addExerciseRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radius.lg, padding: spacing.md },
-  addExerciseIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  addExerciseModalHeader: {
+  actionBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
+  modalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -713,8 +876,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  modalCloseButton: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  addExerciseSearchField: {
+  modalHint: { ...typography.caption, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  modalClose: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  searchField: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
@@ -725,21 +889,18 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     paddingHorizontal: spacing.md,
   },
-  addExerciseSearchInput: { flex: 1, fontSize: 15 },
-  addExerciseList: { padding: spacing.lg, gap: spacing.sm },
-  exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm, marginBottom: spacing.sm },
-  exoRowPhoto: { width: 56, height: 56, borderRadius: radius.md, overflow: "hidden" },
-  exoRowImage: { width: "100%", height: "100%" },
-  exoCardPlaceholder: { alignItems: "center", justifyContent: "center" },
-  columnLabels: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  columnLabel: { flex: 1, fontSize: 12, textAlign: "center" },
-  seriesRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  seriesNumber: { width: 28, height: 36, alignItems: "center", justifyContent: "center" },
-  valueBox: { flex: 1, height: 36, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  valueInput: { fontSize: 13, textAlign: "center", padding: 0, minWidth: 40 },
-  completeButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  addSeriesRow: { flexDirection: "row", gap: 6, height: 32, alignItems: "center", justifyContent: "center" },
-  cancelLink: { alignSelf: "center", paddingVertical: spacing.sm },
-  actionBar: { flexDirection: "row", gap: 10, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  actionButton: { flex: 1, height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.md },
+  searchInput: { flex: 1, fontSize: 15 },
+  searchList: { padding: spacing.lg, gap: spacing.sm },
+  exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },
+  exoPhoto: { width: 56, height: 56, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  videoOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  videoCard: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing.lg, overflow: "hidden" },
+  videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000" },
+  finished: { flex: 1, paddingHorizontal: spacing.xl, justifyContent: "space-between" },
+  finishedCenter: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md },
+  trophy: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
+  finishedTitle: { fontSize: 34, fontWeight: "800", textAlign: "center" },
+  finishedStats: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.xl },
+  finishedStat: { alignItems: "center", gap: 4 },
+  finishedButton: { minHeight: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
 });

@@ -23,13 +23,15 @@ test.describe("Navigation", () => {
 
     await tab(page, "Workouts").click();
     await expect(text(page, workout.name)).toBeVisible();
+    // GYM-150: the row opens the workout sheet, "Commencer" is there.
+    await text(page, workout.name).click();
     await text(page, fr.workouts.startSession).click();
-    await expect(text(page, fr.session.headerTitle)).toBeVisible();
+    await expect(page.getByTestId("session-minimize")).toBeVisible();
     await expect(page.getByTestId("tab-Home"), "hidden during a live session").toHaveCount(0);
 
-    // Header back: leaves the session screen, the session keeps running (banner).
-    await text(page, fr.session.headerTitle).click();
-    await expect(text(page, fr.workouts.startSession)).toBeVisible();
+    // Minimise: leaves the session screen, the session keeps running (banner).
+    await page.getByTestId("session-minimize").click();
+    await expect(text(page, workout.name)).toBeVisible();
     await expectTabBarOnScreen(page);
 
     for (const name of ["Home", "Exercises", "Performance", "Profile", "Workouts"] as const) {

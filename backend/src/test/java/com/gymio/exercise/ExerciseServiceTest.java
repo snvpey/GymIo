@@ -11,6 +11,7 @@ import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.exercise.dto.CreateExerciseRequest;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
+import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleTargetRequest;
 import com.gymio.muscle.Muscle;
 import com.gymio.muscle.MuscleRepository;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.jpa.domain.Specification;
 
 @ExtendWith(MockitoExtension.class)
 class ExerciseServiceTest {
@@ -143,6 +145,49 @@ class ExerciseServiceTest {
 
         assertThatThrownBy(() -> exerciseService.getDetail(requestingUserId, exerciseId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void findByCodes_keepsRequestedOrderAndSkipsUnknownCodes() {
+        UUID userId = UUID.randomUUID();
+        Exercise squat = systemExercise("OG_0043_BARBELL_FULL_SQUAT");
+        Exercise bench = systemExercise("OG_0025_BARBELL_BENCH_PRESS");
+        // Repository order differs from the requested one on purpose.
+        when(exerciseRepository.findAll(any(Specification.class))).thenReturn(List.of(squat, bench));
+        when(exerciseTranslationRepository.findByLocale("fr-FR"))
+                .thenReturn(List.of(translation(squat, "Squat"), translation(bench, "Développé couché")));
+        when(exerciseMeasurementProfileRepository.findByExerciseIdIn(any())).thenReturn(List.of());
+        when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(List.of());
+
+        List<ExerciseSummaryResponse> result = exerciseService.findByCodes(
+                userId, List.of("OG_0025_BARBELL_BENCH_PRESS", "OG_9999_UNKNOWN", "OG_0043_BARBELL_FULL_SQUAT", " "));
+
+        assertThat(result)
+                .extracting(ExerciseSummaryResponse::code)
+                .containsExactly("OG_0025_BARBELL_BENCH_PRESS", "OG_0043_BARBELL_FULL_SQUAT");
+        assertThat(result).extracting(ExerciseSummaryResponse::name).containsExactly("Développé couché", "Squat");
+    }
+
+    @Test
+    void findByCodes_returnsNothingWithoutQueryingForBlankCodes() {
+        assertThat(exerciseService.findByCodes(UUID.randomUUID(), List.of("", "  "))).isEmpty();
+    }
+
+    private static Exercise systemExercise(String code) {
+        Exercise exercise = new Exercise();
+        setId(exercise, UUID.randomUUID());
+        exercise.setCode(code);
+        exercise.setSystemExercise(true);
+        return exercise;
+    }
+
+    private static ExerciseTranslation translation(Exercise exercise, String name) {
+        ExerciseTranslation translation = new ExerciseTranslation();
+        translation.setExercise(exercise);
+        translation.setLocale("fr-FR");
+        translation.setName(name);
+        return translation;
     }
 
     @Test

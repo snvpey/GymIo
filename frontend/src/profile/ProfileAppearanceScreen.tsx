@@ -29,16 +29,10 @@ export function AppearanceSettings() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
-      <FadeSlideIn index={0}>
-        <Text style={[styles.introDescription, { color: tokens.textSecondary }]}>{t("profile.appearanceIntroDescription")}</Text>
-      </FadeSlideIn>
-
+      {/* GYM-151: one line per control, no explanatory paragraph. */}
       <FadeSlideIn index={1}>
         <View style={[styles.card, styles.switchRow, { backgroundColor: tokens.surface }]}>
-          <View style={styles.themeTextColumn}>
-            <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("profile.appearanceDarkToggle")}</Text>
-            <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("profile.appearanceDarkToggleHint")}</Text>
-          </View>
+          <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600", flex: 1 }}>{t("profile.appearanceDarkToggle")}</Text>
           <ThemeSwitch />
         </View>
       </FadeSlideIn>
@@ -54,6 +48,7 @@ export function AppearanceSettings() {
                 onPress={() => setPreference(option.value)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
+                accessibilityHint={t(option.descriptionKey)}
                 style={[
                   styles.themeRow,
                   index === 0 && { borderTopLeftRadius: PROFILE_CARD_RADIUS, borderTopRightRadius: PROFILE_CARD_RADIUS },
@@ -66,10 +61,9 @@ export function AppearanceSettings() {
                 <View style={[styles.themeIcon, { backgroundColor: selected ? tokens.accent : tokens.groupedBackground }]}>
                   <Ionicons name={option.icon} size={20} color={selected ? tokens.onAccent : tokens.textSecondary} />
                 </View>
-                <View style={styles.themeTextColumn}>
-                  <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t(option.labelKey)}</Text>
-                  <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t(option.descriptionKey)}</Text>
-                </View>
+                <Text style={[styles.themeTextColumn, { color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }]}>
+                  {t(option.labelKey)}
+                </Text>
                 <View
                   style={[
                     styles.radioOuter,

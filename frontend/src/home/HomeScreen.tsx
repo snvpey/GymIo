@@ -19,6 +19,7 @@ import { statisticsService } from "@/services/statisticsService";
 import { performanceService } from "@/services/performanceService";
 import { SpinNumber } from "@/components/motion/SpinNumber";
 import { VaultScreen } from "./VaultScreen";
+import { GettingStartedCard } from "./GettingStartedCard";
 
 const ACTIVITY_WEEKS = 7;
 const MAX_SESSIONS_PER_WEEK_BAR = 4;
@@ -57,6 +58,12 @@ export function HomeScreen() {
   // replaces the old client-side estimate that only looked at a rolling 3-month window and had
   // no way to know the user's all-time best.
   const streakQuery = useQuery({ queryKey: ["streak"], queryFn: sessionService.getStreak });
+  // GYM-149: no session yet = the data cards show what they will look like, not "nothing here".
+  const sessionsCountQuery = useQuery({
+    queryKey: ["profile", "lifetimeSessionsCount"],
+    queryFn: sessionService.getLifetimeSessionsCount,
+  });
+  const firstTime = sessionsCountQuery.data === 0;
 
   const now = new Date();
   // Three calendar months comfortably cover the trailing 7-week activity window regardless of
@@ -129,6 +136,10 @@ export function HomeScreen() {
         </FadeSlideIn>
 
         <FadeSlideIn index={1}>
+          <GettingStartedCard />
+        </FadeSlideIn>
+
+        <FadeSlideIn index={1}>
           <Card>
             <View style={styles.streakHeaderRow}>
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
@@ -166,7 +177,9 @@ export function HomeScreen() {
                 {t("home.muscleFocusPeriod")}
               </Text>
             </View>
-            {topMuscles.length === 0 ? (
+            {firstTime ? (
+              <GhostPreview kind="muscles" />
+            ) : topMuscles.length === 0 ? (
               <InlineEmptyState icon="barbell-outline" message={t("home.muscleFocusEmpty")} />
             ) : (
               <View style={styles.muscleList}>
@@ -202,7 +215,9 @@ export function HomeScreen() {
                 <Ionicons name="chevron-forward" size={14} color={tokens.textSecondary} />
               </View>
             </View>
-            {topRecords.length === 0 ? (
+            {firstTime ? (
+              <GhostPreview kind="records" />
+            ) : topRecords.length === 0 ? (
               <InlineEmptyState icon="trophy-outline" message={t("home.vaultEmpty")} />
             ) : (
               <View style={styles.recordList}>
@@ -246,8 +261,15 @@ export function HomeScreen() {
                 {t("home.activitySessionsCount", { count: activeDaysInWindow })}
               </Text>
             </View>
-            {activeDaysInWindow === 0 ? (
-              <InlineEmptyState icon="calendar-outline" message={t("home.activityEmpty")} />
+            {firstTime ? (
+              <GhostPreview kind="activity" />
+            ) : activeDaysInWindow === 0 ? (
+              <InlineEmptyState
+                icon="calendar-outline"
+                message={t("home.activityEmpty")}
+                actionLabel={t("home.streakLogToday")}
+                onAction={() => navigation.navigate("Workouts")}
+              />
             ) : (
               <>
                 <View style={styles.activityGrid}>
@@ -298,8 +320,57 @@ export function HomeScreen() {
   );
 }
 
+/**
+ * GYM-149 "aperçu fantôme": before the first session, a data card shows its own shape in gray
+ * with one line saying what will fill it, instead of an icon and "nothing here".
+ */
+function GhostPreview({ kind }: { kind: "muscles" | "records" | "activity" }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const ghost = tokens.surfaceSecondary;
+
+  return (
+    <View style={styles.ghost} accessible accessibilityLabel={t("home.ghostCaption")}>
+      {kind === "muscles" &&
+        [80, 55, 30].map((width) => (
+          <View key={width} style={styles.muscleItem}>
+            <View style={[styles.ghostLine, { backgroundColor: ghost, width: `${width / 2 + 15}%` }]} />
+            <View style={[styles.gauge, { backgroundColor: ghost }]}>
+              <View style={[styles.gaugeFill, { backgroundColor: tokens.separator, width: `${width}%` }]} />
+            </View>
+          </View>
+        ))}
+      {kind === "records" &&
+        [0, 1, 2].map((index) => (
+          <View key={index} style={styles.recordRow}>
+            <View style={[styles.recordRankBadge, { backgroundColor: ghost }]} />
+            <View style={styles.recordExercise}>
+              <View style={[styles.ghostLine, { backgroundColor: ghost, width: `${70 - index * 15}%` }]} />
+            </View>
+            <View style={[styles.ghostLine, { backgroundColor: ghost, width: 48 }]} />
+          </View>
+        ))}
+      {kind === "activity" && (
+        <View style={styles.activityGrid}>
+          {Array.from({ length: ACTIVITY_WEEKS }, (_, weekIndex) => (
+            <View key={weekIndex} style={styles.activityColumn}>
+              {Array.from({ length: MAX_SESSIONS_PER_WEEK_BAR }, (_, barIndex) => (
+                <View key={barIndex} style={[styles.activityBar, { backgroundColor: ghost }]} />
+              ))}
+            </View>
+          ))}
+        </View>
+      )}
+      <Text style={[styles.legendText, styles.ghostCaption, { color: tokens.textSecondary }]}>{t("home.ghostCaption")}</Text>
+    </View>
+  );
+}
+
 // GYM-135 type scale: nothing under 12 pt, labels in sentence case (no tracked ALL CAPS).
 const styles = StyleSheet.create({
+  ghost: { width: "100%", gap: spacing.sm, marginTop: spacing.sm },
+  ghostLine: { height: 10, borderRadius: 5 },
+  ghostCaption: { textAlign: "center", marginTop: spacing.xs },
   eyebrow: {
     fontSize: 13,
     fontWeight: "600",

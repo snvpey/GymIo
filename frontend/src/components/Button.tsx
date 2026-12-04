@@ -13,7 +13,9 @@ export function Button({
   loading,
   compact,
   style,
+  testID,
 }: {
+  testID?: string;
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
@@ -46,6 +48,7 @@ export function Button({
 
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"

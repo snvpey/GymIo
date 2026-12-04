@@ -8,6 +8,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { LoadingState } from "@/components/LoadingState";
+import { DetailRow, DetailText } from "@/components/motion/SharedLayoutModal";
 import { privacyService } from "@/services/privacyService";
 // Reuses the existing generic consent system (see PrivacyController/PrivacyService on the
 // backend) with a dedicated consentType rather than a new table/endpoint just for this.
@@ -67,8 +68,18 @@ function TermsStep({ outdated }: { outdated: boolean }) {
         <Text style={{ color: tokens.textSecondary, ...typography.body, marginBottom: spacing.lg }}>
           {t(outdated ? "terms.updatedIntro" : "terms.bodyIntro")}
         </Text>
+        {/* GYM-151: a 3-point summary at rest, the full text opens from the row below it. */}
         <View style={[styles.textCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
-          <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("terms.bodyText")}</Text>
+          {["terms.summaryData", "terms.summaryRights", "terms.summaryMedical"].map((key) => (
+            <View key={key} style={styles.summaryRow}>
+              <Ionicons name="checkmark-circle-outline" size={18} color={tokens.textPrimary} />
+              <Text style={{ color: tokens.textPrimary, ...typography.callout, flex: 1 }}>{t(key)}</Text>
+            </View>
+          ))}
+          <View style={[styles.summaryDivider, { backgroundColor: tokens.separator }]} />
+          <DetailRow icon="document-text-outline" label={t("terms.readFull")} detailTitle={t("terms.title")}>
+            <DetailText>{t("terms.bodyText")}</DetailText>
+          </DetailRow>
         </View>
         <Pressable onPress={() => setChecked((v) => !v)} style={styles.checkboxRow} hitSlop={8}>
           <View
@@ -108,7 +119,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl },
   title: { ...typography.largeTitle, marginBottom: spacing.md },
-  textCard: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg },
+  textCard: { borderWidth: 1, borderRadius: radius.lg, paddingTop: spacing.lg, marginBottom: spacing.lg, gap: spacing.md, overflow: "hidden" },
+  summaryRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingHorizontal: spacing.lg },
+  summaryDivider: { height: StyleSheet.hairlineWidth },
   checkboxRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   checkbox: {
     width: 22,

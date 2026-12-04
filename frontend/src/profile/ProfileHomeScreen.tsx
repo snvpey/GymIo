@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -57,6 +57,11 @@ export function ProfileHomeScreen() {
   const route = useRoute<{ key: string; name: string; params?: { initialTab?: ProfileTabKey } }>();
   const [activeTab, setActiveTab] = useState<ProfileTabKey>(route.params?.initialTab ?? "privacy");
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Home's first-launch card (GYM-149) can open a given tab even when this screen is mounted.
+  useEffect(() => {
+    if (route.params?.initialTab) setActiveTab(route.params.initialTab);
+  }, [route.params?.initialTab]);
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const sessionsCountQuery = useQuery({

@@ -1,6 +1,7 @@
 package com.gymio.exercise;
 
 import com.gymio.common.enums.MeasurementProfile;
+import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
@@ -43,6 +44,10 @@ final class ExerciseSpecifications {
                     .where(cb.equal(exerciseProfile.get("profile"), profile));
             return root.get("id").in(subquery);
         };
+    }
+
+    static Specification<Exercise> codeIn(Collection<String> codes) {
+        return (root, query, cb) -> root.get("code").in(codes);
     }
 
     static Specification<Exercise> nameContains(String query, String locale) {

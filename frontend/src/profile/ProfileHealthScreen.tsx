@@ -21,6 +21,7 @@ import {
 } from "@/services/healthKitService";
 import { AttractButton } from "@/components/motion/AttractButton";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
+import { DetailRow, DetailText } from "@/components/motion/SharedLayoutModal";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
 
 /**
@@ -120,7 +121,7 @@ export function HealthSettings() {
               <Ionicons name="logo-apple" size={20} color="#ffffff" />
               <Text style={styles.summaryTitle}>{t("health.title")}</Text>
             </View>
-            <Text style={styles.summaryIntro}>{t("health.intro")}</Text>
+            <Text style={styles.summaryIntro}>{t("health.introShort")}</Text>
             {/* Particles drawn into the button while pressed / while the permission sheet is up. */}
             <AttractButton
               label={authRequested ? t("health.reconnectAction") : t("health.connectAction")}
@@ -202,8 +203,14 @@ export function HealthSettings() {
           </FadeSlideIn>
         )}
 
+        {/* GYM-151: the long explanations open from one row instead of sitting under the card. */}
         <FadeSlideIn index={2}>
-          <Text style={[styles.privacyNote, { color: tokens.textTertiary }]}>{t("health.privacyNote")}</Text>
+          <View style={[styles.infoCard, { backgroundColor: tokens.surface }]}>
+            <DetailRow icon="information-circle-outline" label={t("health.howItWorks")}>
+              <DetailText>{t("health.intro")}</DetailText>
+              <DetailText muted>{t("health.privacyNote")}</DetailText>
+            </DetailRow>
+          </View>
         </FadeSlideIn>
       </ScrollView>
 
@@ -224,7 +231,7 @@ const styles = StyleSheet.create({
   dataRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.xs },
   divider: { height: 1, marginVertical: spacing.xs },
   importButton: { marginTop: spacing.md },
-  privacyNote: { fontSize: 11, lineHeight: 16 },
+  infoCard: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
   consentBox: { marginTop: spacing.md, gap: spacing.sm },
   consentActions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
 });
