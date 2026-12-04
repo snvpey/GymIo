@@ -1,0 +1,27 @@
+# Build iOS depuis la branche main puis envoi sur TestFlight.
+# Se lance a chaque push sur main qui touche frontend/, ou a la main depuis expo.dev
+# (ou avec `eas workflow:run .eas/workflows/testflight.yml`).
+name: TestFlight depuis main
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - frontend/**
+      - "!frontend/**/*.md"
+  workflow_dispatch: {}
+
+jobs:
+  build_ios:
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  submit_ios:
+    needs: [build_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
