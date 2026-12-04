@@ -342,18 +342,32 @@ export function WorkoutsScreen() {
             testID="workouts-create"
             onPress={startWorkoutForm}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.footerButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
+            style={({ pressed }) => [styles.footerCell, styles.footerButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
             <Ionicons name="add" size={18} color={tokens.onAccent} />
-            <Text style={{ color: tokens.onAccent, ...typography.callout, fontWeight: "600" }}>{t("workouts.createNew")}</Text>
+            <Text
+              style={[styles.footerLabel, { color: tokens.onAccent }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}>
+              {t("workouts.createNew")}
+            </Text>
           </Pressable>
-          <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.footerGlow}>
+          {/* Each button takes the width its label needs, then the two share what is left, so the
+              longer "Générer un programme" label is no longer cut by a 50/50 split. */}
+          <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.footerCell}>
             <Pressable
               testID="workouts-generate"
               onPress={() => setMode("builder")}
               accessibilityRole="button"
               style={({ pressed }) => [styles.footerButton, pressed && styles.pressed]}>
               <Ionicons name="sparkles" size={16} color={tokens.textPrimary} />
-              <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }}>{t("workouts.headerGenerate")}</Text>
+              <Text
+                style={[styles.footerLabel, { color: tokens.textPrimary }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
+                {t("workouts.headerGenerate")}
+              </Text>
             </Pressable>
           </IntelligenceGlow>
         </View>
@@ -437,15 +451,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
-  footerGlow: { flex: 1 },
+  footerCell: { flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
   footerButton: {
-    flex: 1,
     flexDirection: "row",
     gap: 6,
+    paddingHorizontal: spacing.sm,
     height: FOOTER_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.md,
   },
+  footerLabel: { ...typography.callout, fontWeight: "600", flexShrink: 1 },
   pressed: { opacity: 0.7 },
 });

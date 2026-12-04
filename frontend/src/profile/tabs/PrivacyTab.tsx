@@ -186,6 +186,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
             trailing={
               <StatusButton
                 variant="secondary"
+                style={styles.rowTrailingButton}
                 status={exportStatus}
                 icon="download-outline"
                 label={t("privacy.exportAction")}
@@ -364,6 +365,9 @@ const styles = StyleSheet.create({
   consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md },
   consentLabel: { flex: 1, fontSize: 15, fontWeight: "600" },
   consentState: { fontSize: 12, fontWeight: "500" },
+  // StatusButton defaults to alignSelf "flex-start", which pinned it to the top of the row:
+  // centre it so it sits on the same line as the row label.
+  rowTrailingButton: { alignSelf: "center" },
   benefitRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   dangerCard: { borderWidth: 1 },
