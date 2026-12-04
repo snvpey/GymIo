@@ -754,6 +754,19 @@ function WorkoutForm({
 
   const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll });
 
+  // GYM-139: the form mounts while the workout detail is still loading (skeleton below), so the
+  // useState initialisers above ran with `initial` undefined and "Modifier" opened on empty
+  // placeholders. Fill the fields once, when the workout arrives.
+  const hydratedFor = useRef<string | null>(initial ? initial.id : null);
+  useEffect(() => {
+    if (!initial || hydratedFor.current === initial.id) return;
+    hydratedFor.current = initial.id;
+    setName(initial.name ?? "");
+    setDescription(initial.description ?? "");
+    setDuration(initial.estimatedDurationMinutes?.toString() ?? "");
+    setExercises(initial.exercises.map((e) => ({ ...e, exerciseName: e.exerciseName, muscles: [], measurementProfiles: [] })));
+  }, [initial]);
+
   // When editing an existing workout, `initial.exercises` (from WorkoutDetail) doesn't carry each
   // exercise's own muscle/measurement-profile data (only the workout's already-aggregated
   // `targetedMuscleCodes`) - fetch each exercise's detail once so the live "Muscles ciblés"

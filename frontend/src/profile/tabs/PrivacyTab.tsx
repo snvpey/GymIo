@@ -32,6 +32,13 @@ const CONSENT_TYPES = [
   { type: "AI_TRAINING", labelKey: "privacy.consentTypeAiTraining", descriptionKey: "privacy.consentTypeAiTrainingDescription" },
 ];
 
+// GYM-128: grouped by purpose (what the data is for), no global "accept all".
+const CONSENT_GROUPS: { titleKey: string; types: string[] }[] = [
+  { titleKey: "privacy.groupHealth", types: [BODY_DATA_CONSENT, "HEALTH_DATA"] },
+  { titleKey: "privacy.groupPersonalization", types: ["PERSONALIZATION", "AI_TRAINING"] },
+  { titleKey: "privacy.groupImprovement", types: ["ANALYTICS", "MARKETING"] },
+];
+
 // PHYSICAL_CONSTRAINTS (KAN-76) is managed by PhysicalConstraintsCard, not a bare toggle: revoking it
 // deletes data, so it needs its own confirmation. Listed here only for the consent history labels.
 const HISTORY_ONLY_CONSENT_LABELS: Record<string, string> = {
@@ -142,14 +149,28 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
       <FadeSlideIn index={1}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.consentsTitle")}</Text>
+        {/* GYM-128: consents grouped by purpose, each row says in words whether it is on, and
+            shows its own saving state - never color or the checkmark animation alone. */}
+        {CONSENT_GROUPS.map((group) => (
+        <View key={group.titleKey} style={styles.consentGroup}>
+        <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t(group.titleKey)}</Text>
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-          {CONSENT_TYPES.map((consent, index) => (
+          {group.types.map((type) => CONSENT_TYPES.find((c) => c.type === type)!).map((consent, index) => (
             <View key={consent.type}>
               {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
               <View style={styles.consentRow}>
                 <View style={styles.consentTextColumn}>
                   <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t(consent.labelKey)}</Text>
                   <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t(consent.descriptionKey)}</Text>
+                  <Text
+                    style={{ color: tokens.textPrimary, fontSize: 12, fontWeight: "600", marginTop: 2 }}
+                    accessibilityLiveRegion="polite">
+                    {updateConsentMutation.isPending && updateConsentMutation.variables?.type === consent.type
+                      ? t("common.saving")
+                      : (grantedByType.get(consent.type) ?? false)
+                        ? t("privacy.consentOn")
+                        : t("privacy.consentOff")}
+                  </Text>
                 </View>
                 <Switch
                   value={grantedByType.get(consent.type) ?? false}
@@ -161,11 +182,14 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                   // the right thumb color whenever the track is the accent color, in either theme.
                   trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
                   thumbColor={(grantedByType.get(consent.type) ?? false) ? tokens.onAccent : tokens.surface}
+                  accessibilityLabel={t(consent.labelKey)}
                 />
               </View>
             </View>
           ))}
         </View>
+        </View>
+        ))}
       </FadeSlideIn>
 
       <FadeSlideIn index={2}>
@@ -326,6 +350,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   divider: { height: 1, marginVertical: spacing.xs },
   consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  consentGroup: { marginBottom: spacing.md },
+  groupLabel: { fontSize: 13, fontWeight: "500", marginBottom: spacing.xs, marginLeft: spacing.xs },
   consentTextColumn: { flex: 1, gap: PROFILE_LABEL_GAP },
   subscriptionPlanRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   planBadge: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
