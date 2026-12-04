@@ -1,4 +1,5 @@
 import { ViewStyle } from "react-native";
+import { spacing } from "@/theme/tokens";
 
 /**
  * Visual language specific to the Profile section's Figma mockup (fileKey wmNosOg75hjCvFH0mDZJoS,
@@ -8,6 +9,13 @@ import { ViewStyle } from "react-native";
  */
 export const PROFILE_BACKGROUND_LIGHT = "#f4f1ec";
 export const PROFILE_CARD_RADIUS = 16;
+
+// Spacing rules for every profile screen (GYM-124), all taken from the shared spacing scale
+// (4 / 8 / 12 / 16 / 24 / 32): text never sits closer than 16 to a card or screen edge, rows breathe
+// the same in every card, and a label always sits 4 above its value.
+export const PROFILE_CARD_PADDING = spacing.lg;
+export const PROFILE_ROW_PADDING_VERTICAL = spacing.md;
+export const PROFILE_LABEL_GAP = spacing.xs;
 export const PROFILE_SUMMARY_CARD_BG = "#1d1d1f";
 
 // The dark "Hero" card (avatar/name/stats, shared by the Confidentialité/Mensurations/Identité

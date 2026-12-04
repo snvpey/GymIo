@@ -16,7 +16,7 @@ import {
   PHYSICAL_CONSTRAINTS_CONSENT_REQUIRED,
   physicalConstraintService,
 } from "@/services/physicalConstraintService";
-import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 
 const QUERY_KEY = ["physical-constraints"];
 
@@ -132,7 +132,7 @@ export function PhysicalConstraintsCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: PROFILE_CARD_RADIUS, padding: spacing.md, gap: spacing.sm },
+  card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   noticeRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   actions: { gap: spacing.sm },

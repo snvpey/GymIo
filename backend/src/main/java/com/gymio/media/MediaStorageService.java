@@ -84,6 +84,13 @@ public class MediaStorageService {
         return blobStore.stat(filename);
     }
 
+    /** Deletes a stored file (avatar replaced or removed, account deleted); ignores invalid names. */
+    public void delete(String filename) {
+        if (MediaUrls.isValidFilename(filename)) {
+            blobStore.delete(filename);
+        }
+    }
+
     public record StoredMediaInfo(String contentType, long sizeBytes, Instant storedAt) {}
 
     public ResponseEntity<Resource> load(String filename) {

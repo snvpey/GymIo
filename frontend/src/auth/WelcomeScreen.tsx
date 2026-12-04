@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "r
 import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -19,6 +20,10 @@ const BACKGROUND_VIDEO_DARK = require("../../assets/videos/welcome-dark.mp4");
 const BACKGROUND_VIDEO_LIGHT = require("../../assets/videos/welcome-light.mp4");
 
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
+
+// On top of the 0.35 full-screen scrim: keeps the white "Se connecter" link >= 4.5:1 on the
+// brightest frame of the light reel (measured 3.25:1 without it, ~8:1 with it).
+const ACTIONS_SCRIM_OPACITY = 0.45;
 
 // admin@gymio.app seed account (012-demo-account-seed.yaml) — ~6 months of realistic history,
 // only ever present in the dev Liquibase context. Button itself is __DEV__-gated below.
@@ -123,6 +128,18 @@ export function WelcomeScreen({
     <View style={styles.container}>
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
+      {/* GYM-142: the bright frames of the reel left "Se connecter" at 3.25:1. This extra scrim
+          only darkens the bottom where the actions sit, so the hero keeps its look. */}
+      <Svg pointerEvents="none" style={styles.actionsScrim} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="welcomeActionsScrim" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
+            <Stop offset="0.45" stopColor="#000000" stopOpacity={ACTIONS_SCRIM_OPACITY} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={ACTIONS_SCRIM_OPACITY} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#welcomeActionsScrim)" />
+      </Svg>
 
       <View style={[styles.content, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
         <View style={styles.hero}>
@@ -203,6 +220,7 @@ const styles = StyleSheet.create({
   // Buttons/text sit on a video, not app chrome, so they intentionally use fixed white/black
   // rather than theme tokens — matches the reference regardless of light/dark preference.
   scrim: { backgroundColor: "rgba(0,0,0,0.35)" },
+  actionsScrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: "45%" },
   content: {
     flex: 1,
     justifyContent: "space-between",

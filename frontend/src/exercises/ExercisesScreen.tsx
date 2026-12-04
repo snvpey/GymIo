@@ -21,7 +21,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { EmptyState } from "@/components/EmptyState";
-import { LoadingState } from "@/components/LoadingState";
+import { DetailSkeleton } from "@/components/ScreenSkeletons";
+import { ScreenTransition } from "@/components/ScreenTransition";
 import { RibbonLoader } from "@/components/RibbonLoader";
 import { ExerciseCardSkeletonGrid, ExerciseRowSkeletonList } from "./ExerciseSkeletons";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
@@ -167,121 +168,127 @@ export function ExercisesScreen() {
 
   if (mode === "detail") {
     return (
-      <ExerciseDetailView
-        exerciseId={selectedExerciseId}
-        detail={detailQuery.data}
-        isLoading={detailQuery.isLoading}
-        muscles={allMuscles}
-        muscleName={muscleName}
-        onBack={() => setMode("list")}
-      />
+      <ScreenTransition transitionKey={mode}>
+        <ExerciseDetailView
+          exerciseId={selectedExerciseId}
+          detail={detailQuery.data}
+          isLoading={detailQuery.isLoading}
+          muscles={allMuscles}
+          muscleName={muscleName}
+          onBack={() => setMode("list")}
+        />
+      </ScreenTransition>
     );
   }
 
   if (mode === "create") {
     return (
-      <CreateExerciseForm
-        muscles={muscleLeaves}
-        onCancel={() => setMode("list")}
-        onCreated={() => {
-          queryClient.invalidateQueries({ queryKey: ["exercises"] });
-          setMode("list");
-        }}
-      />
+      <ScreenTransition transitionKey={mode}>
+        <CreateExerciseForm
+          muscles={muscleLeaves}
+          onCancel={() => setMode("list")}
+          onCreated={() => {
+            queryClient.invalidateQueries({ queryKey: ["exercises"] });
+            setMode("list");
+          }}
+        />
+      </ScreenTransition>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
-      <View
-        style={[
-          styles.listHeader,
-          { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
-        ]}>
-        {/* Large title first, search field under it: the iOS order (was the other way round). */}
-        <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
-        <Pressable
-          onPress={() => setShowNameSearch(true)}
-          accessibilityRole="search"
-          style={({ pressed }) => [
-            styles.searchBarFull,
-            { backgroundColor: tokens.surfaceSecondary },
-            pressed && styles.pressed,
+    <ScreenTransition transitionKey={mode}>
+      <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
+        <View
+          style={[
+            styles.listHeader,
+            { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
           ]}>
-          <Ionicons name="search" size={17} color={tokens.textSecondary} />
-          <Text style={{ color: tokens.textSecondary, fontSize: 15 }} numberOfLines={1}>
-            {t("exercises.searchByName")}
+          {/* Large title first, search field under it: the iOS order (was the other way round). */}
+          <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
+          <Pressable
+            onPress={() => setShowNameSearch(true)}
+            accessibilityRole="search"
+            style={({ pressed }) => [
+              styles.searchBarFull,
+              { backgroundColor: tokens.surfaceSecondary },
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons name="search" size={17} color={tokens.textSecondary} />
+            <Text style={{ color: tokens.textSecondary, fontSize: 15 }} numberOfLines={1}>
+              {t("exercises.searchByName")}
+            </Text>
+          </Pressable>
+        </View>
+
+        <ScrollView
+          scrollEnabled={!bodyLocked}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
+          onScroll={onExercisesScroll}
+          scrollEventThrottle={16}>
+          <BodyMap muscles={muscleLeaves} selection={selection} onToggle={toggleMuscle} view={bodyMapView} onViewChange={setBodyMapView} />
+
+          <Button label={t("exercises.createCustom")} onPress={() => setMode("create")} style={styles.createButton} />
+
+          <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: spacing.sm }}>
+            {t("exercises.allExercises")}
           </Text>
-        </Pressable>
-      </View>
 
-      <ScrollView
-        scrollEnabled={!bodyLocked}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
-        onScroll={onExercisesScroll}
-        scrollEventThrottle={16}>
-        <BodyMap muscles={muscleLeaves} selection={selection} onToggle={toggleMuscle} view={bodyMapView} onViewChange={setBodyMapView} />
-
-        <Button label={t("exercises.createCustom")} onPress={() => setMode("create")} style={styles.createButton} />
-
-        <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: spacing.sm }}>
-          {t("exercises.allExercises")}
-        </Text>
-
-        {hasSelection ? (
-          <>
-            {muscleSearchQuery.isLoading && <ExerciseCardSkeletonGrid />}
-            {muscleSearchQuery.data && muscleSearchQuery.data.length === 0 && (
-              <EmptyState icon="search-outline" message={t("exercises.noResults")} />
-            )}
-            <View style={styles.exoList}>
-              {muscleSearchQuery.data?.map((result, index) => (
-                <FadeSlideIn key={result.exercise.id} index={index}>
-                  <ExoCard exercise={result.exercise} onPress={() => openDetail(result.exercise)} />
-                </FadeSlideIn>
-              ))}
-            </View>
-          </>
-        ) : (
-          <>
-            {allExercisesQuery.isLoading && <ExerciseCardSkeletonGrid />}
-            {allExercisesQuery.data && allExercises.length === 0 && (
-              <EmptyState icon="search-outline" message={t("exercises.noResults")} />
-            )}
-            <View style={styles.exoList}>
-              {allExercises.map((exercise, index) => (
-                <FadeSlideIn key={exercise.id} index={index % EXERCISE_PAGE_SIZE}>
-                  <ExoCard exercise={exercise} onPress={() => openDetail(exercise)} />
-                </FadeSlideIn>
-              ))}
-            </View>
-            {allExercisesQuery.isFetchingNextPage && (
-              <View style={styles.loadMoreRow}>
-                <RibbonLoader size={32} />
+          {hasSelection ? (
+            <>
+              {muscleSearchQuery.isLoading && <ExerciseCardSkeletonGrid />}
+              {muscleSearchQuery.data && muscleSearchQuery.data.length === 0 && (
+                <EmptyState icon="search-outline" message={t("exercises.noResults")} />
+              )}
+              <View style={styles.exoList}>
+                {muscleSearchQuery.data?.map((result, index) => (
+                  <FadeSlideIn key={result.exercise.id} index={index}>
+                    <ExoCard exercise={result.exercise} onPress={() => openDetail(result.exercise)} />
+                  </FadeSlideIn>
+                ))}
               </View>
-            )}
-          </>
-        )}
-      </ScrollView>
+            </>
+          ) : (
+            <>
+              {allExercisesQuery.isLoading && <ExerciseCardSkeletonGrid />}
+              {allExercisesQuery.data && allExercises.length === 0 && (
+                <EmptyState icon="search-outline" message={t("exercises.noResults")} />
+              )}
+              <View style={styles.exoList}>
+                {allExercises.map((exercise, index) => (
+                  <FadeSlideIn key={exercise.id} index={index % EXERCISE_PAGE_SIZE}>
+                    <ExoCard exercise={exercise} onPress={() => openDetail(exercise)} />
+                  </FadeSlideIn>
+                ))}
+              </View>
+              {allExercisesQuery.isFetchingNextPage && (
+                <View style={styles.loadMoreRow}>
+                  <RibbonLoader size={32} />
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
 
-      <NameSearchModal
-        visible={showNameSearch}
-        muscles={allMuscles}
-        onClose={() => setShowNameSearch(false)}
-        onSelect={(exercise) => {
-          setShowNameSearch(false);
-          openDetail(exercise);
-        }}
-        onCreateExercise={() => {
-          setShowNameSearch(false);
-          setMode("create");
-        }}
-      />
+        <NameSearchModal
+          visible={showNameSearch}
+          muscles={allMuscles}
+          onClose={() => setShowNameSearch(false)}
+          onSelect={(exercise) => {
+            setShowNameSearch(false);
+            openDetail(exercise);
+          }}
+          onCreateExercise={() => {
+            setShowNameSearch(false);
+            setMode("create");
+          }}
+        />
 
-      {/* Rendered last so it paints above the header and scroll content instead of relying only
-          on zIndex, which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton hideProgress={hideProgress} />
-    </View>
+        {/* Rendered last so it paints above the header and scroll content instead of relying only
+            on zIndex, which some RN/platform combinations don't honor against later siblings. */}
+        <ProfileHeaderButton hideProgress={hideProgress} />
+      </View>
+    </ScreenTransition>
   );
 }
 
@@ -445,7 +452,7 @@ function ExerciseDetailView({
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
       <ScreenHeader title={t("exercises.detailTitle")} onBack={onBack} />
 
-      {isLoading && <LoadingState message={t("common.loading")} />}
+      {isLoading && !detail && <DetailSkeleton />}
 
       {detail && (
         <ScrollView scrollEnabled={!bodyLocked} style={{ flex: 1 }} contentContainerStyle={styles.detailScroll}>

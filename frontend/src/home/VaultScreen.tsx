@@ -7,7 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
-import { LoadingState } from "@/components/LoadingState";
+import { LoadingFallback } from "@/components/LoadingFallback";
+import { RankedListSkeleton } from "@/components/ScreenSkeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import { performanceService } from "@/services/performanceService";
@@ -39,7 +40,13 @@ export function VaultScreen({ onBack }: { onBack: () => void }) {
       </View>
       <Text style={{ color: tokens.textSecondary, marginBottom: spacing.md }}>{t("home.vaultSubtitle")}</Text>
 
-      {topRecordsQuery.isLoading && <LoadingState message={t("common.loading")} />}
+      {!topRecordsQuery.data && (
+        <LoadingFallback
+          skeleton={<RankedListSkeleton />}
+          isError={topRecordsQuery.isError}
+          onRetry={() => topRecordsQuery.refetch()}
+        />
+      )}
       {topRecordsQuery.data && topRecordsQuery.data.length === 0 && <EmptyState icon="trophy-outline" message={t("home.vaultEmpty")} />}
 
       {topRecordsQuery.data && topRecordsQuery.data.length > 0 && (

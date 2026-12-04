@@ -27,6 +27,15 @@ export const ACHIEVEMENT_CATEGORY_LABEL_KEYS: Record<AchievementCategory, string
   STRENGTH_VOLUME: "achievements.categoryStrengthVolume",
 };
 
+/** i18n key of the unit counted by each category ("séances", "kg"...), shown next to every threshold. */
+export const ACHIEVEMENT_UNIT_KEYS: Record<AchievementCategory, string> = {
+  WORKOUT_COUNT: "performance.achievementUnitWorkoutCount",
+  STREAK_WEEKS: "performance.achievementUnitStreakWeeks",
+  EXERCISE_VARIETY: "performance.achievementUnitExerciseVariety",
+  BODY_TRACKING: "performance.achievementUnitBodyTracking",
+  STRENGTH_VOLUME: "performance.achievementUnitStrengthVolume",
+};
+
 // Real, fixed per-category colors (Figma calls for colored medals here, unlike the app's usual
 // monochrome accent) — one hue per achievement category so they're distinguishable at a glance.
 export const ACHIEVEMENT_CATEGORY_COLORS: Record<AchievementCategory, string> = {

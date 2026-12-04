@@ -73,6 +73,10 @@ export function HomeScreen() {
     },
   });
 
+  // Every hook must run before the early return below: the Vault swap changes what this
+  // component renders, and React requires the same hooks on every render (GYM-132).
+  const { onScroll, hideProgress } = useHeaderScrollVisibility();
+
   if (showVault) {
     return <VaultScreen onBack={() => setShowVault(false)} />;
   }
@@ -100,7 +104,6 @@ export function HomeScreen() {
   const topMuscleValue = topMuscles[0]?.weightedVolumeKg ?? 0;
 
   const topRecords = topRecordsQuery.data ?? [];
-  const { onScroll, hideProgress } = useHeaderScrollVisibility();
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
