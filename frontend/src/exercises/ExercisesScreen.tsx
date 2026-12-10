@@ -31,6 +31,7 @@ import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
 import { MAIN_COLOR, SUB_COLOR } from "@/components/body3d/bodyModel";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { RowDivider, Section } from "@/components/Section";
+import { ExerciseHistorySummary } from "@/exercises/ExerciseHistorySummary";
 import { ExerciseSearchResult, useExerciseSearch } from "./exerciseSearch";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button } from "@/components/Button";
@@ -492,6 +493,8 @@ function ExerciseDetailView({
                 )}
               </View>
             </View>
+
+            <ExerciseHistorySummary exerciseId={detail.id} />
 
             <Pressable
               onPress={() => navigateToExercisePerformance(detail.id, detail.name)}
