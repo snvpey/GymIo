@@ -22,6 +22,8 @@ export interface ThemeTokens {
   warning: string;
   error: string;
   onAccent: string;
+  /** GYM-136: state color for "done / valid / available" (green), next to warning and error. */
+  positive: string;
 }
 
 // iOS system colors (adaptive light/dark), per Apple HIG.
@@ -40,6 +42,7 @@ export const lightTheme: ThemeTokens = {
   warning: "#FF9500", // systemOrange
   error: "#FF3B30", // systemRed — kept: red for destructive actions is a safety convention
   onAccent: "#FFFFFF",
+  positive: "#23845B",
 };
 
 export const darkTheme: ThemeTokens = {
@@ -56,6 +59,7 @@ export const darkTheme: ThemeTokens = {
   success: "#F2F2F2",
   warning: "#FF9F0A",
   error: "#FF453A",
+  positive: "#30D158",
   onAccent: "#000000", // black text on the near-white accent — was hardcoded #FFFFFF, unreadable here
 };
 

@@ -62,7 +62,7 @@ function VerifyEmailView({ token, onDone }: { token: string; onDone: () => void 
       )}
       {phase === "done" && (
         <>
-          <Ionicons name="checkmark-circle" size={56} color="#23845b" />
+          <Ionicons name="checkmark-circle" size={56} color={tokens.positive} />
           <AuthIntro title={t("account.emailVerifiedTitle")} description={t("account.emailVerifiedDescription")} />
         </>
       )}
@@ -106,7 +106,7 @@ function ResetPasswordView({ token, onDone }: { token: string; onDone: () => voi
   if (phase === "done") {
     return (
       <AuthScreenLayout>
-        <Ionicons name="checkmark-circle" size={56} color="#23845b" />
+        <Ionicons name="checkmark-circle" size={56} color={tokens.positive} />
         <AuthIntro title={t("account.resetDoneTitle")} description={t("account.resetDoneDescription")} />
         <Button label={t("auth.login")} onPress={onDone} style={{ borderRadius: radius.pill }} />
       </AuthScreenLayout>

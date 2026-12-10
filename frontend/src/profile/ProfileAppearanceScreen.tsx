@@ -112,10 +112,10 @@ const styles = StyleSheet.create({
   previewCard: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   previewTopRow: { flexDirection: "row", justifyContent: "space-between" },
   previewTitle: { color: "#ffffff", fontSize: 13 },
-  previewMeta: { color: "#a9a7a2", fontSize: 12 },
+  previewMeta: { color: "#AEAEB2", fontSize: 12 },
   previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#292a2e", borderRadius: radius.md, padding: spacing.md },
   previewIndicator: { width: 42, height: 64, borderRadius: radius.md },
   previewTextColumn: { gap: 6, flex: 1 },
   previewInnerTitle: { color: "#ffffff", fontSize: 15 },
-  previewInnerMeta: { color: "#a9a7a2", fontSize: 12 },
+  previewInnerMeta: { color: "#AEAEB2", fontSize: 12 },
 });

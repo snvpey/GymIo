@@ -202,7 +202,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
                   <Text style={{ color: tokens.error, fontSize: 12 }}>{t("auth.errorUsernameAlreadyUsed")}</Text>
                 )}
                 {displayNameAvailability === "available" && (
-                  <Text style={{ color: "#23845b", fontSize: 12 }}>{t("auth.usernameAvailable")}</Text>
+                  <Text style={{ color: tokens.positive, fontSize: 12 }}>{t("auth.usernameAvailable")}</Text>
                 )}
               </View>
             )}

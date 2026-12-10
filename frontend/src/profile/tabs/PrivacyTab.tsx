@@ -155,7 +155,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
             <View style={{ gap: spacing.xs }}>
               {FREE_BENEFIT_KEYS.map((key) => (
                 <View key={key} style={styles.benefitRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#23845b" />
+                  <Ionicons name="checkmark-circle" size={16} color={tokens.positive} />
                   <Text style={{ color: tokens.textPrimary, fontSize: 13, flex: 1 }}>{t(key)}</Text>
                 </View>
               ))}
@@ -193,7 +193,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                 <Ionicons
                   name={consent.granted ? "checkmark-circle" : "close-circle"}
                   size={16}
-                  color={consent.granted ? "#23845b" : tokens.textTertiary}
+                  color={consent.granted ? tokens.positive : tokens.textTertiary}
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>
