@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingFallback } from "@/components/LoadingFallback";
 import { ProfileSkeleton } from "@/components/ScreenSkeletons";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     bottom: -2,
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radius.pill,
     backgroundColor: "#F2F2F2",
     borderWidth: 2,
     borderColor: PROFILE_SUMMARY_CARD_BG,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
     backgroundColor: "#F2F2F2",
-    borderRadius: 999,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },

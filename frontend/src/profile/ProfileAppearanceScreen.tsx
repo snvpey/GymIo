@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { ThemePreference, useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ThemeSwitch } from "@/components/motion/ThemeSwitch";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
@@ -105,16 +105,16 @@ const styles = StyleSheet.create({
   card: { borderRadius: PROFILE_CARD_RADIUS },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: PROFILE_CARD_PADDING },
   themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: PROFILE_CARD_PADDING },
-  themeIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  themeIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   themeTextColumn: { flex: 1, gap: 2 },
-  radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  radioInner: { width: 8, height: 8, borderRadius: 4 },
-  previewCard: { borderRadius: 20, padding: spacing.md, gap: spacing.sm },
+  radioOuter: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  radioInner: { width: 8, height: 8, borderRadius: radius.pill },
+  previewCard: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   previewTopRow: { flexDirection: "row", justifyContent: "space-between" },
   previewTitle: { color: "#ffffff", fontSize: 13 },
   previewMeta: { color: "#a9a7a2", fontSize: 12 },
-  previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#292a2e", borderRadius: 12, padding: spacing.md },
-  previewIndicator: { width: 42, height: 64, borderRadius: 12 },
+  previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#292a2e", borderRadius: radius.md, padding: spacing.md },
+  previewIndicator: { width: 42, height: 64, borderRadius: radius.md },
   previewTextColumn: { gap: 6, flex: 1 },
   previewInnerTitle: { color: "#ffffff", fontSize: 15 },
   previewInnerMeta: { color: "#a9a7a2", fontSize: 12 },

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { userService } from "@/services/userService";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: spacing.lg,
     width: 280,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.sm,
     overflow: "hidden",

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
@@ -221,7 +221,7 @@ export function HealthSettings() {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
-  summaryCard: { borderRadius: 22, padding: spacing.lg, gap: spacing.sm },
+  summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   summaryIconRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   summaryTitle: { color: "#ffffff", fontSize: 16, fontWeight: "700" },
   summaryIntro: { color: "#b9b7b2", fontSize: 13, lineHeight: 18 },

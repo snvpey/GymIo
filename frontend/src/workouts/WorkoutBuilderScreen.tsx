@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { showAlert } from "@/utils/alert";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Card } from "@/components/Card";
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   rowActions: { flexDirection: "row", gap: spacing.xs },
   iconAction: { padding: 4 },
   addRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingTop: spacing.sm },
-  picker: { borderWidth: 1, borderRadius: 8, padding: spacing.sm, marginVertical: spacing.sm },
+  picker: { borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, marginVertical: spacing.sm },
   pickerRow: { paddingVertical: spacing.xs },
   proposalActions: { marginTop: spacing.lg, gap: spacing.sm },
   actionButton: {},

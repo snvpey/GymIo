@@ -206,7 +206,7 @@ function MetaItem({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  roundButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  roundButton: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   name: { fontSize: 32, fontWeight: "800", lineHeight: 38 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, rowGap: spacing.xs },

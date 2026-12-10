@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2, paddingVertical: spacing.md },
   menuButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   empty: { borderRadius: radius.lg, padding: spacing.xl, alignItems: "center", gap: spacing.sm },
-  emptyIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  emptyIcon: { width: 52, height: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
   emptyButton: { marginTop: spacing.sm, paddingHorizontal: spacing.xl, minHeight: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   footer: {
     position: "absolute",

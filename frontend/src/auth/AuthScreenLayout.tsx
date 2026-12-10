@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { AuthMonogram } from "./AuthUI";
 
 /**
@@ -46,6 +46,6 @@ export function AuthScreenLayout({ onBack, children }: { onBack?: () => void; ch
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl, gap: spacing.xl },
   topRow: { flexDirection: "row", alignItems: "center", width: "100%" },
-  backCircle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  backCircle: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   body: { flex: 1, justifyContent: "center", gap: spacing.xl, width: "100%" },
 });

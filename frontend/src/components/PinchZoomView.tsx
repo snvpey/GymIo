@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
+import { radius } from "@/theme/tokens";
 
 interface Touch {
   pageX: number;
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
     top: 10,
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { RankedListSkeleton } from "@/components/ScreenSkeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
   rowBody: { flex: 1, gap: spacing.xs },
   rowLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 3 },
+  progressTrack: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: radius.md },
   toggle: { flexDirection: "row", alignItems: "center", minHeight: 44 },
-  medalBadge: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  medalBadge: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

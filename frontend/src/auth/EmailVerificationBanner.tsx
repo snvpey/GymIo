@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  icon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   textColumn: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 13, fontWeight: "600" },
   subtitle: { fontSize: 12 },

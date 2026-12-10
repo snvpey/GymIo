@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   dangerCard: { borderWidth: 1 },
   confirmColumn: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 15 },
   confirmActions: { flexDirection: "row", gap: spacing.sm },
   confirmButton: { flex: 1 },
 });

@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   introDescription: { fontSize: 13, lineHeight: 18 },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS },
-  input: { fontSize: 16, borderWidth: 1, borderRadius: 8, padding: spacing.sm },
+  input: { fontSize: 16, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },

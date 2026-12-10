@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "./Button";
 
 /** After this long without data, the skeleton gets a "taking longer than expected" + retry. */
@@ -72,7 +72,7 @@ export function LoadingFallback({
 
 const styles = StyleSheet.create({
   error: { alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
-  iconBadge: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  iconBadge: { width: 56, height: 56, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   message: { fontSize: typography.body.fontSize, textAlign: "center" },
   slowNotice: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
 });

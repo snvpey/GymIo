@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useBodyGestureLock } from "./useBodyGestureLock";
 import {
@@ -452,7 +452,7 @@ function createRenderer(canvas: HTMLCanvasElement, gl: ExpoWebGLRenderingContext
 }
 
 const styles = StyleSheet.create({
-  canvas: { borderRadius: 16, overflow: "hidden" },
+  canvas: { borderRadius: radius.md, overflow: "hidden" },
   errorBox: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", padding: spacing.lg },
   hint: { ...typography.caption, textAlign: "center", marginTop: spacing.sm },
   resetButton: {
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
     right: 10,
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },

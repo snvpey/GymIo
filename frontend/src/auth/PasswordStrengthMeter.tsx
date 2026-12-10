@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 
 const LEVELS = [
   { color: "#e5484d", labelKey: "auth.passwordStrengthVeryWeak" },
@@ -48,5 +48,5 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
 
 const styles = StyleSheet.create({
   segmentsRow: { flexDirection: "row", gap: 4, width: "100%" },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
+  segment: { flex: 1, height: 4, borderRadius: radius.pill },
 });

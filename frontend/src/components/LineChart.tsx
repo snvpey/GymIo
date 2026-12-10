@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   bubbleCard: {
     width: BUBBLE_WIDTH,
     height: BUBBLE_HEIGHT,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,

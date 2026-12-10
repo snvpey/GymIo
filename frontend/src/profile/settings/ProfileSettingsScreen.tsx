@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { OpenStackPage, StackPanel, StackPanelPage } from "@/components/motion/StackPanel";
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   groupLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm, marginLeft: spacing.xs },
   group: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
-  rowIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   rowLabel: { fontSize: 16, fontWeight: "500", flexShrink: 0 },
   rowValue: { flex: 1, fontSize: 15, textAlign: "right" },
   grow: { flex: 1 },
