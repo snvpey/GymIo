@@ -86,7 +86,7 @@ export function AuthField({
 export function AvailabilityIndicator({ status }: { status: AvailabilityStatus }) {
   const { tokens } = useTheme();
   if (status === "checking") return <ActivityIndicator size="small" color={tokens.textSecondary} />;
-  if (status === "available") return <Ionicons name="checkmark-circle" size={20} color="#23845b" />;
+  if (status === "available") return <Ionicons name="checkmark-circle" size={20} color={tokens.positive} />;
   if (status === "taken") return <Ionicons name="close-circle" size={20} color={tokens.error} />;
   return null;
 }

@@ -20,7 +20,6 @@ import {
   PROFILE_CARD_RADIUS,
   PROFILE_LABEL_GAP,
   PROFILE_CARD_SHADOW,
-  PROFILE_POSITIVE_DELTA_ON_DARK,
   PROFILE_SUMMARY_CARD_BG,
 } from "../profileDesign";
 
@@ -142,7 +141,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
           {t("profile.measurementsChartCaption", { count: chronological.length })}
         </Text>
         {weightChangePercent != null && (
-          <Text style={{ color: weightChangePercent <= 0 ? "#23845b" : tokens.error, fontSize: 13 }}>
+          <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>
             {weightChangePercent > 0 ? "+" : ""}
             {formatDecimal(weightChangePercent)} %
           </Text>
@@ -363,12 +362,12 @@ const styles = StyleSheet.create({
   subTabsBar: { flexDirection: "row", borderRadius: radius.md, padding: spacing.xs, gap: spacing.xs },
   subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: radius.md },
   summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  summaryDate: { color: "#b9b7b2", fontSize: 12 },
+  summaryDate: { color: "#AEAEB2", fontSize: 12 },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
   summaryStat: { gap: PROFILE_LABEL_GAP },
-  summaryStatLabel: { color: "#b9b7b2", fontSize: 12 },
+  summaryStatLabel: { color: "#AEAEB2", fontSize: 12 },
   summaryStatValue: { color: "#ffffff", fontSize: 17, fontWeight: "700" },
-  summaryStatDelta: { color: PROFILE_POSITIVE_DELTA_ON_DARK, fontSize: 12 },
+  summaryStatDelta: { color: "#AEAEB2", fontSize: 12 },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },

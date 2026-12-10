@@ -12,10 +12,12 @@ import { useAuthStore } from "@/auth/useAuthStore";
 type PhoneStep = "idle" | "editing" | "code";
 
 function StatusChip({ ok, label }: { ok: boolean; label: string }) {
+  const { tokens } = useTheme();
+  const color = ok ? tokens.positive : tokens.warning;
   return (
-    <View style={[styles.chip, { backgroundColor: ok ? "#23845b22" : "#f5a52422" }]}>
-      <Ionicons name={ok ? "checkmark-circle" : "alert-circle"} size={13} color={ok ? "#23845b" : "#b7791f"} />
-      <Text style={{ color: ok ? "#23845b" : "#b7791f", fontSize: 12, fontWeight: "700" }}>{label}</Text>
+    <View style={[styles.chip, { backgroundColor: `${color}22` }]}>
+      <Ionicons name={ok ? "checkmark-circle" : "alert-circle"} size={13} color={color} />
+      <Text style={{ color, fontSize: 12, fontWeight: "700" }}>{label}</Text>
     </View>
   );
 }

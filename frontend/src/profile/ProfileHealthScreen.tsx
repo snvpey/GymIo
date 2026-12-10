@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   summaryIconRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   summaryTitle: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
-  summaryIntro: { color: "#b9b7b2", fontSize: 13, lineHeight: 18 },
+  summaryIntro: { color: "#AEAEB2", fontSize: 13, lineHeight: 18 },
   connectButton: { marginTop: spacing.sm },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
