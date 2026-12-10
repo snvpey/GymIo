@@ -25,7 +25,7 @@ services:
       - key: GYMIO_MEDIA_SIGNING_SECRET
         generateValue: true
       - key: GYMIO_CORS_ALLOWED_ORIGINS
-        value: https://gymio-app.vercel.app,https://gymio-app-snvpey.vercel.app,https://gymio-*-snvpey.vercel.app
+        value: http://localhost:8081
       - key: SUPABASE_URL
         value: https://nycbljejuwnhpwncdije.supabase.co
       - key: SUPABASE_SERVICE_ROLE_KEY
