@@ -52,6 +52,9 @@ docker-compose.yml   Postgres et Redis pour le développement local
 
 ## Lancer le projet en local
 
+Guide complet, avec Windows et les problèmes fréquents : [LANCER_EN_LOCAL.md](LANCER_EN_LOCAL.md).
+Détails par partie : [backend/README.md](backend/README.md) et [frontend/README.md](frontend/README.md).
+
 ### Prérequis
 
 - Docker
@@ -85,7 +88,7 @@ Sous Windows : `.\mvnw.cmd spring-boot:run`, avec les variables définies dans l
 - Sans `RESEND_API_KEY`, les e-mails sont seulement écrits dans les logs.
 - Sans `GOOGLE_CLIENT_ID`, la connexion Google est désactivée.
 
-Tests : `./mvnw test` (ils utilisent la base `gymio_test` sur le Postgres de `docker compose`).
+Tests : `./mvnw test` (Docker doit tourner : les tests d'intégration démarrent leur propre Postgres avec Testcontainers).
 
 ### 3. App
 
