@@ -7,7 +7,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { authService, AppleCredentialInput, ExperienceLevel } from "@/services/authService";
 import { Sex } from "@/services/userService";
-import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { StepSlide } from "@/components/motion/StepSlide";
 import { DateInput } from "@/components/DateInput";
 import { WheelPicker } from "@/components/WheelPicker";
 import { AppSwitch } from "@/components/AppSwitch";
@@ -83,6 +83,8 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
   const signUpWithSocial = useAuthStore((state) => state.signUpWithSocial);
 
   const [step, setStep] = useState(0);
+  // Which way the last step change went: the new step slides in from that side.
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -104,10 +106,14 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
     if (step === 0) {
       onSwitchToLogin();
     } else {
+      setDirection(-1);
       setStep((s) => s - 1);
     }
   };
-  const goNext = () => setStep((s) => Math.min(s + 1, ACCOUNT_STEP));
+  const goNext = () => {
+    setDirection(1);
+    setStep((s) => Math.min(s + 1, ACCOUNT_STEP));
+  };
 
   const submit = async (social: SocialCredential) => {
     setError(null);
@@ -175,7 +181,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
             onBack={goBack}
             stepLabel={t("auth.stepLabel", { current: step + 1, total: STEP_COUNT })}
           />
-          <FadeSlideIn key={step} style={{ width: "100%", gap: spacing.xl }}>
+          <StepSlide key={step} direction={direction} style={{ width: "100%", gap: spacing.xl }}>
             <AuthIntro title={stepTitles.title} description={stepTitles.description} />
 
             {step === 0 && (
@@ -365,7 +371,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
             )}
 
             {error && <Text style={{ color: tokens.error, fontSize: 13 }}>{error}</Text>}
-          </FadeSlideIn>
+          </StepSlide>
         </View>
 
         <View style={{ width: "100%", gap: spacing.lg }}>

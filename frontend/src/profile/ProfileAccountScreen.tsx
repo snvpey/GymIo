@@ -10,7 +10,6 @@ import { LoadingState } from "@/components/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
-import { TearButton } from "@/components/motion/TearButton";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { userService } from "@/services/userService";
 import { ApiError } from "@/services/apiClient";
@@ -61,16 +60,7 @@ export function AccountSettings() {
       </FadeSlideIn>
 
       <FadeSlideIn index={1}>
-        <TearButton
-          testID="logout-ticket"
-          icon="log-out-outline"
-          label={t("auth.logout")}
-          description={t("auth.logoutTearHint")}
-          stubLabel={t("auth.tearStub")}
-          confirmedLabel={t("auth.logoutDone")}
-          // Lets the stub fly off before the app returns to the welcome screen.
-          onConfirm={() => setTimeout(logout, 450)}
-        />
+        <Button testID="logout-button" label={t("auth.logout")} onPress={logout} variant="secondary" />
       </FadeSlideIn>
 
       <FadeSlideIn index={2}>

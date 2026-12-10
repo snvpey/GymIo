@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { AppSwitch } from "@/components/AppSwitch";
 import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
@@ -15,7 +15,6 @@ import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton
 import { DetailRow, DetailText, OriginFrame, SharedLayoutModal, measureOrigin } from "@/components/motion/SharedLayoutModal";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
-import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
@@ -66,11 +65,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
-  // Google/Apple accounts have no password known to the user: they confirm with "SUPPRIMER".
-  const socialLogin = useAuthStore((state) => state.user?.socialLogin ?? false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [password, setPassword] = useState("");
 
   const consentsQuery = useQuery({ queryKey: ["privacy-consents"], queryFn: privacyService.getConsents });
 
@@ -111,18 +106,6 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
   });
   const [exportedAt, setExportedAt] = useState(0);
   const exportStatus = useProcessStatus({ ...exportMutation, submittedAt: exportedAt });
-
-  const deleteAccountMutation = useMutation({
-    mutationFn: () => privacyService.deleteAccount(password, socialLogin),
-    onSuccess: () => logout(),
-    onError: (error: unknown) => {
-      const message =
-        error instanceof ApiError && error.problem.status === 401
-          ? t(socialLogin ? "profile.deleteAccountErrorInvalidConfirmation" : "profile.deleteAccountErrorInvalidPassword")
-          : t("profile.deleteAccountErrorGeneric");
-      showAlert(message);
-    },
-  });
 
   if (consentsQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
@@ -234,45 +217,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         </View>
       </FadeSlideIn>
 
+      {/* Sign-out sits at the bottom of the profile. Deleting the account stays in Profil > Compte
+          (with its confirmation), not one tap away on the main profile page. */}
       <FadeSlideIn index={4}>
-        {!confirmingDelete ? (
-          <Button label={t("profile.deleteAccount")} onPress={() => setConfirmingDelete(true)} variant="destructive" />
-        ) : (
-          <View style={[styles.card, styles.dangerCard, { backgroundColor: tokens.surface, borderColor: tokens.error }]}>
-            <View style={styles.confirmColumn}>
-              <Text style={{ color: tokens.textPrimary }}>
-                {t(socialLogin ? "profile.deleteAccountConfirmTitleSocial" : "profile.deleteAccountConfirmTitle")}
-              </Text>
-              <TextInput
-                style={[styles.input, { borderColor: tokens.separator, color: tokens.textPrimary }]}
-                placeholder={t(socialLogin ? "profile.deleteAccountSocialPlaceholder" : "profile.deleteAccountPasswordPlaceholder")}
-                placeholderTextColor={tokens.textTertiary}
-                secureTextEntry={!socialLogin}
-                autoCapitalize={socialLogin ? "characters" : "none"}
-                value={password}
-                onChangeText={setPassword}
-              />
-              <View style={styles.confirmActions}>
-                <Button
-                  label={t("profile.deleteAccountCancel")}
-                  onPress={() => {
-                    setConfirmingDelete(false);
-                    setPassword("");
-                  }}
-                  variant="secondary"
-                  style={styles.confirmButton}
-                />
-                <Button
-                  label={t("profile.deleteAccountConfirm")}
-                  onPress={() => deleteAccountMutation.mutate()}
-                  variant="destructive"
-                  disabled={password.trim().length === 0 || deleteAccountMutation.isPending}
-                  style={styles.confirmButton}
-                />
-              </View>
-            </View>
-          </View>
-        )}
+        <Button testID="profile-logout" label={t("auth.logout")} onPress={logout} variant="secondary" />
       </FadeSlideIn>
 
       <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />

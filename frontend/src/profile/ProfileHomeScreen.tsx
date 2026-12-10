@@ -12,7 +12,7 @@ import { LoadingFallback } from "@/components/LoadingFallback";
 import { ProfileSkeleton } from "@/components/ScreenSkeletons";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { TabSwitchTransition } from "@/components/motion/TabSwitchTransition";
-import { SpinNumber } from "@/components/motion/SpinNumber";
+import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { AvatarPickerSheet } from "@/components/avatar/AvatarPickerSheet";
 import { userService } from "@/services/userService";
@@ -151,7 +151,7 @@ export function ProfileHomeScreen() {
             <React.Fragment key={stat.label}>
               {index > 0 && <View style={styles.statDivider} />}
               <View style={styles.statItem}>
-                <SpinNumber value={stat.value ?? "—"} style={styles.statValue} />
+                <CountUpNumber value={stat.value} style={styles.statValue} />
                 <Text style={styles.statLabel}>{stat.label}</Text>
               </View>
             </React.Fragment>

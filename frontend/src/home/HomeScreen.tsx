@@ -17,7 +17,7 @@ import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { statisticsService } from "@/services/statisticsService";
 import { performanceService } from "@/services/performanceService";
-import { SpinNumber } from "@/components/motion/SpinNumber";
+import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
 
@@ -145,7 +145,7 @@ export function HomeScreen() {
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
               <Ionicons name="flame" size={22} color={tokens.textPrimary} />
             </View>
-            <SpinNumber value={currentStreak} style={{ color: tokens.textPrimary, ...styles.streakNumber }} />
+            <CountUpNumber value={currentStreak} style={{ color: tokens.textPrimary, ...styles.streakNumber }} />
             <Text style={[styles.streakDaysActiveLabel, { color: tokens.textSecondary }]}>
               {t("home.streakDaysActive", { count: currentStreak })}
             </Text>
@@ -241,9 +241,12 @@ export function HomeScreen() {
                       </Text>
                     </View>
                     <View style={styles.recordValueColumn}>
-                      <Text style={[styles.recordValue, { color: tokens.textPrimary }]}>
-                        {record.estimatedOneRepMaxKg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg
-                      </Text>
+                      <CountUpNumber
+                        value={record.estimatedOneRepMaxKg}
+                        format={(n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
+                        suffix=" kg"
+                        style={[styles.recordValue, { color: tokens.textPrimary }]}
+                      />
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>{t("home.vaultMetric")}</Text>
                     </View>
                   </View>

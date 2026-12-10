@@ -5,7 +5,6 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { AvailabilityStatus } from "@/hooks/useAvailabilityCheck";
-import { TearButton } from "@/components/motion/TearButton";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -185,7 +184,6 @@ export function RegisterStepFooter({
   primaryLoading,
   secondaryLabel,
   onSecondaryPress,
-  tear,
   hidePrimary,
 }: {
   step: number;
@@ -196,7 +194,6 @@ export function RegisterStepFooter({
   primaryLoading?: boolean;
   secondaryLabel?: string;
   onSecondaryPress?: () => void;
-  tear?: { description: string; confirmedLabel: string; resetSignal: number };
   /** The step draws its own actions (sign-up's Apple/Google step): only the progress bar stays. */
   hidePrimary?: boolean;
 }) {
@@ -204,19 +201,7 @@ export function RegisterStepFooter({
   const { tokens } = useTheme();
   return (
     <View style={{ gap: spacing.md, width: "100%" }}>
-      {hidePrimary ? null : tear ? (
-        <TearButton
-          icon="person-add-outline"
-          label={primaryLabel}
-          description={tear.description}
-          stubLabel={t("auth.tearStub")}
-          confirmedLabel={tear.confirmedLabel}
-          onConfirm={onPrimaryPress}
-          disabled={primaryDisabled && !primaryLoading}
-          loading={primaryLoading}
-          resetSignal={tear.resetSignal}
-        />
-      ) : (
+      {hidePrimary ? null : (
         <Button
           label={primaryLabel}
           onPress={onPrimaryPress}

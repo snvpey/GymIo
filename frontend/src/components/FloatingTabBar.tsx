@@ -1,5 +1,5 @@
 import React from "react";
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialTopTabBarProps } from "@react-navigation/material-top-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -29,7 +29,7 @@ const TAB_ICONS_OUTLINE: Record<string, keyof typeof Ionicons.glyphMap> = {
  * `insets.bottom` in their content's bottom padding — see HomeScreen/PerformanceScreen for the
  * pattern (mirrors PROFILE_HEADER_BUTTON_CLEARANCE for the top safe area).
  */
-export const FLOATING_TAB_BAR_HEIGHT = 72;
+export const FLOATING_TAB_BAR_HEIGHT = 68;
 export const FLOATING_TAB_BAR_CLEARANCE = FLOATING_TAB_BAR_HEIGHT + spacing.md + spacing.lg;
 
 /**
@@ -57,10 +57,17 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
   }
 
   // "Smooth tab": one highlight pill that follows the pager's live position, so it glides with
-  // the finger during a swipe and slides to the tapped tab.
+  // the finger during a swipe and slides to the tapped tab. Like Instagram's bar, it stretches a
+  // little while it travels between two tabs and settles back to its size on arrival.
   const indicatorX = position.interpolate({
     inputRange: state.routes.map((_, index) => index),
     outputRange: state.routes.map((_, index) => index * tabWidth),
+    extrapolate: "clamp",
+  });
+  const stretchInput = state.routes.flatMap((_, index) => (index === 0 ? [0] : [index - 0.5, index]));
+  const indicatorScaleX = position.interpolate({
+    inputRange: stretchInput,
+    outputRange: stretchInput.map((value) => (Number.isInteger(value) ? 1 : 1.3)),
     extrapolate: "clamp",
   });
 
@@ -71,7 +78,11 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
           pointerEvents="none"
           style={[
             styles.indicator,
-            { width: tabWidth - 8, backgroundColor: tokens.surfaceSecondary, transform: [{ translateX: indicatorX }] },
+            {
+              width: tabWidth - 8,
+              backgroundColor: tokens.surfaceSecondary,
+              transform: [{ translateX: indicatorX }, { scaleX: indicatorScaleX }],
+            },
           ]}
         />
         {state.routes.map((route, index) => {
@@ -95,17 +106,13 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
               onPress={onPress}
               style={styles.tab}
               accessibilityRole="tab"
+              // Icons only, like Instagram: the name stays for VoiceOver. Labels used to overflow
+              // the highlight pill on narrow phones.
+              accessibilityLabel={label}
               accessibilityState={{ selected: focused }}
               // react-native-web drops accessibilityState here: give the web its aria-selected too.
               aria-selected={focused}>
-              {iconName && <Ionicons name={iconName} size={22} color={color} />}
-              <Text
-                style={[styles.label, { color, fontWeight: focused ? "600" : "500" }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}>
-                {label}
-              </Text>
+              {iconName && <Ionicons name={iconName} size={25} color={color} />}
             </Pressable>
           );
         })}
@@ -122,7 +129,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   bar: {
-    height: 64,
+    height: 60,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.pill,
     flexDirection: "row",
@@ -140,7 +147,6 @@ const styles = StyleSheet.create({
     height: "100%",
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
   },
   indicator: {
     position: "absolute",
@@ -148,11 +154,5 @@ const styles = StyleSheet.create({
     top: 6,
     bottom: 6,
     borderRadius: radius.pill,
-  },
-  // 12 pt minimum (GYM-135); one short word per tab so none wraps (GYM-133: "Stats").
-  label: {
-    fontSize: 12,
-    letterSpacing: -0.1,
-    textAlign: "center",
   },
 });
