@@ -4,10 +4,21 @@
  * French way ("78,4 kg"), so the same value read differently from one screen to the next.
  */
 
-/** 78.4 -> "78,4", 80 -> "80". Integers keep no decimals; others get `digits` (default 1). */
+/** Narrow no-break space, the French thousands separator ("250 000"). */
+const THOUSANDS_SEPARATOR = "\u202F";
+
+/**
+ * 78.4 -> "78,4", 80 -> "80", 250000 -> "250 000", 1864.8 -> "1 864,8". Integers keep no decimals;
+ * others get `digits` (default 1). Thousands are grouped by hand rather than with Intl, so the
+ * result is the same on Hermes, in Jest and on the web.
+ */
 export function formatDecimal(value: number, digits = 1): string {
-  if (Number.isInteger(value)) return String(value);
-  return value.toFixed(digits).replace(".", ",");
+  const negative = value < 0;
+  const raw = Number.isInteger(value) ? String(Math.abs(value)) : Math.abs(value).toFixed(digits);
+  const [intPart, decPart] = raw.split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS_SEPARATOR);
+  const body = decPart != null ? `${grouped},${decPart}` : grouped;
+  return negative ? `-${body}` : body;
 }
 
 /** "2005-04-18" (a calendar date, no time zone) -> "18 avril 2005". Unparseable input is returned as is. */

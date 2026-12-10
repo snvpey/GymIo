@@ -202,7 +202,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
           <View style={[styles.metricCard, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataWeight")}</Text>
             <Text style={{ color: tokens.textPrimary, ...typography.title, marginTop: 4 }}>
-              {weightKg != null ? weightKg.toFixed(1).replace(".", ",") : "—"} kg
+              {weightKg != null ? formatDecimal(weightKg) : "—"} kg
             </Text>
             {weightDeltaKg != null && (
               <Text
@@ -212,14 +212,14 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
                   marginTop: 4,
                 }}>
                 {weightDeltaKg > 0 ? "+" : weightDeltaKg < 0 ? "−" : ""}
-                {Math.abs(weightDeltaKg).toFixed(1).replace(".", ",")} kg {t("performance.myDataWeightDeltaMonth")}
+                {formatDecimal(Math.abs(weightDeltaKg))} kg {t("performance.myDataWeightDeltaMonth")}
               </Text>
             )}
           </View>
           <View style={[styles.metricCard, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataBmi")}</Text>
             <Text style={{ color: tokens.textPrimary, ...typography.title, marginTop: 4 }}>
-              {bmi != null ? bmi.toFixed(1).replace(".", ",") : "—"}
+              {bmi != null ? formatDecimal(bmi) : "—"}
             </Text>
             {bmi != null && (
               <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: 4 }}>{t(bmiZoneLabelKey(bmi))}</Text>
@@ -356,7 +356,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
         { label: t("performance.frequencyWeek"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisWeekCount }) },
         { label: t("performance.frequencyMonth"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisMonthCount }) },
         { label: t("performance.frequencyYear"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisYearCount }) },
-        { label: t("performance.frequencyAveragePerWeek"), value: frequencyQuery.data.averagePerWeek.toFixed(1).replace(".", ",") },
+        { label: t("performance.frequencyAveragePerWeek"), value: formatDecimal(frequencyQuery.data.averagePerWeek) },
       ]
     : [];
 
@@ -822,7 +822,7 @@ function EvolutionTab({
                 ]}>
                 <Text style={{ color: changePct >= 0 ? WEIGHT_LOSS_COLOR : WEIGHT_GAIN_COLOR, ...typography.caption }}>
                   {changePct > 0 ? "+" : ""}
-                  {changePct.toFixed(1).replace(".", ",")} %
+                  {formatDecimal(changePct)} %
                 </Text>
               </View>
             )}
@@ -849,7 +849,7 @@ function EvolutionTab({
                     {t(`performance.exerciseLevelBasis${exerciseLevelQuery.data.basis}`, {
                       value:
                         exerciseLevelQuery.data.basis === "RELATIVE_STRENGTH"
-                          ? exerciseLevelQuery.data.value.toFixed(2).replace(".", ",")
+                          ? formatDecimal(exerciseLevelQuery.data.value, 2)
                           : String(Math.round(exerciseLevelQuery.data.value)),
                     })}
                   </Text>
