@@ -1,22 +1,23 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
-import { ApiError } from "@/services/apiClient";
-import { BODY_DATA_CONSENT_REQUIRED_ERROR } from "@/services/privacyService";
-import { authService, ExperienceLevel, RegisterInput } from "@/services/authService";
+import { radius, spacing } from "@/theme/tokens";
+import { authService, AppleCredentialInput, ExperienceLevel } from "@/services/authService";
 import { Sex } from "@/services/userService";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { DateInput } from "@/components/DateInput";
 import { WheelPicker } from "@/components/WheelPicker";
-import { COUNTRY_DIAL_CODES, DEFAULT_COUNTRY_DIAL_CODE } from "@/data/countryDialCodes";
+import { AppSwitch } from "@/components/AppSwitch";
 import { useAvailabilityCheck } from "@/hooks/useAvailabilityCheck";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { isValidEmailFormat, isValidPastDate } from "@/utils/validators";
-import { useAuthStore } from "./useAuthStore";
+import { isValidPastDate } from "@/utils/validators";
+import { showAlert } from "@/utils/alert";
+import { SocialCredential, useAuthStore } from "./useAuthStore";
+import { AppleSignInButton } from "./apple/AppleSignInButton";
+import { GoogleSignInButton } from "./google/GoogleSignInButton";
+import { accountErrorMessage } from "./accountErrors";
 import {
   AuthChoiceRow,
   AuthField,
@@ -26,27 +27,18 @@ import {
   RegisterStepFooter,
   RegisterStepHeader,
 } from "./AuthUI";
-import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
 
 /**
- * 7-step registration flow — matches Figma "login page" canvas, frames 78:440 (Créons votre
- * compte), 78:473 (Faisons connaissance), 78:520 (Votre date de naissance), 78:551 (Vos
- * mensurations) and 78:589 (Quel est votre niveau ?), plus 2 additional steps the mockup doesn't
- * cover: a dedicated password+confirmation step (registration needs a password - the mockup only
- * shows it folded into step 1 - and a confirmation field avoids silent typos) and a phone-number
- * step (country dial-code + local number).
+ * 6-step sign-up. No e-mail and no password: the last step creates the account with Apple or
+ * Google (the e-mail comes from there), then everything filled in the previous steps is saved on
+ * the profile before the app opens (useAuthStore.signUpWithSocial).
  *
- * The header's back arrow is shown on every step, including the first - at step 0 it routes to
- * Login (see goBack) rather than only being reachable through the small "Vous avez déjà un
- * compte ?" link kept under step 0's footer as a second, more discoverable path back.
+ * Steps: user name, identity, birth date, measurements, level, Apple/Google.
  */
 
 type SexChoice = "FEMALE" | "MALE" | "OTHER" | null;
 
 type FormState = {
-  email: string;
-  password: string;
-  confirmPassword: string;
   displayName: string;
   firstName: string;
   lastName: string;
@@ -55,15 +47,10 @@ type FormState = {
   weightKg: string;
   heightCm: string;
   bodyDataConsent: boolean;
-  phoneCountryIso2: string;
-  phoneLocalNumber: string;
   declaredLevel: ExperienceLevel | null;
 };
 
 const INITIAL_FORM: FormState = {
-  email: "",
-  password: "",
-  confirmPassword: "",
   displayName: "",
   firstName: "",
   lastName: "",
@@ -72,12 +59,11 @@ const INITIAL_FORM: FormState = {
   weightKg: "",
   heightCm: "",
   bodyDataConsent: false,
-  phoneCountryIso2: DEFAULT_COUNTRY_DIAL_CODE.iso2,
-  phoneLocalNumber: "",
   declaredLevel: null,
 };
 
-const STEP_COUNT = 7;
+const STEP_COUNT = 6;
+const ACCOUNT_STEP = STEP_COUNT - 1;
 
 function toSex(choice: SexChoice): Sex | null {
   return choice === "FEMALE" || choice === "MALE" ? choice : null;
@@ -94,50 +80,24 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
-  const register = useAuthStore((state) => state.register);
+  const signUpWithSocial = useAuthStore((state) => state.signUpWithSocial);
 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [countryPickerOpen, setCountryPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitFailures, setSubmitFailures] = useState(0);
 
-  // Format is checked live as the user types (debounced so it doesn't flash red mid-keystroke),
-  // instead of only surfacing "invalid email" once the whole 7-step form is submitted.
-  const emailTrimmed = form.email.trim();
-  const emailHasValidFormat = isValidEmailFormat(emailTrimmed);
-  const debouncedEmail = useDebouncedValue(emailTrimmed, 500);
-  const showEmailFormatError = debouncedEmail.length > 0 && !isValidEmailFormat(debouncedEmail);
-
-  // item 1: check email/pseudo availability as the user types, not only once the whole form
-  // is submitted - the backend already rejects duplicates at submit time, this just surfaces it
-  // earlier so the user doesn't fill out 6 more steps first. Only fires once the email actually
-  // looks like an email, so a half-typed address never triggers a pointless network call.
-  const emailAvailability = useAvailabilityCheck(emailHasValidFormat ? form.email : "", authService.checkEmailAvailability, {
-    minLength: 5,
-  });
+  // Checked as the user types, so a taken name is caught before the 5 other steps.
   const displayNameAvailability = useAvailabilityCheck(form.displayName, authService.checkDisplayNameAvailability, {
     minLength: 3,
   });
 
-  // DateInput only ever reports a value once all 8 digits are typed, so there's no mid-typing
-  // flicker to debounce here - but it doesn't check the digits form a *real* date (e.g. "31/02"),
-  // so that's validated here once a complete value comes back.
+  // DateInput only reports a value once all 8 digits are typed, but not that they form a real date.
   const birthDateInvalid = form.birthDate !== null && !isValidPastDate(form.birthDate);
 
-  const canContinueStep0 =
-    form.displayName.trim().length > 0 &&
-    emailHasValidFormat &&
-    displayNameAvailability !== "taken" &&
-    emailAvailability !== "taken";
-  const passwordsMismatch = form.confirmPassword.length > 0 && form.confirmPassword !== form.password;
-  const canContinueStep1 = form.password.length >= 8 && form.confirmPassword === form.password;
-  const canContinueStep2 = form.firstName.trim().length > 0 && form.lastName.trim().length > 0;
-  const canContinueStep3 = !birthDateInvalid;
-  const selectedCountry = COUNTRY_DIAL_CODES.find((c) => c.iso2 === form.phoneCountryIso2) ?? DEFAULT_COUNTRY_DIAL_CODE;
+  const canContinueStep0 = form.displayName.trim().length > 0 && displayNameAvailability !== "taken";
+  const canContinueStep1 = form.firstName.trim().length > 0 && form.lastName.trim().length > 0;
+  const canContinueStep2 = !birthDateInvalid;
 
   const goBack = () => {
     setError(null);
@@ -147,70 +107,60 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
       setStep((s) => s - 1);
     }
   };
-  const goNext = () => setStep((s) => Math.min(s + 1, STEP_COUNT - 1));
+  const goNext = () => setStep((s) => Math.min(s + 1, ACCOUNT_STEP));
 
-  const submit = async () => {
+  const submit = async (social: SocialCredential) => {
     setError(null);
     setSubmitting(true);
     try {
-      const dial = COUNTRY_DIAL_CODES.find((c) => c.iso2 === form.phoneCountryIso2)?.dial ?? DEFAULT_COUNTRY_DIAL_CODE.dial;
-      const phoneNumber = form.phoneLocalNumber.trim() ? `${dial} ${form.phoneLocalNumber.trim()}` : null;
-      const input: RegisterInput = {
-        email: form.email.trim(),
-        password: form.password,
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
+      await signUpWithSocial(social, {
         displayName: form.displayName.trim(),
+        firstName: form.firstName.trim() || null,
+        lastName: form.lastName.trim() || null,
         sex: toSex(form.sexChoice),
         birthDate: form.birthDate,
-        // Weight + height are health data (KAN-106): only sent with the explicit BODY_DATA consent.
-        // Without it the account is still created, the measurements can be added later from the profile.
+        declaredLevel: form.declaredLevel,
         weightKg: form.bodyDataConsent ? toNumber(form.weightKg) : null,
         heightCm: form.bodyDataConsent ? toNumber(form.heightCm) : null,
-        declaredLevel: form.declaredLevel,
-        phoneNumber,
         bodyDataConsent: form.bodyDataConsent,
-      };
-      await register(input);
+      });
+      // Success: the store flips to "authenticated" and this screen unmounts.
     } catch (e) {
-      const code = e instanceof ApiError ? e.problem.errorCode : null;
-      if (code === "auth.email-already-used") {
-        setError(t("auth.errorEmailAlreadyUsed"));
-      } else if (code === "auth.username-already-used") {
-        setError(t("auth.errorUsernameAlreadyUsed"));
-      } else if (code === BODY_DATA_CONSENT_REQUIRED_ERROR) {
-        setError(t("auth.errorBodyDataConsentRequired"));
-      } else if (code === "validation.failed" && e instanceof ApiError && e.problem.fieldErrors?.length) {
-        // Surfaces exactly which field(s) the backend rejected instead of a dead-end generic
-        // message - e.g. "email: must be a well-formed email address".
-        setError(`${t("auth.errorGeneric")}\n${e.problem.fieldErrors.join("\n")}`);
-      } else {
-        setError(t("auth.errorGeneric"));
-      }
-      // Prints a fresh stub on the tear-off ticket so the user can try again.
-      setSubmitFailures((count) => count + 1);
-    } finally {
+      setError(accountErrorMessage(e, t));
       setSubmitting(false);
     }
   };
 
+  const onSocialError = () => setError(t("auth.socialLoginError"));
+
   const stepTitles = [
     { title: t("auth.registerStep1Title"), description: t("auth.registerStep1Description") },
-    { title: t("auth.registerStepPasswordTitle"), description: t("auth.registerStepPasswordDescription") },
     { title: t("auth.registerStep2Title"), description: t("auth.registerStep2Description") },
     { title: t("auth.registerStep3Title"), description: t("auth.registerStep3Description") },
     { title: t("auth.registerStep4Title"), description: t("auth.registerStep4Description") },
-    { title: t("auth.registerStepPhoneTitle"), description: t("auth.registerStepPhoneDescription") },
     { title: t("auth.registerStep5Title"), description: t("auth.registerStep5Description") },
+    { title: t("auth.registerStepAccountTitle"), description: t("auth.registerStepAccountDescription") },
   ][step];
 
-  const onPrimaryPress = step === STEP_COUNT - 1 ? submit : goNext;
   const primaryDisabled =
-    submitting ||
-    (step === 0 && !canContinueStep0) ||
-    (step === 1 && !canContinueStep1) ||
-    (step === 2 && !canContinueStep2) ||
-    (step === 3 && !canContinueStep3);
+    (step === 0 && !canContinueStep0) || (step === 1 && !canContinueStep1) || (step === 2 && !canContinueStep2);
+
+  const socialPill = (icon: "logo-apple" | "logo-google", label: string, onPress: () => void, testID?: string) => (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={submitting}
+      style={({ pressed }) => [
+        styles.socialPill,
+        { backgroundColor: tokens.accent },
+        (pressed || submitting) && { opacity: 0.7 },
+      ]}>
+      <Ionicons name={icon} size={19} color={tokens.onAccent} />
+      <Text numberOfLines={1} style={[styles.socialPillLabel, { color: tokens.onAccent }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -220,9 +170,6 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl }]}
         keyboardShouldPersistTaps="handled">
         <View style={{ width: "100%", gap: spacing.xl }}>
-          {/* Back arrow shown on every step now, including the first - it routes to Login
-              there (see goBack) instead of only being reachable via the small link under the
-              step-1 footer. */}
           <RegisterStepHeader
             showBack
             onBack={goBack}
@@ -232,98 +179,29 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
             <AuthIntro title={stepTitles.title} description={stepTitles.description} />
 
             {step === 0 && (
-              <View style={{ width: "100%", gap: spacing.lg }}>
-                <View style={{ gap: spacing.xs, width: "100%" }}>
-                  <AuthField
-                    label={t("auth.displayName")}
-                    icon="person-outline"
-                    rightAccessory={<AvailabilityIndicator status={displayNameAvailability} />}>
-                    <AuthTextInput
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      value={form.displayName}
-                      onChangeText={(v) => setForm((c) => ({ ...c, displayName: v }))}
-                      placeholder={t("auth.displayNamePlaceholder")}
-                    />
-                  </AuthField>
-                  {displayNameAvailability === "taken" && (
-                    <Text style={{ color: tokens.error, fontSize: 12 }}>{t("auth.errorUsernameAlreadyUsed")}</Text>
-                  )}
-                  {displayNameAvailability === "available" && (
-                    <Text style={{ color: "#23845b", fontSize: 12 }}>{t("auth.usernameAvailable")}</Text>
-                  )}
-                </View>
-                <View style={{ gap: spacing.xs, width: "100%" }}>
-                  <AuthField
-                    label={t("auth.email")}
-                    icon="mail-outline"
-                    rightAccessory={<AvailabilityIndicator status={emailAvailability} />}>
-                    <AuthTextInput
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      keyboardType="email-address"
-                      value={form.email}
-                      onChangeText={(v) => setForm((c) => ({ ...c, email: v }))}
-                      placeholder={t("auth.emailPlaceholder")}
-                    />
-                  </AuthField>
-                  {showEmailFormatError && (
-                    <Text style={{ color: tokens.error, fontSize: 12 }}>{t("auth.errorEmailInvalidFormat")}</Text>
-                  )}
-                  {!showEmailFormatError && emailAvailability === "taken" && (
-                    <Text style={{ color: tokens.error, fontSize: 12 }}>{t("auth.errorEmailAlreadyUsed")}</Text>
-                  )}
-                  {!showEmailFormatError && emailAvailability === "available" && (
-                    <Text style={{ color: "#23845b", fontSize: 12 }}>{t("auth.emailAvailable")}</Text>
-                  )}
-                </View>
+              <View style={{ gap: spacing.xs, width: "100%" }}>
+                <AuthField
+                  label={t("auth.displayName")}
+                  icon="person-outline"
+                  rightAccessory={<AvailabilityIndicator status={displayNameAvailability} />}>
+                  <AuthTextInput
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    value={form.displayName}
+                    onChangeText={(v) => setForm((c) => ({ ...c, displayName: v }))}
+                    placeholder={t("auth.displayNamePlaceholder")}
+                  />
+                </AuthField>
+                {displayNameAvailability === "taken" && (
+                  <Text style={{ color: tokens.error, fontSize: 12 }}>{t("auth.errorUsernameAlreadyUsed")}</Text>
+                )}
+                {displayNameAvailability === "available" && (
+                  <Text style={{ color: "#23845b", fontSize: 12 }}>{t("auth.usernameAvailable")}</Text>
+                )}
               </View>
             )}
 
             {step === 1 && (
-              <View style={{ width: "100%", gap: spacing.lg }}>
-                <AuthField
-                  label={t("auth.password")}
-                  icon="lock-closed-outline"
-                  rightAccessory={
-                    <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-                      <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={19} color={tokens.textSecondary} />
-                    </Pressable>
-                  }>
-                  <AuthTextInput
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    value={form.password}
-                    onChangeText={(v) => setForm((c) => ({ ...c, password: v }))}
-                    placeholder={t("auth.passwordPlaceholder")}
-                  />
-                </AuthField>
-                <PasswordStrengthMeter password={form.password} />
-                <AuthField
-                  label={t("auth.confirmPassword")}
-                  icon="lock-closed-outline"
-                  rightAccessory={
-                    <Pressable onPress={() => setShowConfirmPassword((v) => !v)} hitSlop={8}>
-                      <Ionicons
-                        name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
-                        size={19}
-                        color={tokens.textSecondary}
-                      />
-                    </Pressable>
-                  }>
-                  <AuthTextInput
-                    secureTextEntry={!showConfirmPassword}
-                    autoCapitalize="none"
-                    value={form.confirmPassword}
-                    onChangeText={(v) => setForm((c) => ({ ...c, confirmPassword: v }))}
-                    placeholder={t("auth.confirmPasswordPlaceholder")}
-                  />
-                </AuthField>
-                {passwordsMismatch && <Text style={{ color: tokens.error, fontSize: 13 }}>{t("auth.errorPasswordMismatch")}</Text>}
-              </View>
-            )}
-
-            {step === 2 && (
               <View style={{ width: "100%", gap: spacing.lg }}>
                 <AuthField label={t("auth.firstName")}>
                   <AuthTextInput
@@ -361,7 +239,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
               </View>
             )}
 
-            {step === 3 && (
+            {step === 2 && (
               <View style={{ width: "100%", gap: spacing.lg }}>
                 <AuthField label={t("auth.birthDate")} icon="calendar-outline">
                   <DateInput
@@ -382,7 +260,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
               </View>
             )}
 
-            {step === 4 && (
+            {step === 3 && (
               <View style={{ width: "100%", gap: spacing.lg }}>
                 <View style={styles.wheelRow}>
                   <View style={styles.wheelColumn}>
@@ -421,80 +299,20 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
                 {/* Explicit BODY_DATA consent (KAN-106). Off by default: leaving it off still lets the
                     user finish signing up, the measurements are simply not sent. */}
                 <View style={[styles.tipCard, styles.consentRow, { backgroundColor: tokens.surface }]}>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={{ color: tokens.textPrimary, fontSize: 14, fontWeight: "600" }}>
-                      {t("privacy.bodyDataConsentTitle")}
-                    </Text>
-                    <Text style={{ color: tokens.textSecondary, fontSize: 12, lineHeight: 17 }}>
-                      {t("privacy.bodyDataConsentExplanation")}
-                    </Text>
-                  </View>
-                  <Switch
+                  <Text style={{ flex: 1, color: tokens.textPrimary, fontSize: 14, fontWeight: "600" }}>
+                    {t("privacy.bodyDataConsentTitle")}
+                  </Text>
+                  <AppSwitch
                     testID="register-body-data-consent"
                     value={form.bodyDataConsent}
                     onValueChange={(v) => setForm((c) => ({ ...c, bodyDataConsent: v }))}
-                    trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
-                    thumbColor={form.bodyDataConsent ? tokens.onAccent : tokens.surface}
+                    accessibilityLabel={t("privacy.bodyDataConsentTitle")}
                   />
                 </View>
               </View>
             )}
 
-            {step === 5 && (
-              <View style={{ width: "100%", gap: spacing.lg }}>
-                <View style={{ gap: spacing.sm, width: "100%" }}>
-                  <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("auth.phoneNumber")}</Text>
-                  {/* Country + number on one row (item 4) - a Modal list rather than an inline
-                      Picker, since @react-native-picker/picker can't be shrunk to row height on
-                      iOS (it's always a full spinning wheel there, mode is Android-only). */}
-                  <View style={[styles.phoneRow, { backgroundColor: tokens.surface, borderColor: tokens.surfaceSecondary }]}>
-                    <Pressable
-                      onPress={() => setCountryPickerOpen(true)}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-                      hitSlop={8}>
-                      <Text style={{ fontSize: 18 }}>{selectedCountry.flag}</Text>
-                      <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{selectedCountry.dial}</Text>
-                      <Ionicons name="chevron-down" size={14} color={tokens.textSecondary} />
-                    </Pressable>
-                    <View style={[styles.phoneDivider, { backgroundColor: tokens.surfaceSecondary }]} />
-                    <AuthTextInput
-                      style={{ flex: 1 }}
-                      keyboardType="phone-pad"
-                      value={form.phoneLocalNumber}
-                      onChangeText={(v) => setForm((c) => ({ ...c, phoneLocalNumber: v }))}
-                      placeholder={t("auth.phoneNumberPlaceholder")}
-                    />
-                  </View>
-                </View>
-
-                <Modal visible={countryPickerOpen} animationType="slide" transparent onRequestClose={() => setCountryPickerOpen(false)}>
-                  <Pressable style={styles.modalBackdrop} onPress={() => setCountryPickerOpen(false)}>
-                    <View style={[styles.modalSheet, { backgroundColor: tokens.surface }]}>
-                      <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700", marginBottom: spacing.sm }}>
-                        {t("auth.countryCode")}
-                      </Text>
-                      <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
-                        {COUNTRY_DIAL_CODES.map((country) => (
-                          <Pressable
-                            key={country.iso2}
-                            onPress={() => {
-                              setForm((c) => ({ ...c, phoneCountryIso2: country.iso2 }));
-                              setCountryPickerOpen(false);
-                            }}
-                            style={styles.countryRow}>
-                            <Text style={{ fontSize: 20 }}>{country.flag}</Text>
-                            <Text style={{ color: tokens.textPrimary, fontSize: 15, flex: 1 }}>{country.name}</Text>
-                            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>{country.dial}</Text>
-                          </Pressable>
-                        ))}
-                      </ScrollView>
-                    </View>
-                  </Pressable>
-                </Modal>
-              </View>
-            )}
-
-            {step === 6 && (
+            {step === 4 && (
               <View style={{ width: "100%", gap: spacing.sm }}>
                 <AuthChoiceRow
                   icon="leaf-outline"
@@ -520,6 +338,32 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
               </View>
             )}
 
+            {step === ACCOUNT_STEP && (
+              <View style={{ width: "100%", gap: spacing.sm }}>
+                {Platform.OS === "ios" && (
+                  <AppleSignInButton
+                    onCredential={(credential: AppleCredentialInput) => submit({ provider: "apple", credential })}
+                    onError={onSocialError}
+                    renderButton={(onPress) => socialPill("logo-apple", t("auth.loginWithApple"), onPress, "register-apple")}
+                  />
+                )}
+                <GoogleSignInButton
+                  onCredential={(idToken) => submit({ provider: "google", idToken })}
+                  onError={onSocialError}
+                  renderButton={(onPress) => socialPill("logo-google", t("auth.loginWithGoogle"), onPress, "register-google")}
+                  fallback={socialPill("logo-google", t("auth.loginWithGoogle"), () =>
+                    showAlert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage")),
+                  )}
+                />
+                {submitting && (
+                  <View style={styles.savingRow}>
+                    <ActivityIndicator color={tokens.textSecondary} />
+                    <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("auth.registerDone")}</Text>
+                  </View>
+                )}
+              </View>
+            )}
+
             {error && <Text style={{ color: tokens.error, fontSize: 13 }}>{error}</Text>}
           </FadeSlideIn>
         </View>
@@ -528,16 +372,10 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
           <RegisterStepFooter
             step={step}
             totalSteps={STEP_COUNT}
-            primaryLabel={step === STEP_COUNT - 1 ? t("auth.finish") : t("auth.continue")}
-            onPrimaryPress={onPrimaryPress}
+            primaryLabel={t("auth.continue")}
+            onPrimaryPress={goNext}
             primaryDisabled={primaryDisabled}
-            primaryLoading={step === STEP_COUNT - 1 && submitting}
-            // Last step: the sign-up is confirmed by tearing off the ticket stub (tap works too).
-            tear={
-              step === STEP_COUNT - 1
-                ? { description: t("auth.registerTearHint"), confirmedLabel: t("auth.registerDone"), resetSignal: submitFailures }
-                : undefined
-            }
+            hidePrimary={step === ACCOUNT_STEP}
           />
           {step === 0 && (
             <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
@@ -576,18 +414,16 @@ const styles = StyleSheet.create({
   consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   wheelRow: { flexDirection: "row", gap: spacing.md, width: "100%" },
   wheelColumn: { flex: 1 },
-  phoneRow: {
+  socialPill: {
+    width: "100%",
+    height: 56,
+    borderRadius: radius.pill,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: spacing.sm,
-    height: 52,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    width: "100%",
+    paddingHorizontal: spacing.lg,
   },
-  phoneDivider: { width: 1, height: "60%" },
-  modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
-  modalSheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.xl, maxHeight: "70%" },
-  countryRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 12 },
+  socialPillLabel: { fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  savingRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingTop: spacing.sm },
 });

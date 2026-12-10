@@ -186,6 +186,7 @@ export function RegisterStepFooter({
   secondaryLabel,
   onSecondaryPress,
   tear,
+  hidePrimary,
 }: {
   step: number;
   totalSteps: number;
@@ -196,12 +197,14 @@ export function RegisterStepFooter({
   secondaryLabel?: string;
   onSecondaryPress?: () => void;
   tear?: { description: string; confirmedLabel: string; resetSignal: number };
+  /** The step draws its own actions (sign-up's Apple/Google step): only the progress bar stays. */
+  hidePrimary?: boolean;
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   return (
     <View style={{ gap: spacing.md, width: "100%" }}>
-      {tear ? (
+      {hidePrimary ? null : tear ? (
         <TearButton
           icon="person-add-outline"
           label={primaryLabel}

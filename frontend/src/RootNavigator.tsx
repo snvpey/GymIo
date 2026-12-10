@@ -90,6 +90,13 @@ export function RootNavigator() {
     };
   }, [status]);
 
+  // Signed out (logout, deleted account, rejected token): the query cache is persisted to disk,
+  // so wipe it or the next account on this device would start from the previous one's profile,
+  // consents and Home cards.
+  useEffect(() => {
+    if (status === "unauthenticated") queryClient.clear();
+  }, [status, queryClient]);
+
   // First connection: nothing is cached yet, so fetch the main tabs' data now (GYM-123).
   useEffect(() => {
     if (status === "authenticated") prefetchMainData(queryClient);
@@ -116,7 +123,7 @@ export function RootNavigator() {
           link={accountLink}
           onDone={(afterReset) => {
             clearAccountLink();
-            if (afterReset) setAuthInitialMode("login");
+            if (afterReset) setAuthInitialMode("welcome");
             setAccountLink(null);
           }}
         />

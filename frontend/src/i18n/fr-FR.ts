@@ -77,6 +77,8 @@ export default {
     devAdminLogin: "Connexion démo (dev)",
     registerStep1Title: "Crée ton compte",
     registerStep1Description: "Choisis ton nom d’utilisateur pour démarrer ton suivi.",
+    registerStepAccountTitle: "Dernière étape",
+    registerStepAccountDescription: "Relie ton compte Apple ou Google pour enregistrer ton profil. Aucun mot de passe à retenir.",
     registerStepPasswordTitle: "Sécurise ton compte",
     registerStepPasswordDescription: "Choisis un mot de passe d’au moins 8 caractères.",
     registerStep2Title: "Faisons connaissance",

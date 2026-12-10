@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -35,6 +34,7 @@ import { RowDivider, Section } from "@/components/Section";
 import { ExerciseSearchResult, useExerciseSearch } from "./exerciseSearch";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button } from "@/components/Button";
+import { AppSwitch } from "@/components/AppSwitch";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { WarpModal } from "@/components/motion/Warp";
 import { SearchField } from "@/components/motion/SearchField";
@@ -794,15 +794,7 @@ export function CreateExerciseForm({
             </Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("exercises.bodyweightToggleHint")}</Text>
           </View>
-          <Switch
-            value={bodyweight}
-            onValueChange={setBodyweight}
-            // Same fix as PrivacyTab's consent switches: an explicit thumbColor per state so the
-            // thumb never blends into a same-toned track (notably the near-white "on" track in
-            // dark mode against the OS-default light thumb).
-            trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
-            thumbColor={bodyweight ? tokens.onAccent : tokens.surface}
-          />
+          <AppSwitch value={bodyweight} onValueChange={setBodyweight} />
         </View>
 
         {error && <Text style={{ color: tokens.error, marginTop: spacing.sm }}>{error}</Text>}

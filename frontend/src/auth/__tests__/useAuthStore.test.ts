@@ -12,15 +12,25 @@ jest.mock("@/utils/secureStorage", () => {
   };
 });
 jest.mock("@/services/authService", () => ({
-  authService: { me: jest.fn(), login: jest.fn(), register: jest.fn(), loginWithGoogle: jest.fn() },
+  authService: { me: jest.fn(), login: jest.fn(), register: jest.fn(), loginWithGoogle: jest.fn(), loginWithApple: jest.fn() },
+}));
+jest.mock("@/services/userService", () => ({
+  userService: { updateProfile: jest.fn(async () => ({})), recordBodyMeasurement: jest.fn(async () => ({})) },
+}));
+jest.mock("@/services/privacyService", () => ({
+  BODY_DATA_CONSENT: "BODY_DATA",
+  privacyService: { updateConsent: jest.fn(async () => ({})) },
 }));
 
 import { secureStorage } from "@/utils/secureStorage";
 import { authService } from "@/services/authService";
+import { userService } from "@/services/userService";
+import { privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { isTokenRejected, useAuthStore } from "../useAuthStore";
 
 const TOKEN_KEY = "gymio.auth.token";
+const USER_KEY = "gymio.auth.user";
 const storage = (secureStorage as unknown as { __store: Map<string, string> }).__store;
 const me = authService.me as jest.Mock;
 const login = authService.login as jest.Mock;
@@ -50,6 +60,24 @@ describe("useAuthStore", () => {
     expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", token: "stored-token", user: USER });
   });
 
+  it("restoreSession opens the app with the cached user before /auth/me answers", async () => {
+    storage.set(TOKEN_KEY, "stored-token");
+    storage.set(USER_KEY, JSON.stringify(USER));
+    let answer: (user: unknown) => void = () => {};
+    me.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    const restoring = useAuthStore.getState().restoreSession();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", token: "stored-token", user: USER });
+
+    const fresh = { ...USER, displayName: "Alice B" };
+    answer(fresh);
+    await restoring;
+    expect(useAuthStore.getState().user).toEqual(fresh);
+    expect(JSON.parse(storage.get(USER_KEY) ?? "null")).toEqual(fresh);
+  });
+
   it.each([401, 403])("restoreSession drops the token when /auth/me answers %i", async (status) => {
     storage.set(TOKEN_KEY, "expired-token");
     me.mockRejectedValue(new ApiError({ status }));
@@ -58,6 +86,57 @@ describe("useAuthStore", () => {
 
     expect(useAuthStore.getState()).toMatchObject({ status: "unauthenticated", token: null, user: null });
     expect(storage.has(TOKEN_KEY)).toBe(false);
+    expect(storage.has(USER_KEY)).toBe(false);
+  });
+
+  it("signUpWithSocial signs in with Google, saves the profile, then authenticates", async () => {
+    (authService.loginWithGoogle as jest.Mock).mockResolvedValue({ accessToken: "g-token", user: USER });
+    me.mockResolvedValue(USER);
+    useAuthStore.setState({ status: "unauthenticated" });
+
+    await useAuthStore.getState().signUpWithSocial(
+      { provider: "google", idToken: "id-token" },
+      {
+        displayName: "alice",
+        firstName: "Alice",
+        lastName: "B",
+        sex: null,
+        birthDate: null,
+        declaredLevel: "BEGINNER",
+        weightKg: 60,
+        heightCm: 170,
+        bodyDataConsent: true,
+      },
+    );
+
+    expect(storage.get(TOKEN_KEY)).toBe("g-token");
+    expect(userService.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ displayName: "alice", declaredLevel: "BEGINNER" }));
+    expect(privacyService.updateConsent).toHaveBeenCalledWith("BODY_DATA", true);
+    expect(userService.recordBodyMeasurement).toHaveBeenCalledWith({ weightKg: 60, heightCm: 170 });
+    expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", token: "g-token" });
+  });
+
+  it("signUpWithSocial without the body data consent never sends the measurements", async () => {
+    (authService.loginWithGoogle as jest.Mock).mockResolvedValue({ accessToken: "g-token", user: USER });
+    me.mockResolvedValue(USER);
+
+    await useAuthStore.getState().signUpWithSocial(
+      { provider: "google", idToken: "id-token" },
+      {
+        displayName: "alice",
+        firstName: null,
+        lastName: null,
+        sex: null,
+        birthDate: null,
+        declaredLevel: null,
+        weightKg: null,
+        heightCm: null,
+        bodyDataConsent: false,
+      },
+    );
+
+    expect(privacyService.updateConsent).not.toHaveBeenCalled();
+    expect(userService.recordBodyMeasurement).not.toHaveBeenCalled();
   });
 
   it("restoreSession keeps the session when the backend is unreachable", async () => {

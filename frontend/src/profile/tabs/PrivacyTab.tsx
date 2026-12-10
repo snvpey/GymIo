@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppSwitch } from "@/components/AppSwitch";
 import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -322,11 +323,9 @@ function ConsentRow({
           <Text style={[styles.consentState, { color: tokens.textSecondary }]} accessibilityLiveRegion="polite">
             {stateLabel}
           </Text>
-          <Switch
+          <AppSwitch
             value={granted}
             onValueChange={(value) => (value ? openCard() : onChange(false))}
-            trackColor={{ false: tokens.surfaceSecondary, true: tokens.accent }}
-            thumbColor={granted ? tokens.onAccent : tokens.surface}
             accessibilityLabel={label}
           />
         </Pressable>

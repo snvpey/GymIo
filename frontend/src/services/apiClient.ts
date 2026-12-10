@@ -59,6 +59,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+/**
+ * Fire-and-forget request on a cheap public endpoint (the one Render's health check uses), only
+ * to wake the backend up early. The answer and any error are ignored.
+ */
+export function warmUpBackend(): void {
+  if (typeof fetch !== "function") return;
+  fetch(`${API_BASE_URL}/privacy/policy-version`).catch(() => {});
+}
+
 export const apiClient = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body: unknown) =>

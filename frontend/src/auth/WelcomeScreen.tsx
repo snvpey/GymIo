@@ -35,18 +35,11 @@ type Mode = "initial" | "signin";
 /**
  * Landing screen for signed-out users — full-bleed looping video, GYMIO wordmark, and either the
  * "create account" CTA or (once "Sign in" is tapped) the sign-in options, matching the Hinge
- * reference the design was pulled from. E-mail is wired everywhere. Google: web (KAN-30) and
- * native once GOOGLE_CLIENT_ID (backend) and, on iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID are set.
- * Apple: iOS only. Phone (and Google when not configured) surface a "coming soon" notice instead
+ * reference the design was pulled from. No e-mail + password: Apple (iOS) or Google only.
+ * Google needs GOOGLE_CLIENT_ID (backend) and, on iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID. Phone (and Google when not configured) surface a "coming soon" notice instead
  * of failing silently.
  */
-export function WelcomeScreen({
-  onGoToRegister,
-  onGoToEmailLogin,
-}: {
-  onGoToRegister: () => void;
-  onGoToEmailLogin: () => void;
-}) {
+export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }) {
   const { t } = useTranslation();
   const { mode: themeMode } = useTheme();
   const insets = useSafeAreaInsets();
@@ -157,20 +150,8 @@ export function WelcomeScreen({
 
           {mode === "signin" && (
             <View style={{ width: "100%", gap: spacing.sm }}>
-              {/* The only provider wired to the backend today: e-mail or username + password. */}
-              <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
-                <Pressable
-                  testID="welcome-email-login"
-                  onPress={onGoToEmailLogin}
-                  style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
-                  <Ionicons name="mail-outline" size={19} color="#000000" />
-                  <Text numberOfLines={1} style={styles.pillButtonLabel}>
-                    {t("account.loginWithEmail")}
-                  </Text>
-                </Pressable>
-              </FadeSlideIn>
               {Platform.OS === "ios" && (
-                <FadeSlideIn index={1} distance={16} style={{ width: "100%" }}>
+                <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
                   <AppleSignInButton
                     onCredential={onAppleCredential}
                     onError={onSocialError}
@@ -178,7 +159,7 @@ export function WelcomeScreen({
                   />
                 </FadeSlideIn>
               )}
-              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
+              <FadeSlideIn index={Platform.OS === "ios" ? 1 : 0} distance={16} style={{ width: "100%" }}>
                 <GoogleSignInButton
                   onCredential={onGoogleCredential}
                   onError={onSocialError}
@@ -186,7 +167,7 @@ export function WelcomeScreen({
                   fallback={socialPill("logo-google", t("auth.loginWithGoogle"), notifyComingSoon)}
                 />
               </FadeSlideIn>
-              <FadeSlideIn index={Platform.OS === "ios" ? 3 : 2} distance={16} style={{ width: "100%" }}>
+              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
                 <Pressable
                   onPress={notifyComingSoon}
                   style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>

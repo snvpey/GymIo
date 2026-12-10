@@ -15,6 +15,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { WarpProvider, WarpStage } from "@/components/motion/Warp";
 import { GlobalFetchBar } from "@/components/motion/GlobalFetchBar";
 import { useOfflineSyncManager } from "@/sessions/offlineSetQueue";
+import { warmUpBackend } from "@/services/apiClient";
 
 // gcTime must be at least as long as the persister's maxAge below, or React Query garbage-collects
 // a query from memory before it ever gets persisted to disk (the default 5 minutes is far too
@@ -34,13 +35,34 @@ const asyncStoragePersister = createAsyncStoragePersister({
   key: "gymio.queryCache.v1",
 });
 
-// Only reference/stable-ish data gets written to disk ("stocke aussi les exercices localement"):
-// the exercise catalog, muscle list, workout templates, and a session's own detail (so an active
-// or just-finished session is still viewable if the app is reopened offline). Deliberately
-// excludes one-off, high-cardinality, or truly live queries - a name/muscle-filtered exercise
-// search, the profile, performance stats - which would either bloat storage with results that are
-// rarely revisited or show stale numbers offline where staleness actually matters.
-const PERSISTED_QUERY_KEY_PREFIXES = new Set(["muscles", "exercises-all", "exercise", "workout", "session"]);
+// Written to disk so a cold start paints from the last known values instead of a loader, then
+// refreshes in the background (speed over freshness, like a home "snapshot"):
+// - reference data: exercise catalog, muscle list, workout templates, a session's own detail
+//   (an active or just-finished session stays viewable offline);
+// - what gates or fills the first screen: consents + policy version (TermsGate used to show the
+//   loader on every launch until both answered), profile, and the Home cards.
+// Still excluded: one-off, high-cardinality queries (a name/muscle-filtered exercise search).
+// Everything is cleared on sign-out (RootNavigator), so nothing leaks to the next account.
+const PERSISTED_QUERY_KEY_PREFIXES = new Set([
+  "muscles",
+  "exercises-all",
+  "exercise",
+  "workout",
+  "workouts",
+  "session",
+  "consents",
+  "policyVersion",
+  "profile",
+  "muscle-statistics",
+  "top-records",
+  "streak",
+  "home-activity-window",
+]);
+
+// The free Render backend falls asleep after 15 minutes and takes up to a minute to wake up. Ping
+// it as soon as the app starts, so it is awake by the time the first real request goes out
+// (sign-in, the Home refresh...) instead of that request paying for the wake-up.
+warmUpBackend();
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
