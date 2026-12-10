@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, ViewStyle } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { radius } from "@/theme/tokens";
 
 /** A pulsing placeholder block - the shared primitive behind every skeleton loading state (item
  * 4: a loading animation that hints at the content's shape, instead of a bare spinner floating
@@ -31,5 +32,5 @@ export function SkeletonBlock({ style }: { style?: ViewStyle | ViewStyle[] }) {
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: 8 },
+  base: { borderRadius: radius.md },
 });

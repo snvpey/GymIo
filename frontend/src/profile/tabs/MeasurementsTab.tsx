@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { Ionicons } from "@expo/vector-icons";
@@ -360,9 +360,9 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  subTabsBar: { flexDirection: "row", borderRadius: 12, padding: spacing.xs, gap: spacing.xs },
-  subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: 10 },
-  summaryCard: { borderRadius: 22, padding: spacing.lg, gap: spacing.md },
+  subTabsBar: { flexDirection: "row", borderRadius: radius.md, padding: spacing.xs, gap: spacing.xs },
+  subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: radius.md },
+  summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   summaryDate: { color: "#b9b7b2", fontSize: 12 },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
   summaryStat: { gap: PROFILE_LABEL_GAP },
@@ -373,9 +373,9 @@ const styles = StyleSheet.create({
   chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },
   barsRow: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-end", height: 86 },
-  bar: { flex: 1, borderRadius: 6, minWidth: 4 },
+  bar: { flex: 1, borderRadius: radius.md, minWidth: 4 },
   recentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
-  recentIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  recentIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   addButton: {},
   consentCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   consentActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },

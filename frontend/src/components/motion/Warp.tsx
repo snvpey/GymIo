@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { radius } from "@/theme/tokens";
 
 /**
  * "Warp overlay" (motion.dev react-warp-overlay): when an overlay opens, the whole app behind it
@@ -131,7 +132,7 @@ export function WarpModal({
 }
 
 const styles = StyleSheet.create({
-  warped: { borderRadius: 28, overflow: "hidden" },
+  warped: { borderRadius: radius.lg, overflow: "hidden" },
   overlay: { flex: 1, justifyContent: "center", padding: 16 },
   overlayTop: { justifyContent: "flex-start", paddingTop: 72 },
   overlayBottom: { justifyContent: "flex-end", padding: 0 },

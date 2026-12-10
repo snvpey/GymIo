@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   marker: {
     width: 4,
     height: 32,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
   textColumn: {
     flex: 1,

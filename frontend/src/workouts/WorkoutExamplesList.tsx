@@ -193,10 +193,10 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, minHeight: 68 },
   rowText: { flex: 1, gap: 2, paddingVertical: spacing.md },
-  addButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  addButton: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   exercises: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.sm },
   exerciseRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  thumb: { width: 36, height: 36, borderRadius: radius.sm, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  thumb: { width: 36, height: 36, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   thumbImage: { width: "100%", height: "100%" },
   pressed: { opacity: 0.7 },
 });

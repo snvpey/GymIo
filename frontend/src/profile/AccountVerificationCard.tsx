@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { authService } from "@/services/authService";
 import { accountErrorMessage } from "@/auth/accountErrors";
@@ -245,16 +245,16 @@ const ROW_ICON_SIZE = 34;
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  rowIcon: { width: ROW_ICON_SIZE, height: ROW_ICON_SIZE, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowIcon: { width: ROW_ICON_SIZE, height: ROW_ICON_SIZE, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   rowTextColumn: { flex: 1, gap: spacing.xs },
   rowLabel: { fontSize: 13, fontWeight: "600" },
-  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
+  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill },
   // Lines the sub-block up with the row text, right after the icon and its gap.
   subBlock: { paddingLeft: ROW_ICON_SIZE + spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
   linkRow: { flexDirection: "row", gap: spacing.lg, flexWrap: "wrap" },
   separator: { height: StyleSheet.hairlineWidth, marginVertical: spacing.md },
   form: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 15 },
   codeInput: { letterSpacing: 4, fontSize: 18, fontWeight: "600" },
   actions: { flexDirection: "row", gap: spacing.sm },
   action: { flex: 1 },

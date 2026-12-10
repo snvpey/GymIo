@@ -372,7 +372,7 @@ function GhostPreview({ kind }: { kind: "muscles" | "records" | "activity" }) {
 // GYM-135 type scale: nothing under 12 pt, labels in sentence case (no tracked ALL CAPS).
 const styles = StyleSheet.create({
   ghost: { width: "100%", gap: spacing.sm, marginTop: spacing.sm },
-  ghostLine: { height: 10, borderRadius: 5 },
+  ghostLine: { height: 10, borderRadius: radius.pill },
   ghostCaption: { textAlign: "center", marginTop: spacing.xs },
   eyebrow: {
     fontSize: 13,
@@ -430,13 +430,13 @@ const styles = StyleSheet.create({
   },
   gauge: {
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.pill,
     width: "100%",
     overflow: "hidden",
   },
   gaugeFill: {
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.pill,
   },
   vaultTitleRow: {
     flexDirection: "row",
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   recordRankBadge: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
   },
   activityBar: {
     height: 13,
-    borderRadius: 3,
+    borderRadius: radius.md,
     width: "100%",
   },
   activityLegend: {
@@ -514,6 +514,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   legendScale: { flexDirection: "row", alignItems: "center", gap: 4 },
-  legendSwatch: { width: 10, height: 10, borderRadius: 2 },
+  legendSwatch: { width: 10, height: 10, borderRadius: radius.md },
   legendText: { fontSize: 12 },
 });

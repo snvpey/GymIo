@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { radius } from "@/theme/tokens";
 
 const TRACK_WIDTH = 68;
 const TRACK_HEIGHT = 36;
@@ -75,7 +76,7 @@ export function ThemeSwitch() {
 const styles = StyleSheet.create({
   track: { width: TRACK_WIDTH, height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, padding: INSET, justifyContent: "center" },
   stars: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
-  star: { position: "absolute", width: 3, height: 3, borderRadius: 2, backgroundColor: "#FFFFFF" },
+  star: { position: "absolute", width: 3, height: 3, borderRadius: radius.pill, backgroundColor: "#FFFFFF" },
   thumb: {
     width: THUMB,
     height: THUMB,

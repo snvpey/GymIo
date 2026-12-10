@@ -8,7 +8,7 @@ import { spacing } from "@/theme/tokens";
  * the shared tokens.accent like every other screen.
  */
 export const PROFILE_BACKGROUND_LIGHT = "#f4f1ec";
-export const PROFILE_CARD_RADIUS = 16;
+export const PROFILE_CARD_RADIUS = 20; // GYM-137: same as radius.lg (cards)
 
 // Spacing rules for every profile screen (GYM-124), all taken from the shared spacing scale
 // (4 / 8 / 12 / 16 / 24 / 32): text never sits closer than 16 to a card or screen edge, rows breathe

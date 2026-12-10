@@ -250,9 +250,9 @@ const styles = StyleSheet.create({
     padding: 14,
     width: "100%",
   },
-  radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  radioInner: { width: 10, height: 10, borderRadius: 5 },
+  radioOuter: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  radioInner: { width: 10, height: 10, borderRadius: radius.pill },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
-  backCircle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  backCircle: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   segment: { flex: 1, height: 4, borderRadius: radius.pill },
 });

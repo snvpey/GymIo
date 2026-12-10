@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 10,
   },
-  statusIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  statusIcon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   info: { flex: 1, minWidth: 0, gap: 2 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   statusLabel: { fontSize: 13, fontWeight: "600", flexShrink: 1 },
@@ -239,6 +239,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 6,
   },
-  compactDot: { width: 8, height: 8, borderRadius: 4 },
+  compactDot: { width: 8, height: 8, borderRadius: radius.pill },
   compactLabel: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
 });

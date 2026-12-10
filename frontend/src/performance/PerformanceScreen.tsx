@@ -364,7 +364,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     <>
       <FadeSlideIn index={0}>
         <Card onPress={onViewAllAchievements} style={styles.achievementsAccessCard}>
-          <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 42, height: 42, borderRadius: 21 }]}>
+          <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 42, height: 42, borderRadius: radius.pill }]}>
             <Ionicons name="trophy-outline" size={22} color={tokens.textPrimary} />
           </View>
           <View style={{ flex: 1 }}>
@@ -413,7 +413,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
                   : null;
               return (
                 <Card key={session.id} onPress={() => setDetailSessionId(session.id)} style={styles.dayCard}>
-                  <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 36, height: 36, borderRadius: 18 }]}>
+                  <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 36, height: 36, borderRadius: radius.pill }]}>
                     <Ionicons name="barbell-outline" size={18} color={tokens.textPrimary} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -1018,13 +1018,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { ...typography.headline },
   row: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: typography.body.fontSize },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: typography.body.fontSize },
   filterRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
   achievementCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   achievementBadge: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1034,7 +1034,7 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center" },
   modalCard: { width: "88%", maxHeight: "75%", borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
   modalHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs },
-  closeButton: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: 30, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   modalResults: { marginBottom: spacing.sm },
   detailExerciseBlock: { marginBottom: spacing.md },
   metricsRow: { flexDirection: "row", gap: spacing.sm },
@@ -1047,14 +1047,14 @@ const styles = StyleSheet.create({
   weekdayLabel: { width: "14.28%", textAlign: "center", fontSize: typography.caption.fontSize },
   calendarGrid: { flexDirection: "row", flexWrap: "wrap" },
   calendarCell: { width: "14.28%", alignItems: "center", paddingVertical: 4 },
-  calendarDay: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  calendarDay: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   calendarLegend: { flexDirection: "row", gap: spacing.md, marginTop: spacing.sm },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5 },
+  legendDot: { width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5 },
   changePill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
   muscleBarLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
-  muscleBarTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  muscleBarFill: { height: 6, borderRadius: 3 },
+  muscleBarTrack: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
+  muscleBarFill: { height: 6, borderRadius: radius.pill },
   selectorRow: { flexDirection: "row", gap: spacing.sm },
   selectorColumn: { flex: 1, gap: 6 },
   selectorField: {
