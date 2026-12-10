@@ -554,7 +554,7 @@ function ExerciseDetailView({
             )}
 
             {detail.mediaAttribution && (
-              <Text style={{ color: tokens.textTertiary, fontSize: 11, textAlign: "center" }}>{detail.mediaAttribution}</Text>
+              <Text style={{ color: tokens.textTertiary, fontSize: 12, textAlign: "center" }}>{detail.mediaAttribution}</Text>
             )}
           </FadeSlideIn>
         </ScrollView>
@@ -819,7 +819,7 @@ export function CreateExerciseForm({
 
 const styles = StyleSheet.create({
   detailScroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  detailName: { fontSize: 28, fontWeight: "700", lineHeight: 34 },
+  detailName: { fontSize: 34, fontWeight: "700", lineHeight: 41 },
   mediaFrame: { backgroundColor: "#FFFFFF", borderRadius: radius.lg, overflow: "hidden", height: 260, alignItems: "center", justifyContent: "center" },
   mediaImage: { width: "100%", height: "100%" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
@@ -904,7 +904,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.caption.fontSize,
     fontWeight: "600",
-    letterSpacing: 0.4,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },

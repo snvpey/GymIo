@@ -240,11 +240,11 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700", marginBottom: spacing.xs },
+  introTitle: { fontSize: 22, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS },
-  input: { fontSize: 16, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
+  input: { fontSize: 15, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },

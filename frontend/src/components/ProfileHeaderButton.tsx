@@ -275,5 +275,5 @@ const styles = StyleSheet.create({
   menuHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   menuDivider: { height: StyleSheet.hairlineWidth, marginVertical: spacing.xs },
   menuRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.lg },
-  menuLabel: { flex: 1, fontSize: 16 },
+  menuLabel: { flex: 1, fontSize: 15 },
 });

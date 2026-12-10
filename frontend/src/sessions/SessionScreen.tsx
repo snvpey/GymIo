@@ -767,7 +767,7 @@ function SessionExerciseCard({
                   {pendingSync ? (
                     <Ionicons name="cloud-upload-outline" size={13} color={confirmed ? tokens.onAccent : tokens.textTertiary} />
                   ) : (
-                    <Text style={{ color: confirmed ? tokens.onAccent : tokens.textSecondary, fontSize: 14, fontWeight: "600" }}>{row + 1}</Text>
+                    <Text style={{ color: confirmed ? tokens.onAccent : tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>{row + 1}</Text>
                   )}
                 </View>
                 <Text
@@ -934,7 +934,7 @@ const styles = StyleSheet.create({
   colCheck: { width: 36 },
   previousText: { fontSize: 12, textAlign: "center", fontVariant: ["tabular-nums"] },
   valueBox: { height: 38, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  valueInput: { fontSize: 16, fontWeight: "600", textAlign: "center", padding: 0, minWidth: 36, fontVariant: ["tabular-nums"] },
+  valueInput: { fontSize: 15, fontWeight: "600", textAlign: "center", padding: 0, minWidth: 36, fontVariant: ["tabular-nums"] },
   check: { height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   rowActions: { flexDirection: "row", justifyContent: "space-between" },
   rowAction: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36, paddingHorizontal: spacing.xs },

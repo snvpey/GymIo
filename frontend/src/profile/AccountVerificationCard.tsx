@@ -15,7 +15,7 @@ function StatusChip({ ok, label }: { ok: boolean; label: string }) {
   return (
     <View style={[styles.chip, { backgroundColor: ok ? "#23845b22" : "#f5a52422" }]}>
       <Ionicons name={ok ? "checkmark-circle" : "alert-circle"} size={13} color={ok ? "#23845b" : "#b7791f"} />
-      <Text style={{ color: ok ? "#23845b" : "#b7791f", fontSize: 11, fontWeight: "700" }}>{label}</Text>
+      <Text style={{ color: ok ? "#23845b" : "#b7791f", fontSize: 12, fontWeight: "700" }}>{label}</Text>
     </View>
   );
 }
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   separator: { height: StyleSheet.hairlineWidth, marginVertical: spacing.md },
   form: { gap: spacing.sm },
   input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 15 },
-  codeInput: { letterSpacing: 4, fontSize: 18, fontWeight: "600" },
+  codeInput: { letterSpacing: 4, fontSize: 17, fontWeight: "600" },
   actions: { flexDirection: "row", gap: spacing.sm },
   action: { flex: 1 },
 });

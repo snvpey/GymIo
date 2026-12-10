@@ -181,7 +181,7 @@ export function ProfileHomeScreen() {
 const styles = StyleSheet.create({
   hero: { backgroundColor: PROFILE_SUMMARY_CARD_BG, paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
   heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 44 },
-  heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "700" },
+  heroTitle: { color: "#FFFFFF", fontSize: 34, fontWeight: "700" },
   heroIconButton: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
   heroIdentity: { alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   avatarRing: {

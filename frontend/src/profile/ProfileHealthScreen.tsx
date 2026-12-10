@@ -140,14 +140,14 @@ export function HealthSettings() {
             <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
               <View style={styles.dataRow}>
                 <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("health.stepsLabel")}</Text>
-                <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>
+                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>
                   {stepsQuery.data ? stepsQuery.data.steps : t("health.noData")}
                 </Text>
               </View>
               <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
               <View style={styles.dataRow}>
                 <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("health.weightLabel")}</Text>
-                <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>
+                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>
                   {weightQuery.data ? `${weightQuery.data.weightKg} kg` : t("health.noData")}
                 </Text>
               </View>
@@ -223,10 +223,10 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   summaryIconRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  summaryTitle: { color: "#ffffff", fontSize: 16, fontWeight: "700" },
+  summaryTitle: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
   summaryIntro: { color: "#b9b7b2", fontSize: 13, lineHeight: 18 },
   connectButton: { marginTop: spacing.sm },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   dataRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.xs },
   divider: { height: 1, marginVertical: spacing.xs },

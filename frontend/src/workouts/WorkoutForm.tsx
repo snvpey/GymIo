@@ -531,7 +531,7 @@ function ExerciseRow({
 
 const styles = StyleSheet.create({
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  titleInput: { fontSize: 30, fontWeight: "800", paddingVertical: spacing.xs, minHeight: 48 },
+  titleInput: { fontSize: 34, fontWeight: "800", paddingVertical: spacing.xs, minHeight: 48 },
   detailsToggle: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", minHeight: 32 },
   detailsCard: { borderRadius: radius.lg, overflow: "hidden", marginTop: spacing.xs },
   detailsField: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 4 },
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   fieldsRow: { flexDirection: "row", gap: spacing.sm },
   fieldCell: { flex: 1, minWidth: 0, gap: 4 },
   fieldLabel: { fontSize: 12, fontWeight: "500" },
-  fieldInput: { height: 40, borderRadius: radius.md, textAlign: "center", fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"], paddingHorizontal: 4, minWidth: 0 },
+  fieldInput: { height: 40, borderRadius: radius.md, textAlign: "center", fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"], paddingHorizontal: 4, minWidth: 0 },
   dragging: { elevation: 6, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, zIndex: 10 },
   pressed: { opacity: 0.7 },
 });

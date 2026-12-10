@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   },
   chip: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   texts: { flex: 1, gap: 2 },
-  label: { fontSize: 16, fontWeight: "700" },
+  label: { fontSize: 15, fontWeight: "700" },
   description: { fontSize: 12, opacity: 0.75 },
   perforation: { width: 8, justifyContent: "space-evenly", alignItems: "center", paddingVertical: 4 },
   hole: { width: 4, height: 4, borderRadius: radius.pill },

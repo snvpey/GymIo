@@ -156,7 +156,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
               {FREE_BENEFIT_KEYS.map((key) => (
                 <View key={key} style={styles.benefitRow}>
                   <Ionicons name="checkmark-circle" size={16} color="#23845b" />
-                  <Text style={{ color: tokens.textPrimary, fontSize: 14, flex: 1 }}>{t(key)}</Text>
+                  <Text style={{ color: tokens.textPrimary, fontSize: 13, flex: 1 }}>{t(key)}</Text>
                 </View>
               ))}
             </View>
@@ -196,7 +196,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                   color={consent.granted ? "#23845b" : tokens.textTertiary}
                 />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: tokens.textPrimary, fontSize: 14 }}>
+                  <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>
                     {t(
                       CONSENT_TYPES.find((c) => c.type === consent.consentType)?.labelKey ??
                         HISTORY_ONLY_CONSENT_LABELS[consent.consentType] ??
@@ -302,7 +302,7 @@ function ConsentRow({
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700" },
+  introTitle: { fontSize: 22, fontWeight: "700" },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   groupCard: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
