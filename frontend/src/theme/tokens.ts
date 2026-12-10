@@ -89,4 +89,8 @@ export const typography = {
   body: { fontSize: 17, fontWeight: "400" as const },
   callout: { fontSize: 15, fontWeight: "400" as const },
   caption: { fontSize: 13, fontWeight: "400" as const },
+  // GYM-135: smallest size allowed in the app (legends, attributions). Nothing goes below 12.
+  footnote: { fontSize: 12, fontWeight: "500" as const },
+  // Big numbers (stats, counters).
+  keyFigure: { fontSize: 40, fontWeight: "700" as const },
 };

@@ -161,5 +161,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   disabled: { opacity: 0.5 },
-  label: { fontSize: 16, fontWeight: "700" },
+  label: { fontSize: 15, fontWeight: "700" },
 });

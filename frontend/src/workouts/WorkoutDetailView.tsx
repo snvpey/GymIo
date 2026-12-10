@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   roundButton: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
-  name: { fontSize: 32, fontWeight: "800", lineHeight: 38 },
+  name: { fontSize: 34, fontWeight: "800", lineHeight: 41 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, rowGap: spacing.xs },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   exerciseRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },

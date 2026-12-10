@@ -168,7 +168,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   // closes the card: the rest of the app keeps working without body data.
   const consentPrompt = (
     <View testID="body-data-consent-prompt" style={[styles.consentCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-      <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>{t("privacy.bodyDataConsentTitle")}</Text>
+      <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>{t("privacy.bodyDataConsentTitle")}</Text>
       <Text style={{ color: tokens.textSecondary, fontSize: 13, lineHeight: 18 }}>{t("privacy.bodyDataConsentExplanation")}</Text>
       <Text style={{ color: tokens.textSecondary, fontSize: 12, lineHeight: 17 }}>{t("privacy.bodyDataConsentRevocable")}</Text>
       <View style={styles.consentActions}>
@@ -366,9 +366,9 @@ const styles = StyleSheet.create({
   summaryDate: { color: "#b9b7b2", fontSize: 12 },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
   summaryStat: { gap: PROFILE_LABEL_GAP },
-  summaryStatLabel: { color: "#b9b7b2", fontSize: 11 },
-  summaryStatValue: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
-  summaryStatDelta: { color: PROFILE_POSITIVE_DELTA_ON_DARK, fontSize: 11 },
+  summaryStatLabel: { color: "#b9b7b2", fontSize: 12 },
+  summaryStatValue: { color: "#ffffff", fontSize: 17, fontWeight: "700" },
+  summaryStatDelta: { color: PROFILE_POSITIVE_DELTA_ON_DARK, fontSize: 12 },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },

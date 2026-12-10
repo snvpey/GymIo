@@ -48,7 +48,7 @@ export function AuthIntro({ title, description }: { title: string; description: 
   const { tokens } = useTheme();
   return (
     <View style={{ gap: spacing.sm, width: "100%" }}>
-      <Text style={{ color: tokens.textPrimary, ...typography.largeTitle, fontSize: 28, lineHeight: 34 }}>{title}</Text>
+      <Text style={{ color: tokens.textPrimary, ...typography.largeTitle, fontSize: 34, lineHeight: 41 }}>{title}</Text>
       <Text style={{ color: tokens.textSecondary, ...typography.callout, lineHeight: 21 }}>{description}</Text>
     </View>
   );

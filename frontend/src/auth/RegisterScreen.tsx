@@ -258,7 +258,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
                   <Text style={{ color: tokens.error, fontSize: 12 }}>{t("auth.errorBirthDateInvalid")}</Text>
                 )}
                 <View style={[styles.noteCard, { backgroundColor: tokens.surface }]}>
-                  <Text style={{ color: tokens.textSecondary, fontSize: 16 }}>●</Text>
+                  <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>●</Text>
                   <Text style={{ flex: 1, color: tokens.textSecondary, fontSize: 13, lineHeight: 18 }}>
                     {t("auth.registerStep3Privacy")}
                   </Text>
@@ -297,7 +297,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
                   </View>
                 </View>
                 <View style={[styles.tipCard, { backgroundColor: tokens.surface }]}>
-                  <Text style={{ color: tokens.textSecondary, fontSize: 11, fontWeight: "800", letterSpacing: 0.88 }}>
+                  <Text style={{ color: tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>
                     {t("auth.registerStep4TipLabel")}
                   </Text>
                   <Text style={{ color: tokens.textPrimary, fontSize: 13, lineHeight: 18 }}>{t("auth.registerStep4Tip")}</Text>
@@ -305,7 +305,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
                 {/* Explicit BODY_DATA consent (KAN-106). Off by default: leaving it off still lets the
                     user finish signing up, the measurements are simply not sent. */}
                 <View style={[styles.tipCard, styles.consentRow, { backgroundColor: tokens.surface }]}>
-                  <Text style={{ flex: 1, color: tokens.textPrimary, fontSize: 14, fontWeight: "600" }}>
+                  <Text style={{ flex: 1, color: tokens.textPrimary, fontSize: 13, fontWeight: "600" }}>
                     {t("privacy.bodyDataConsentTitle")}
                   </Text>
                   <AppSwitch
@@ -430,6 +430,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
-  socialPillLabel: { fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  socialPillLabel: { fontSize: 15, fontWeight: "700", flexShrink: 1 },
   savingRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingTop: spacing.sm },
 });

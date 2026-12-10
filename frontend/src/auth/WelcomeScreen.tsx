@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   socialButton: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg },
-  pillButtonLabel: { color: "#000000", fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  pillButtonLabel: { color: "#000000", fontSize: 15, fontWeight: "700", flexShrink: 1 },
   pressed: { opacity: 0.85 },
   linkRow: { width: "100%", alignItems: "center", paddingVertical: spacing.sm },
   linkLabel: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },

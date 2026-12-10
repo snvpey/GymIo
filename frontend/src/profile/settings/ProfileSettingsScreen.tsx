@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   group: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
   rowIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  rowLabel: { fontSize: 16, fontWeight: "500", flexShrink: 0 },
+  rowLabel: { fontSize: 15, fontWeight: "500", flexShrink: 0 },
   rowValue: { flex: 1, fontSize: 15, textAlign: "right" },
   grow: { flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
