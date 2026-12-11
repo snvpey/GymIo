@@ -47,8 +47,10 @@ public class PublicProfileController {
     }
 
     @GetMapping("/api/profiles/search")
-    public List<ProfileSummaryResponse> search(@RequestParam(name = "q", required = false) String query) {
-        return publicProfileService.search(query).stream()
+    public List<ProfileSummaryResponse> search(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @RequestParam(name = "q", required = false) String query) {
+        return publicProfileService.search(authenticatedUser.id(), query).stream()
                 .map(profile -> profile.withAvatarUrl(mediaUrlSigner::toClientUrl))
                 .toList();
     }
@@ -58,7 +60,10 @@ public class PublicProfileController {
      * slashes...) and an encoded slash in a path is refused by the security firewall.
      */
     @GetMapping("/api/profiles/by-username")
-    public PublicProfileResponse getProfile(@RequestParam String username) {
-        return publicProfileService.getProfile(username).withAvatarUrl(mediaUrlSigner::toClientUrl);
+    public PublicProfileResponse getProfile(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @RequestParam String username) {
+        return publicProfileService
+                .getProfile(authenticatedUser.id(), username)
+                .withAvatarUrl(mediaUrlSigner::toClientUrl);
     }
 }

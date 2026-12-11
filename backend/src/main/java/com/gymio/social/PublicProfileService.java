@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Public profile by user name and account search (GYM-165). The access rule lives here, in one
- * place: a private profile exposes only user name and avatar, a public one adds exactly the items
- * its owner ticked. Body weight and measurements are never read by this service.
+ * place: a private profile exposes only user name and avatar, a public one, or a private one seen
+ * by an accepted follower (GYM-166), adds exactly the items its owner ticked. Accounts that
+ * blocked each other neither see nor find each other. Body weight and measurements are never read
+ * by this service.
  */
 @Service
 public class PublicProfileService {
@@ -37,16 +39,25 @@ public class PublicProfileService {
     private final WorkoutSessionRepository workoutSessionRepository;
     private final PerformanceService performanceService;
     private final StatisticsService statisticsService;
+    private final FollowService followService;
+    private final FollowRepository followRepository;
+    private final UserBlockRepository userBlockRepository;
 
     public PublicProfileService(
             UserRepository userRepository,
             WorkoutSessionRepository workoutSessionRepository,
             PerformanceService performanceService,
-            StatisticsService statisticsService) {
+            StatisticsService statisticsService,
+            FollowService followService,
+            FollowRepository followRepository,
+            UserBlockRepository userBlockRepository) {
         this.userRepository = userRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.performanceService = performanceService;
         this.statisticsService = statisticsService;
+        this.followService = followService;
+        this.followRepository = followRepository;
+        this.userBlockRepository = userBlockRepository;
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +68,10 @@ public class PublicProfileService {
     @Transactional
     public PublicProfileSettingsResponse updateSettings(UUID userId, PublicProfileSettingsRequest request) {
         User user = requireUser(userId);
+        if (request.publicProfile() && !user.isPublicProfile()) {
+            // A public account is followed without a request: pending ones become accepted (GYM-166).
+            followRepository.acceptAllPending(userId, FollowStatus.ACCEPTED, FollowStatus.PENDING, Instant.now());
+        }
         user.setPublicProfile(request.publicProfile());
         user.setPublicShowSessions(request.showSessions());
         user.setPublicShowRecords(request.showRecords());
@@ -64,29 +79,42 @@ public class PublicProfileService {
         return toSettings(user);
     }
 
-    /** Accounts whose user name starts with {@code query}, case ignored. Too short a query finds nothing. */
+    /**
+     * Accounts whose user name starts with {@code query}, case ignored. Too short a query finds
+     * nothing. Accounts blocked by or blocking the viewer are left out (GYM-166).
+     */
     @Transactional(readOnly = true)
-    public List<ProfileSummaryResponse> search(String query) {
+    public List<ProfileSummaryResponse> search(UUID viewerId, String query) {
         String prefix = query == null ? "" : query.trim();
         if (prefix.length() < SEARCH_MIN_LENGTH || prefix.length() > SEARCH_MAX_LENGTH) {
             return List.of();
         }
+        java.util.Set<UUID> hidden = new java.util.HashSet<>(userBlockRepository.findHiddenUserIds(viewerId));
         return userRepository
                 .findTop20ByDisplayNameStartingWithIgnoreCaseAndProfileCompletedAtIsNotNullOrderByDisplayNameAsc(prefix)
                 .stream()
+                .filter(user -> !hidden.contains(user.getId()))
                 .map(user -> new ProfileSummaryResponse(user.getDisplayName(), user.getAvatarUrl()))
                 .toList();
     }
 
+    /**
+     * @param viewerId the signed-in user. Their own profile is shown as strangers see it (the
+     *     "preview" of the settings), so SELF never unlocks a private profile.
+     */
     @Transactional(readOnly = true)
-    public PublicProfileResponse getProfile(String username) {
+    public PublicProfileResponse getProfile(UUID viewerId, String username) {
         User user = userRepository
                 .findByDisplayNameIgnoreCase(username == null ? "" : username.trim())
                 .filter(User::isProfileComplete)
+                .filter(found -> !followService.isBlockedBetween(viewerId, found.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
 
-        if (!user.isPublicProfile()) {
-            return new PublicProfileResponse(user.getDisplayName(), user.getAvatarUrl(), false, null, null, null);
+        ViewerRelation relation = followService.relation(viewerId, user);
+        boolean contentVisible = user.isPublicProfile() || relation == ViewerRelation.FOLLOWING;
+        if (!contentVisible) {
+            return new PublicProfileResponse(
+                    user.getDisplayName(), user.getAvatarUrl(), user.isPublicProfile(), false, relation, null, null, null);
         }
 
         Long completedSessions = user.isPublicShowSessions()
@@ -109,7 +137,14 @@ public class PublicProfileService {
                 : null;
 
         return new PublicProfileResponse(
-                user.getDisplayName(), user.getAvatarUrl(), true, completedSessions, records, muscles);
+                user.getDisplayName(),
+                user.getAvatarUrl(),
+                user.isPublicProfile(),
+                true,
+                relation,
+                completedSessions,
+                records,
+                muscles);
     }
 
     private PublicProfileSettingsResponse toSettings(User user) {
