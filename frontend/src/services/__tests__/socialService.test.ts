@@ -111,4 +111,25 @@ describe("socialService", () => {
     await socialService.setSessionSharing("s1", true);
     expect(mockedPut).toHaveBeenCalledWith("/social/sessions/s1/sharing", { shared: true });
   });
+
+  // GYM-168
+  it("gives and removes kudos, and manages comments", async () => {
+    mockedPost.mockResolvedValue({ kudosCount: 1, viewerGaveKudos: true });
+    await expect(socialService.giveKudos("s1")).resolves.toEqual({ kudosCount: 1, viewerGaveKudos: true });
+    expect(mockedPost).toHaveBeenLastCalledWith("/social/sessions/s1/kudos", {});
+    mockedDelete.mockResolvedValue({ kudosCount: 0, viewerGaveKudos: false });
+    await socialService.removeKudos("s1");
+    expect(mockedDelete).toHaveBeenLastCalledWith("/social/sessions/s1/kudos");
+
+    mockedPost.mockResolvedValue({ id: "c1", authorAvatarUrl: SIGNED, body: "Bravo" });
+    const created = await socialService.addComment("s1", "  Bravo  ");
+    expect(mockedPost).toHaveBeenLastCalledWith("/social/sessions/s1/comments", { body: "Bravo" });
+    expect(created.authorAvatarUrl).toBe(resolveOptionalMediaUrl(SIGNED));
+
+    mockedPost.mockResolvedValue(undefined);
+    await socialService.reportComment("s1", "c1");
+    expect(mockedPost).toHaveBeenLastCalledWith("/social/sessions/s1/comments/c1/report", { reason: null });
+    await socialService.deleteComment("s1", "c1");
+    expect(mockedDelete).toHaveBeenLastCalledWith("/social/sessions/s1/comments/c1");
+  });
 });

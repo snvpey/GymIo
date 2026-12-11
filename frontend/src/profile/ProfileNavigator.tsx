@@ -7,6 +7,7 @@ import { ProfileSettingsScreen } from "./settings/ProfileSettingsScreen";
 import { PublicProfileScreen } from "./social/PublicProfileScreen";
 import { SocialConnectionsScreen } from "./social/SocialConnectionsScreen";
 import { FeedScreen } from "./social/FeedScreen";
+import { SessionCommentsScreen } from "./social/SessionCommentsScreen";
 import { UserSearchScreen } from "./social/UserSearchScreen";
 
 const Stack = createNativeStackNavigator();
@@ -47,6 +48,8 @@ export function ProfileNavigator() {
       />
       {/* GYM-167: activity feed, also opened from Home. */}
       <Stack.Screen name="Feed" component={FeedScreen} options={{ title: t("social.feedTitle") }} />
+      {/* GYM-168: comments of a shared session. */}
+      <Stack.Screen name="SessionComments" component={SessionCommentsScreen} options={{ title: t("social.commentsTitle") }} />
     </Stack.Navigator>
   );
 }

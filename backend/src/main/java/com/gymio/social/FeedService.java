@@ -32,7 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Activity feed (GYM-167): the completed sessions the accounts the viewer follows (accepted
- * follows only) chose to share, most recent first. Nothing about weight or measurements: the
+ * follows only) chose to share, plus the viewer's own shared sessions (GYM-168, so the owner can
+ * read and moderate the comments), most recent first. Nothing about weight or measurements: the
  * volume counts the external load only and records follow the public record rule.
  */
 @Service
@@ -48,6 +49,8 @@ public class FeedService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final ExerciseTranslationRepository exerciseTranslationRepository;
     private final PerformanceService performanceService;
+    private final SessionKudosRepository kudosRepository;
+    private final SessionCommentRepository commentRepository;
 
     public FeedService(
             FollowRepository followRepository,
@@ -56,7 +59,9 @@ public class FeedService {
             SetRepository setRepository,
             ExerciseMuscleRepository exerciseMuscleRepository,
             ExerciseTranslationRepository exerciseTranslationRepository,
-            PerformanceService performanceService) {
+            PerformanceService performanceService,
+            SessionKudosRepository kudosRepository,
+            SessionCommentRepository commentRepository) {
         this.followRepository = followRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.sessionExerciseRepository = sessionExerciseRepository;
@@ -64,21 +69,34 @@ public class FeedService {
         this.exerciseMuscleRepository = exerciseMuscleRepository;
         this.exerciseTranslationRepository = exerciseTranslationRepository;
         this.performanceService = performanceService;
+        this.kudosRepository = kudosRepository;
+        this.commentRepository = commentRepository;
     }
 
     @Transactional(readOnly = true)
     public Page<FeedItemResponse> getFeed(UUID viewerId, int page, int size) {
         Pageable pageable = PageRequest.of(
                 Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "endedAt"));
-        List<UUID> followedIds = followRepository.findFollowedIds(viewerId, FollowStatus.ACCEPTED);
-        if (followedIds.isEmpty()) {
+        List<UUID> authorIds = new java.util.ArrayList<>(followRepository.findFollowedIds(viewerId, FollowStatus.ACCEPTED));
+        authorIds.add(viewerId);
+        Page<WorkoutSession> sessions =
+                workoutSessionRepository.findByUser_IdInAndStatusAndSharedTrue(authorIds, SessionStatus.COMPLETED, pageable);
+        if (sessions.isEmpty()) {
             return Page.empty(pageable);
         }
-        Page<WorkoutSession> sessions =
-                workoutSessionRepository.findByUser_IdInAndStatusAndSharedTrue(followedIds, SessionStatus.COMPLETED, pageable);
         Map<UUID, String> exerciseNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()
                 .collect(Collectors.toMap(t -> t.getExercise().getId(), t -> t.getName(), (a, b) -> a));
-        return sessions.map(session -> toItem(session, exerciseNames));
+        List<UUID> sessionIds = sessions.getContent().stream().map(WorkoutSession::getId).toList();
+        Map<UUID, Long> kudos = counts(kudosRepository.countBySessionIds(sessionIds));
+        Map<UUID, Long> comments = counts(commentRepository.countBySessionIds(sessionIds));
+        java.util.Set<UUID> given = new java.util.HashSet<>(kudosRepository.findSessionIdsGivenBy(viewerId, sessionIds));
+        return sessions.map(session -> toItem(
+                session,
+                exerciseNames,
+                kudos.getOrDefault(session.getId(), 0L),
+                given.contains(session.getId()),
+                comments.getOrDefault(session.getId(), 0L),
+                session.getUser().getId().equals(viewerId)));
     }
 
     /** Changes whether one of the user's own completed sessions is in the feed. */
@@ -94,7 +112,17 @@ public class FeedService {
         return new SessionSharingResponse(session.getId(), session.isShared());
     }
 
-    private FeedItemResponse toItem(WorkoutSession session, Map<UUID, String> exerciseNames) {
+    private static Map<UUID, Long> counts(List<Object[]> rows) {
+        return rows.stream().collect(Collectors.toMap(row -> (UUID) row[0], row -> ((Number) row[1]).longValue()));
+    }
+
+    private FeedItemResponse toItem(
+            WorkoutSession session,
+            Map<UUID, String> exerciseNames,
+            long kudosCount,
+            boolean viewerGaveKudos,
+            long commentsCount,
+            boolean mine) {
         List<SessionExercise> sessionExercises = sessionExerciseRepository.findBySessionIdOrderByOrderIndex(session.getId());
         List<Set> sets = sessionExercises.isEmpty()
                 ? List.of()
@@ -136,7 +164,11 @@ public class FeedService {
                 sets.size(),
                 externalVolume(sets),
                 recordsBroken,
-                muscleCodes);
+                muscleCodes,
+                kudosCount,
+                viewerGaveKudos,
+                commentsCount,
+                mine);
     }
 
     /** Sum of reps x external load, null when no set carries an external load (unknown, not 0). */

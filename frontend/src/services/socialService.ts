@@ -77,7 +77,33 @@ export interface FeedItem {
   externalVolumeKg: number | null;
   recordsBroken: string[];
   muscleCodes: string[];
+  /** GYM-168 */
+  kudosCount: number;
+  viewerGaveKudos: boolean;
+  commentsCount: number;
+  /** The viewer's own session (shown in their feed so they can read and moderate its comments). */
+  mine: boolean;
 }
+
+/** A comment as the viewer sees it (GYM-168). */
+export interface SessionComment {
+  id: string;
+  authorUsername: string;
+  authorAvatarUrl: string | null;
+  body: string;
+  createdAt: string;
+  /** The viewer wrote it or owns the session. */
+  canDelete: boolean;
+  /** The viewer wrote it: no "report" on one's own comment. */
+  mine: boolean;
+}
+
+export interface KudosState {
+  kudosCount: number;
+  viewerGaveKudos: boolean;
+}
+
+export const COMMENT_MAX_LENGTH = 500;
 
 export interface FeedPage {
   content: FeedItem[];
@@ -135,4 +161,20 @@ export const socialService = {
     })),
   setSessionSharing: (sessionId: string, shared: boolean) =>
     apiClient.put<{ sessionId: string; shared: boolean }>(`/social/sessions/${sessionId}/sharing`, { shared }),
+
+  // GYM-168: kudos, comments and reports on a shared session.
+  giveKudos: (sessionId: string) => apiClient.post<KudosState>(`/social/sessions/${sessionId}/kudos`, {}),
+  removeKudos: (sessionId: string) => apiClient.delete<KudosState>(`/social/sessions/${sessionId}/kudos`),
+  getComments: (sessionId: string) =>
+    apiClient
+      .get<SessionComment[]>(`/social/sessions/${sessionId}/comments`)
+      .then((comments) => comments.map((c) => ({ ...c, authorAvatarUrl: resolveOptionalMediaUrl(c.authorAvatarUrl) }))),
+  addComment: (sessionId: string, body: string) =>
+    apiClient
+      .post<SessionComment>(`/social/sessions/${sessionId}/comments`, { body: body.trim() })
+      .then((c) => ({ ...c, authorAvatarUrl: resolveOptionalMediaUrl(c.authorAvatarUrl) })),
+  deleteComment: (sessionId: string, commentId: string) =>
+    apiClient.delete<void>(`/social/sessions/${sessionId}/comments/${commentId}`),
+  reportComment: (sessionId: string, commentId: string, reason?: string) =>
+    apiClient.post<void>(`/social/sessions/${sessionId}/comments/${commentId}/report`, { reason: reason ?? null }),
 };

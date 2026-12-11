@@ -2,7 +2,11 @@ package com.gymio.social;
 
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.media.MediaUrlSigner;
+import com.gymio.social.dto.CommentRequest;
+import com.gymio.social.dto.CommentResponse;
 import com.gymio.social.dto.FeedItemResponse;
+import com.gymio.social.dto.KudosResponse;
+import com.gymio.social.dto.ReportRequest;
 import com.gymio.social.dto.FollowStateResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.SessionSharingRequest;
@@ -34,12 +38,63 @@ public class SocialController {
 
     private final FollowService followService;
     private final FeedService feedService;
+    private final SessionInteractionService interactionService;
     private final MediaUrlSigner mediaUrlSigner;
 
-    public SocialController(FollowService followService, FeedService feedService, MediaUrlSigner mediaUrlSigner) {
+    public SocialController(
+            FollowService followService,
+            FeedService feedService,
+            SessionInteractionService interactionService,
+            MediaUrlSigner mediaUrlSigner) {
         this.followService = followService;
         this.feedService = feedService;
+        this.interactionService = interactionService;
         this.mediaUrlSigner = mediaUrlSigner;
+    }
+
+    // GYM-168: kudos, comments and reports on a shared session.
+
+    @PostMapping("/sessions/{sessionId}/kudos")
+    public KudosResponse giveKudos(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID sessionId) {
+        return interactionService.giveKudos(user.id(), sessionId);
+    }
+
+    @DeleteMapping("/sessions/{sessionId}/kudos")
+    public KudosResponse removeKudos(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID sessionId) {
+        return interactionService.removeKudos(user.id(), sessionId);
+    }
+
+    @GetMapping("/sessions/{sessionId}/comments")
+    public List<CommentResponse> comments(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID sessionId) {
+        return interactionService.comments(user.id(), sessionId).stream()
+                .map(comment -> comment.withAvatarUrl(mediaUrlSigner::toClientUrl))
+                .toList();
+    }
+
+    @PostMapping("/sessions/{sessionId}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CommentResponse addComment(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID sessionId,
+            @Valid @RequestBody CommentRequest request) {
+        return interactionService.addComment(user.id(), sessionId, request.body()).withAvatarUrl(mediaUrlSigner::toClientUrl);
+    }
+
+    @DeleteMapping("/sessions/{sessionId}/comments/{commentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteComment(
+            @AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID sessionId, @PathVariable UUID commentId) {
+        interactionService.deleteComment(user.id(), sessionId, commentId);
+    }
+
+    @PostMapping("/sessions/{sessionId}/comments/{commentId}/report")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reportComment(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID sessionId,
+            @PathVariable UUID commentId,
+            @Valid @RequestBody(required = false) ReportRequest request) {
+        interactionService.reportComment(user.id(), sessionId, commentId, request == null ? null : request.reason());
     }
 
     /** Activity feed (GYM-167): shared sessions of the accounts followed, most recent first. */

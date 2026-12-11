@@ -1,4 +1,4 @@
-import { FeedItem, PublicProfile, ViewerRelation } from "@/services/socialService";
+import { FeedItem, PublicProfile, SessionComment, ViewerRelation } from "@/services/socialService";
 import { formatDecimal } from "@/utils/format";
 
 export interface PublicProfileSections {
@@ -74,4 +74,17 @@ export function feedStats(item: FeedItem): FeedStat[] {
     stats.push({ key: "volume", labelKey: "social.feedVolume", value: `${formatDecimal(Math.round(item.externalVolumeKg))} kg` });
   }
   return stats;
+}
+
+export type CommentAction = "delete" | "report" | "blockAuthor";
+
+/**
+ * What the viewer may do with a comment (GYM-168): delete their own or any comment on their own
+ * session; report and block the author of anyone else's comment.
+ */
+export function commentActions(comment: SessionComment): CommentAction[] {
+  const actions: CommentAction[] = [];
+  if (comment.canDelete) actions.push("delete");
+  if (!comment.mine) actions.push("report", "blockAuthor");
+  return actions;
 }

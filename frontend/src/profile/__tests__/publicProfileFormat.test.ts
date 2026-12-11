@@ -1,5 +1,6 @@
-import { FeedItem, PublicProfile } from "@/services/socialService";
+import { FeedItem, PublicProfile, SessionComment } from "@/services/socialService";
 import {
+  commentActions,
   feedStats,
   followActionFor,
   formatOneRepMax,
@@ -82,6 +83,10 @@ const feedItem: FeedItem = {
   externalVolumeKg: 4250.5,
   recordsBroken: [],
   muscleCodes: [],
+  kudosCount: 0,
+  viewerGaveKudos: false,
+  commentsCount: 0,
+  mine: false,
 };
 
 describe("feedStats (GYM-167)", () => {
@@ -107,5 +112,29 @@ describe("formatSessionDuration", () => {
     expect(formatSessionDuration(30)).toBe("< 1 min");
     expect(formatSessionDuration(45 * 60)).toBe("45 min");
     expect(formatSessionDuration(2 * 3600 + 60)).toBe("2 h 01");
+  });
+});
+
+describe("commentActions (GYM-168)", () => {
+  const comment: SessionComment = {
+    id: "c1",
+    authorUsername: "Max",
+    authorAvatarUrl: null,
+    body: "Bravo",
+    createdAt: "2026-12-11T10:00:00Z",
+    canDelete: false,
+    mine: false,
+  };
+
+  it("lets the viewer report or block the author of someone else's comment", () => {
+    expect(commentActions(comment)).toEqual(["report", "blockAuthor"]);
+  });
+
+  it("lets the session owner delete any comment, and report it if it is not theirs", () => {
+    expect(commentActions({ ...comment, canDelete: true })).toEqual(["delete", "report", "blockAuthor"]);
+  });
+
+  it("only offers delete on one's own comment", () => {
+    expect(commentActions({ ...comment, canDelete: true, mine: true })).toEqual(["delete"]);
   });
 });
