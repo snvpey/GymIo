@@ -30,7 +30,7 @@ services:
         value: https://nycbljejuwnhpwncdije.supabase.co
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      # iOS only: e-mail links open the app through its URL scheme (no web app any more).
+      # Link of the inactivity notice e-mail: opens the iOS app through its URL scheme.
       - key: GYMIO_APP_BASE_URL
         value: gymio://app
       - key: GOOGLE_CLIENT_ID

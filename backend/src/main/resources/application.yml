@@ -45,7 +45,8 @@ gymio:
       key-id: ${APPLE_KEY_ID:C26G743U8U}
       private-key: ${APPLE_PRIVATE_KEY:}
   notification:
-    # Base of the links sent by e-mail (confirmation, password reset, inactivity notice).
+    # Link put in the inactivity notice, the only e-mail left (no e-mail confirmation nor
+    # password reset since sign-in is Apple or Google only, GYM-163).
     # gymio://app opens the iOS app (deep link, "scheme" in frontend/app.json).
     app-base-url: ${GYMIO_APP_BASE_URL:gymio://app}
     resend:

@@ -246,14 +246,14 @@ describe("useAuthStore", () => {
 
   it("refreshUser replaces the user and keeps it when the request fails", async () => {
     useAuthStore.setState({ status: "authenticated", token: "t", user: USER });
-    me.mockResolvedValueOnce({ ...USER, emailVerified: true });
+    me.mockResolvedValueOnce({ ...USER, phoneVerified: true });
 
     await useAuthStore.getState().refreshUser();
-    expect(useAuthStore.getState().user).toEqual({ ...USER, emailVerified: true });
+    expect(useAuthStore.getState().user).toEqual({ ...USER, phoneVerified: true });
 
     me.mockRejectedValueOnce(new Error("offline"));
     await useAuthStore.getState().refreshUser();
-    expect(useAuthStore.getState().user).toEqual({ ...USER, emailVerified: true });
+    expect(useAuthStore.getState().user).toEqual({ ...USER, phoneVerified: true });
   });
 
   it("refreshUser does nothing without a token", async () => {

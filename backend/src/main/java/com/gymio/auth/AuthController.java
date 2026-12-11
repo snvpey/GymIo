@@ -4,19 +4,15 @@ import com.gymio.auth.apple.AppleAuthService;
 import com.gymio.auth.dto.AppleLoginRequest;
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.AvailabilityResponse;
-import com.gymio.auth.dto.ForgotPasswordRequest;
 import com.gymio.auth.dto.GoogleConfigResponse;
 import com.gymio.auth.dto.GoogleLoginRequest;
 import com.gymio.auth.dto.LoginRequest;
 import com.gymio.auth.dto.PhoneCodeRequest;
 import com.gymio.auth.dto.PhoneVerifyRequest;
 import com.gymio.auth.dto.RegisterRequest;
-import com.gymio.auth.dto.ResetPasswordRequest;
 import com.gymio.auth.dto.UserSummaryResponse;
-import com.gymio.auth.dto.VerifyEmailRequest;
 import com.gymio.auth.google.GoogleAuthService;
 import com.gymio.auth.security.AuthenticatedUser;
-import com.gymio.auth.verification.AccountVerificationService;
 import com.gymio.auth.verification.PhoneVerificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,19 +30,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
-    private final AccountVerificationService accountVerificationService;
     private final PhoneVerificationService phoneVerificationService;
     private final GoogleAuthService googleAuthService;
     private final AppleAuthService appleAuthService;
 
     public AuthController(
             AuthService authService,
-            AccountVerificationService accountVerificationService,
             PhoneVerificationService phoneVerificationService,
             GoogleAuthService googleAuthService,
             AppleAuthService appleAuthService) {
         this.authService = authService;
-        this.accountVerificationService = accountVerificationService;
         this.phoneVerificationService = phoneVerificationService;
         this.googleAuthService = googleAuthService;
         this.appleAuthService = appleAuthService;
@@ -84,33 +77,6 @@ public class AuthController {
     @PostMapping("/me/profile-complete")
     public UserSummaryResponse completeProfile(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         return authService.completeProfile(authenticatedUser.id());
-    }
-
-    /** Public: called by the web page opened from the confirmation e-mail. */
-    @PostMapping("/email/verify")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        accountVerificationService.verifyEmail(request.token());
-    }
-
-    @PostMapping("/email/resend")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resendEmailVerification(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-        accountVerificationService.resendEmailVerification(authenticatedUser.id());
-    }
-
-    /** Public. Always 204, whether the address has an account or not. */
-    @PostMapping("/password/forgot")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        accountVerificationService.requestPasswordReset(request.email());
-    }
-
-    /** Public: called by the web page opened from the reset e-mail. */
-    @PostMapping("/password/reset")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        accountVerificationService.resetPassword(request.token(), request.newPassword());
     }
 
     @PostMapping("/phone/send-code")

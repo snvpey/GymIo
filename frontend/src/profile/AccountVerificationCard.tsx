@@ -23,8 +23,8 @@ function StatusChip({ ok, label }: { ok: boolean; label: string }) {
 }
 
 /**
- * E-mail confirmation status (with "renvoyer le lien") and the optional phone check by SMS code,
- * inside the "Connexion et sécurité" card of the Compte screen.
+ * The account e-mail (already verified by Apple or Google, GYM-163) and the optional phone check
+ * by SMS code, inside the "Connexion et sécurité" card of the Compte screen.
  */
 export function AccountVerificationRows({ email }: { email: string }) {
   const { t } = useTranslation();
@@ -32,9 +32,6 @@ export function AccountVerificationRows({ email }: { email: string }) {
   const user = useAuthStore((state) => state.user);
   const refreshUser = useAuthStore((state) => state.refreshUser);
   const setUser = useAuthStore((state) => state.setUser);
-
-  const [emailMessage, setEmailMessage] = useState<string | null>(null);
-  const [emailSending, setEmailSending] = useState(false);
 
   const [phoneStep, setPhoneStep] = useState<PhoneStep>("idle");
   const [phoneInput, setPhoneInput] = useState("");
@@ -46,21 +43,8 @@ export function AccountVerificationRows({ email }: { email: string }) {
     refreshUser();
   }, [refreshUser]);
 
-  const emailVerified = user?.emailVerified === true;
   const phoneNumber = user?.phoneNumber ?? null;
   const phoneVerified = user?.phoneVerified === true;
-
-  const resendEmail = async () => {
-    setEmailSending(true);
-    try {
-      await authService.resendEmailVerification();
-      setEmailMessage(t("account.linkSent"));
-    } catch (e) {
-      setEmailMessage(accountErrorMessage(e, t));
-    } finally {
-      setEmailSending(false);
-    }
-  };
 
   const sendCode = async (number?: string) => {
     setPhoneBusy(true);
@@ -107,26 +91,7 @@ export function AccountVerificationRows({ email }: { email: string }) {
             {email}
           </Text>
         </View>
-        {user?.emailVerified !== undefined && (
-          <StatusChip
-            ok={emailVerified}
-            label={emailVerified ? t("account.emailStatusVerified") : t("account.emailStatusUnverified")}
-          />
-        )}
       </View>
-      {user?.emailVerified === false && (
-        <View style={styles.subBlock}>
-          {emailMessage ? (
-            <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{emailMessage}</Text>
-          ) : (
-            <Pressable onPress={resendEmail} disabled={emailSending} hitSlop={6}>
-              <Text style={{ color: tokens.accent, fontSize: 13, fontWeight: "600" }}>
-                {emailSending ? "…" : t("account.resendLink")}
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      )}
 
       <View style={[styles.separator, { backgroundColor: tokens.separator }]} />
 

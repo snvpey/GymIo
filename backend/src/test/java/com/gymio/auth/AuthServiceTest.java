@@ -16,7 +16,6 @@ import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.auth.dto.UserSummaryResponse;
 import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.auth.security.JwtService;
-import com.gymio.auth.verification.AccountVerificationService;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.privacy.ConsentTypes;
 import com.gymio.privacy.PrivacyService;
@@ -55,9 +54,6 @@ class AuthServiceTest {
     @Mock
     private UserActivityService userActivityService;
 
-    @Mock
-    private AccountVerificationService accountVerificationService;
-
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private AuthService authService;
@@ -65,7 +61,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, userService, passwordEncoder, jwtService, privacyService, userActivityService, accountVerificationService);
+                userRepository, userService, passwordEncoder, jwtService, privacyService, userActivityService);
     }
 
     private static RegisterRequest registerRequest(String email, String displayName) {
@@ -103,7 +99,6 @@ class AuthServiceTest {
         assertThat(response.user().displayName()).isEqualTo("alice_w");
         assertThat(response.user().emailVerified()).isFalse();
         assertThat(response.user().profileComplete()).isTrue();
-        verify(accountVerificationService).sendEmailVerification(any(User.class));
     }
 
     @Test
