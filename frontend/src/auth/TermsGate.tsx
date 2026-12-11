@@ -22,10 +22,8 @@ import { getTermsStatus, TERMS_CONSENT_TYPE } from "@/auth/termsAcceptance";
  *
  * Used to also force a camera/photo-library permissions step right after the terms, on every
  * login - removed ("les autorisations de l'appli sont juste demandées à l'installation/première
- * connexion"): asking upfront, before the person has even seen a feature that needs them, is
- * exactly the pattern to avoid. expo-image-picker already requests each permission itself, right
- * when it's actually needed (see mediaPicker.ts's ensureLibraryPermission, called from the avatar
- * picker and the exercise photo/video pickers) - nothing else needs to pre-request it.
+ * connexion"). GYM-160 brought it back the way that quote asks: once per device, with an intro
+ * screen first (see permissions/PermissionsIntroGate.tsx, after the onboarding).
  */
 export function TermsGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();

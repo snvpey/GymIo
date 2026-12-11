@@ -346,6 +346,20 @@ export default {
     summaryMedical: "GymIo ne remplace pas un avis médical.",
     readFull: "Lire les conditions complètes",
   },
+  permissions: {
+    title: "Autorisations",
+    intro: "GymIo te demande trois accès, une seule fois. Tu peux refuser : l'app marche quand même et tu pourras changer d'avis dans les Réglages.",
+    healthTitle: "Apple Santé",
+    healthWhy: "Pour importer tes pas et ton poids dans ton profil et tes stats.",
+    photosTitle: "Photos",
+    photosWhy: "Pour choisir ta photo de profil et les photos ou vidéos de tes exercices.",
+    cameraTitle: "Appareil photo",
+    cameraWhy: "Pour prendre ta photo de profil directement.",
+    refuseHint: "Les fenêtres d'iOS vont s'afficher l'une après l'autre.",
+    continue: "Continuer",
+    later: "Plus tard",
+    openSettings: "Ouvrir les Réglages",
+  },
   privacy: {
     title: "Confidentialité",
     consentsTitle: "Consentements",
@@ -569,6 +583,7 @@ export default {
     mediaChange: "Modifier",
     mediaUploading: "Envoi en cours…",
     mediaUploadError: "L'envoi du fichier a échoué, réessaie",
+    mediaLibraryDenied: "GymIo n'a pas accès à tes photos. Autorise-le dans les réglages de ton téléphone.",
   },
   workouts: {
     createNew: "Créer un workout",

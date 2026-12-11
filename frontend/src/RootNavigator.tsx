@@ -14,6 +14,7 @@ import { OnboardingScreen } from "@/auth/OnboardingScreen";
 import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
 import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
+import { PermissionsIntroGate } from "@/permissions/PermissionsIntroGate";
 import { needsOnboarding, useAuthStore } from "@/auth/useAuthStore";
 import { BrandLoader } from "@/splash/BrandLoader";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
@@ -135,9 +136,12 @@ export function RootNavigator() {
           {onboarding ? (
             <OnboardingScreen />
           ) : (
-            <TopBanners>
-              <MainTabs />
-            </TopBanners>
+            // GYM-160: the permissions intro, once per device, before the first screen of the app.
+            <PermissionsIntroGate>
+              <TopBanners>
+                <MainTabs />
+              </TopBanners>
+            </PermissionsIntroGate>
           )}
         </TermsGate>
       )}
