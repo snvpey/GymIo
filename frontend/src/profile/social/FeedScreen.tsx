@@ -3,7 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "rea
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
@@ -16,6 +16,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { muscleService } from "@/services/muscleService";
 import { FEED_PAGE_SIZE, FeedItem, socialService } from "@/services/socialService";
+import { showAlert } from "@/utils/alert";
 import { feedStats } from "./publicProfileFormat";
 
 /**
@@ -86,6 +87,7 @@ export function FeedScreen() {
             expanded={expandedId === item.sessionId}
             onToggleMuscles={() => setExpandedId((current) => (current === item.sessionId ? null : item.sessionId))}
             onOpenProfile={() => (navigation as any).navigate("PublicProfile", { username: item.username })}
+            onOpenComments={() => (navigation as any).navigate("SessionComments", { sessionId: item.sessionId })}
             muscles={musclesQuery.data}
           />
         )}
@@ -99,17 +101,34 @@ function FeedCard({
   expanded,
   onToggleMuscles,
   onOpenProfile,
+  onOpenComments,
   muscles,
 }: {
   item: FeedItem;
   expanded: boolean;
   onToggleMuscles: () => void;
   onOpenProfile: () => void;
+  onOpenComments: () => void;
   muscles: React.ComponentProps<typeof WorkoutMuscleVisualization>["muscles"] | undefined;
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const [view, setView] = useState<BodyMapView>("front");
+  // GYM-168: the kudos switch answers at once; the server's count replaces the guess.
+  const [kudos, setKudos] = useState({ kudosCount: item.kudosCount, viewerGaveKudos: item.viewerGaveKudos });
+  const kudosMutation = useMutation({
+    mutationFn: (give: boolean) => (give ? socialService.giveKudos(item.sessionId) : socialService.removeKudos(item.sessionId)),
+    onSuccess: setKudos,
+    onError: () => {
+      setKudos({ kudosCount: item.kudosCount, viewerGaveKudos: item.viewerGaveKudos });
+      showAlert(t("social.followError"));
+    },
+  });
+  const toggleKudos = () => {
+    const give = !kudos.viewerGaveKudos;
+    setKudos((current) => ({ kudosCount: Math.max(0, current.kudosCount + (give ? 1 : -1)), viewerGaveKudos: give }));
+    kudosMutation.mutate(give);
+  };
   const date = new Date(item.endedAt ?? item.startedAt).toLocaleDateString("fr-FR", {
     weekday: "short",
     day: "numeric",
@@ -154,6 +173,40 @@ function FeedCard({
         </View>
       )}
 
+      <View style={styles.reactions}>
+        {!item.mine && (
+          <Pressable
+            testID={`feed-item-${item.sessionId}-kudos`}
+            onPress={toggleKudos}
+            disabled={kudosMutation.isPending}
+            accessibilityRole="button"
+            accessibilityState={{ selected: kudos.viewerGaveKudos }}
+            accessibilityLabel={kudos.viewerGaveKudos ? t("social.kudosGiven") : t("social.kudos")}
+            style={styles.reaction}>
+            <Ionicons name={kudos.viewerGaveKudos ? "flame" : "flame-outline"} size={20} color={tokens.textPrimary} />
+            <Text style={[styles.reactionText, { color: tokens.textPrimary }]}>
+              {kudos.kudosCount > 0 ? `${t("social.kudos")} · ${kudos.kudosCount}` : t("social.kudos")}
+            </Text>
+          </Pressable>
+        )}
+        {item.mine && kudos.kudosCount > 0 && (
+          <View style={styles.reaction}>
+            <Ionicons name="flame" size={20} color={tokens.textPrimary} />
+            <Text style={[styles.reactionText, { color: tokens.textPrimary }]}>{`${t("social.kudos")} · ${kudos.kudosCount}`}</Text>
+          </View>
+        )}
+        <Pressable
+          testID={`feed-item-${item.sessionId}-comments`}
+          onPress={onOpenComments}
+          accessibilityRole="button"
+          style={styles.reaction}>
+          <Ionicons name="chatbubble-outline" size={18} color={tokens.textPrimary} />
+          <Text style={[styles.reactionText, { color: tokens.textPrimary }]}>
+            {item.commentsCount > 0 ? `${t("social.commentsTitle")} · ${item.commentsCount}` : t("social.commentsAction")}
+          </Text>
+        </Pressable>
+      </View>
+
       {item.muscleCodes.length > 0 && (
         <>
           <Pressable
@@ -194,6 +247,9 @@ const styles = StyleSheet.create({
   statLabel: { ...typography.footnote },
   records: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   recordsText: { ...typography.caption, flex: 1 },
+  reactions: { flexDirection: "row", gap: spacing.lg },
+  reaction: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44 },
+  reactionText: { ...typography.caption, fontWeight: "600" },
   musclesToggle: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44 },
   musclesToggleText: { ...typography.caption, fontWeight: "600" },
 });
