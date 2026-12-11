@@ -50,6 +50,7 @@ import {
 } from "@/services/exerciseService";
 import { navigateToExercisePerformance } from "@/navigation/navigationRef";
 import { pickImageFromLibrary, pickVideoOrGifFromLibrary } from "@/services/mediaPicker";
+import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
 
 const TIER_LABEL_KEYS: Record<number, string> = {
@@ -610,6 +611,7 @@ export function CreateExerciseForm({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [mediaUploading, setMediaUploading] = useState<"photo" | "video" | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [mediaDenied, setMediaDenied] = useState(false);
 
   const createMutation = useMutation({
     mutationFn: (input: CreateExerciseInput) => exerciseService.create(input),
@@ -617,9 +619,16 @@ export function CreateExerciseForm({
   });
 
   const handlePickPhoto = async () => {
-    const picked = await pickImageFromLibrary();
-    if (!picked) return;
+    const result = await pickImageFromLibrary();
+    if (result.kind === "cancelled") return;
+    if (result.kind === "denied") {
+      setMediaError(t("exercises.mediaLibraryDenied"));
+      setMediaDenied(true);
+      return;
+    }
+    const picked = result.media;
     setMediaError(null);
+    setMediaDenied(false);
     setPhotoLocalUri(picked.uri);
     setMediaUploading("photo");
     try {
@@ -633,9 +642,16 @@ export function CreateExerciseForm({
   };
 
   const handlePickVideo = async () => {
-    const picked = await pickVideoOrGifFromLibrary();
-    if (!picked) return;
+    const result = await pickVideoOrGifFromLibrary();
+    if (result.kind === "cancelled") return;
+    if (result.kind === "denied") {
+      setMediaError(t("exercises.mediaLibraryDenied"));
+      setMediaDenied(true);
+      return;
+    }
+    const picked = result.media;
     setMediaError(null);
+    setMediaDenied(false);
     setVideoLocalUri(picked.uri);
     setMediaUploading("video");
     try {
@@ -763,6 +779,7 @@ export function CreateExerciseForm({
           <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
         </Pressable>
         {mediaError && <Text style={{ color: tokens.error, marginTop: spacing.sm }}>{mediaError}</Text>}
+        {mediaDenied && <SettingsLink />}
 
         <View style={styles.muscleSectionHeader}>
           <View style={{ flex: 1, minWidth: 0 }}>

@@ -27,8 +27,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "GymIo a besoin d'accéder à vos photos pour choisir une image ou une vidéo.",
-          "cameraPermission": "GymIo a besoin d'accéder à l'appareil photo pour prendre une photo."
+          "photosPermission": "GymIo accède à tes photos pour que tu choisisses ta photo de profil et les photos ou vidéos de tes exercices.",
+          "cameraPermission": "GymIo utilise l'appareil photo pour que tu prennes ta photo de profil."
         }
       ],
       "expo-video",
@@ -36,8 +36,8 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "GymIo lit votre nombre de pas et votre poids dans Apple Santé pour compléter votre profil et vos statistiques.",
-          "NSHealthUpdateUsageDescription": "GymIo n'enregistre aucune donnée dans Apple Santé : l'app lit uniquement votre nombre de pas et votre poids.",
+          "NSHealthShareUsageDescription": "GymIo lit ton nombre de pas et ton poids dans Apple Santé pour compléter ton profil et tes statistiques.",
+          "NSHealthUpdateUsageDescription": "GymIo n'enregistre aucune donnée dans Apple Santé : l'app lit uniquement ton nombre de pas et ton poids.",
           "background": false
         }
       ],

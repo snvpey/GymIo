@@ -11,6 +11,7 @@ import { WarpModal } from "@/components/motion/Warp";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { PickedMedia, pickAvatar } from "@/services/mediaPicker";
+import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
 import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
@@ -56,6 +57,7 @@ export function AvatarPickerSheet({
   const [variant, setVariant] = useState(current?.variant ?? 0);
   const [shownVariant, setShownVariant] = useState(current?.variant ?? 0);
   const [error, setError] = useState<string | null>(null);
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const [submittedAt, setSubmittedAt] = useState(0);
   const flip = useRef(new Animated.Value(0)).current; // rotateY in degrees
   const busyFlip = useRef(false);
@@ -144,10 +146,12 @@ export function AvatarPickerSheet({
   // a refused permission or a file that is too big.
   const fromPhoto = async (source: "library" | "camera") => {
     setError(null);
+    setPermissionDenied(false);
     const picked = await pickAvatar(source);
     if (picked.kind === "cancelled") return;
     if (picked.kind === "denied") {
       setError(t(source === "camera" ? "profile.avatarCameraDenied" : "profile.avatarLibraryDenied"));
+      setPermissionDenied(true);
       return;
     }
     if ((picked.media.fileSize ?? 0) > AVATAR_MAX_BYTES) {
@@ -235,6 +239,7 @@ export function AvatarPickerSheet({
             {error}
           </Text>
         )}
+        {error && permissionDenied && <SettingsLink testID="profile-avatar-settings" />}
 
         <View style={styles.currentRow}>
           <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("profile.avatarCurrent")}</Text>
