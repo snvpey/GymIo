@@ -24,4 +24,6 @@ public interface SessionKudosRepository extends JpaRepository<SessionKudos, UUID
     List<UUID> findSessionIdsGivenBy(@Param("userId") UUID userId, @Param("sessionIds") Collection<UUID> sessionIds);
 
     long countBySessionId(UUID sessionId);
+
+    List<SessionKudos> findByUserId(UUID userId);
 }

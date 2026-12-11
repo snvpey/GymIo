@@ -77,6 +77,45 @@ class DataExportControllerTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void export_containsFollowsAndBlocks() {
+        String alice = registerAndGetToken("export-social-a@example.com", "ExportSocialA");
+        String bob = registerAndGetToken("export-social-b@example.com", "ExportSocialB");
+        restTemplate.exchange(
+                url("/api/users/me/public-profile"),
+                HttpMethod.PUT,
+                authorized(alice, Map.of(
+                        "publicProfile", true,
+                        "showSessions", true,
+                        "showRecords", false,
+                        "showMuscles", false,
+                        "shareSessionsByDefault", false)),
+                String.class);
+        restTemplate.exchange(
+                url("/api/social/follows?username=ExportSocialA"), HttpMethod.POST, authorized(bob, Map.of()), String.class);
+
+        Map<String, Object> followed = (Map<String, Object>) export(alice).get("social");
+        assertThat((List<Map<String, Object>>) followed.get("followers"))
+                .extracting(relation -> relation.get("username"))
+                .containsExactly("ExportSocialB");
+        assertThat((List<Map<String, Object>>) ((Map<String, Object>) export(bob).get("social")).get("following"))
+                .extracting(relation -> relation.get("username"))
+                .containsExactly("ExportSocialA");
+
+        restTemplate.exchange(
+                url("/api/social/blocks?username=ExportSocialA"), HttpMethod.POST, authorized(bob, Map.of()), String.class);
+
+        Map<String, Object> aliceSocial = (Map<String, Object>) export(alice).get("social");
+        assertThat((Map<String, Object>) aliceSocial.get("settings")).containsEntry("publicProfile", true);
+        // Bob blocked Alice afterwards: the follow is gone both ways, the block is in Bob's export.
+        assertThat((List<Object>) aliceSocial.get("followers")).isEmpty();
+        Map<String, Object> bobSocial = (Map<String, Object>) export(bob).get("social");
+        assertThat((List<Map<String, Object>>) bobSocial.get("blocked"))
+                .extracting(relation -> relation.get("username"))
+                .containsExactly("ExportSocialA");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void export_containsSessionSetsCustomExerciseAndMedia() {
         String token = registerAndGetToken("export-a@example.com", "ExportA");
         String avatar = upload(token);
@@ -87,7 +126,11 @@ class DataExportControllerTest {
 
         Map<String, Object> export = export(token);
 
-        assertThat(export.get("formatVersion")).isEqualTo(2);
+        assertThat(export.get("formatVersion")).isEqualTo(3);
+        // GYM-178: the social part is always there, private by default.
+        Map<String, Object> social = (Map<String, Object>) export.get("social");
+        assertThat((Map<String, Object>) social.get("settings")).containsEntry("publicProfile", false);
+        assertThat((List<Object>) social.get("followers")).isEmpty();
         List<Map<String, Object>> sessionDetails = (List<Map<String, Object>>) export.get("sessionDetails");
         assertThat(sessionDetails).hasSize(1);
         List<Map<String, Object>> exercises = (List<Map<String, Object>>) sessionDetails.get(0).get("exercises");

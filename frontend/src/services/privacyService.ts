@@ -27,7 +27,11 @@ export interface ExportedMedia {
   url: string;
 }
 
-/** GET /privacy/export, formatVersion 2 since KAN-109 (session details, custom exercises, media). */
+/**
+ * GET /privacy/export, formatVersion 2 since KAN-109 (session details, custom exercises, media),
+ * 3 since GYM-178 (social: public profile settings, follows, requests, blocks, shared sessions,
+ * kudos, comments and reports).
+ */
 export interface DataExport {
   formatVersion: number;
   profile: unknown;
@@ -39,6 +43,8 @@ export interface DataExport {
   customExercises: unknown[];
   media: ExportedMedia[];
   consents: Consent[];
+  /** Absent before format version 3. */
+  social?: unknown;
   exportedAt: string;
 }
 
