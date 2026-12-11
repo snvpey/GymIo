@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Platform, ViewStyle } from "react-native";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
@@ -11,8 +11,6 @@ import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
 import { AuthGate } from "@/auth/AuthGate";
 import { OnboardingScreen } from "@/auth/OnboardingScreen";
-import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
-import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
 import { PermissionsIntroGate } from "@/permissions/PermissionsIntroGate";
 import { needsOnboarding, useAuthStore } from "@/auth/useAuthStore";
@@ -63,15 +61,10 @@ export function RootNavigator() {
   const onboarding = useAuthStore((state) => needsOnboarding(state.user));
   const restoreSession = useAuthStore((state) => state.restoreSession);
   const queryClient = useQueryClient();
-  // A confirmation / reset link opened from an e-mail: handled before anything else.
-  const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
 
   useEffect(() => {
     restoreSession();
   }, [restoreSession]);
-
-  // iOS: e-mail links open the app as gymio://app/verify-email?token=... (cold start or running).
-  useEffect(() => subscribeToAccountLinks(setAccountLink), []);
 
   // Rehydrate the "is a workout running" banner state from the server on (re)login/cold start -
   // useActiveSessionStore otherwise only knows about a session THIS app instance started, so a
@@ -120,17 +113,8 @@ export function RootNavigator() {
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       {/* Same screen as the splash (wordmark + loader), so a longer restore never shows a second screen. */}
       {status === "restoring" && <BrandLoader />}
-      {status !== "restoring" && accountLink && (
-        <AccountLinkScreen
-          link={accountLink}
-          onDone={() => {
-            clearAccountLink();
-            setAccountLink(null);
-          }}
-        />
-      )}
-      {status === "unauthenticated" && !accountLink && <AuthGate />}
-      {status === "authenticated" && !accountLink && (
+      {status === "unauthenticated" && <AuthGate />}
+      {status === "authenticated" && (
         <TermsGate>
           {/* GYM-161: an account just created by Apple or Google sees only the onboarding. */}
           {onboarding ? (
