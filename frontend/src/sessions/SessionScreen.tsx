@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { showAlert } from "@/utils/alert";
+import { AppSwitch } from "@/components/AppSwitch";
+import { socialService } from "@/services/socialService";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -153,7 +155,7 @@ export function SessionScreen({
   };
 
   if (finished) {
-    return <SessionFinishedView summary={finished} onDone={() => onComplete?.()} />;
+    return <SessionFinishedView sessionId={sessionId} summary={finished} onDone={() => onComplete?.()} />;
   }
   if (detailQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
@@ -383,8 +385,54 @@ export function SessionScreen({
   );
 }
 
+/**
+ * GYM-167: share the session just finished in the followers' feed or not. The backend already
+ * applied the default from Profil when completing it; this switch starts from the same default
+ * and changes only this session.
+ */
+function ShareSessionToggle({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const settingsQuery = useQuery({ queryKey: ["public-profile-settings"], queryFn: socialService.getSettings });
+  const [shared, setShared] = useState<boolean | null>(null);
+  const value = shared ?? settingsQuery.data?.shareSessionsByDefault ?? false;
+  const sharingMutation = useMutation({
+    mutationFn: (next: boolean) => socialService.setSessionSharing(sessionId, next),
+    onSuccess: (result) => setShared(result.shared),
+    onError: () => {
+      setShared(null);
+      showAlert(t("social.shareError"));
+    },
+  });
+
+  if (!settingsQuery.data) return null;
+  return (
+    <View style={styles.shareRow}>
+      <Text style={{ color: tokens.onAccent, ...typography.callout, flex: 1 }}>{t("social.shareThisSession")}</Text>
+      <AppSwitch
+        testID="session-finished-share"
+        value={value}
+        disabled={sharingMutation.isPending}
+        onValueChange={(next) => {
+          setShared(next);
+          sharingMutation.mutate(next);
+        }}
+        accessibilityLabel={t("social.shareThisSession")}
+      />
+    </View>
+  );
+}
+
 /** Basic-Fit's "Well done" screen, in GymIo's colors: what was done, then back to the list. */
-function SessionFinishedView({ summary, onDone }: { summary: FinishedSummary; onDone: () => void }) {
+function SessionFinishedView({
+  sessionId,
+  summary,
+  onDone,
+}: {
+  sessionId: string;
+  summary: FinishedSummary;
+  onDone: () => void;
+}) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
@@ -427,6 +475,7 @@ function SessionFinishedView({ summary, onDone }: { summary: FinishedSummary; on
           ))}
         </View>
       </View>
+      <ShareSessionToggle sessionId={sessionId} />
       <Pressable
         testID="session-finished-done"
         onPress={onDone}
@@ -994,5 +1043,6 @@ const styles = StyleSheet.create({
   finishedTitle: { fontSize: 34, fontWeight: "800", textAlign: "center" },
   finishedStats: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.xl },
   finishedStat: { alignItems: "center", gap: 4 },
+  shareRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52, marginBottom: spacing.md },
   finishedButton: { minHeight: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
 });

@@ -10,6 +10,8 @@ export interface PublicProfileSettings {
   showSessions: boolean;
   showRecords: boolean;
   showMuscles: boolean;
+  /** GYM-167: a finished session goes to the followers' feed unless changed on the end screen. */
+  shareSessionsByDefault: boolean;
 }
 
 export interface ProfileSummary {
@@ -56,7 +58,35 @@ export const DEFAULT_PUBLIC_PROFILE_SETTINGS: PublicProfileSettings = {
   showSessions: false,
   showRecords: false,
   showMuscles: false,
+  shareSessionsByDefault: false,
 };
+
+/**
+ * A shared session in the activity feed (GYM-167). durationSeconds and externalVolumeKg are null
+ * when unknown, never 0. No weight or measurement field exists.
+ */
+export interface FeedItem {
+  sessionId: string;
+  username: string;
+  avatarUrl: string | null;
+  workoutName: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  setsCount: number;
+  externalVolumeKg: number | null;
+  recordsBroken: string[];
+  muscleCodes: string[];
+}
+
+export interface FeedPage {
+  content: FeedItem[];
+  number: number;
+  last: boolean;
+  totalElements: number;
+}
+
+export const FEED_PAGE_SIZE = 20;
 
 function withResolvedAvatars(profiles: ProfileSummary[]): ProfileSummary[] {
   return profiles.map((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) }));
@@ -96,4 +126,13 @@ export const socialService = {
   blocked: () => apiClient.get<ProfileSummary[]>("/social/blocks").then(withResolvedAvatars),
   block: (username: string) => apiClient.post<void>(`/social/blocks?${byUsername(username)}`, {}),
   unblock: (username: string) => apiClient.delete<void>(`/social/blocks?${byUsername(username)}`),
+
+  // GYM-167: activity feed and sharing of one's own finished session.
+  getFeed: (page = 0, size = FEED_PAGE_SIZE) =>
+    apiClient.get<FeedPage>(`/social/feed?page=${page}&size=${size}`).then((feed) => ({
+      ...feed,
+      content: feed.content.map((item) => ({ ...item, avatarUrl: resolveOptionalMediaUrl(item.avatarUrl) })),
+    })),
+  setSessionSharing: (sessionId: string, shared: boolean) =>
+    apiClient.put<{ sessionId: string; shared: boolean }>(`/social/sessions/${sessionId}/sharing`, { shared }),
 };

@@ -7,4 +7,5 @@ public record PublicProfileSettingsRequest(
         @NotNull Boolean publicProfile,
         @NotNull Boolean showSessions,
         @NotNull Boolean showRecords,
-        @NotNull Boolean showMuscles) {}
+        @NotNull Boolean showMuscles,
+        @NotNull Boolean shareSessionsByDefault) {}

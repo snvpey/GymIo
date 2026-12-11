@@ -164,6 +164,22 @@ export function HomeScreen() {
           </Card>
         </FadeSlideIn>
 
+        {/* GYM-167: activity feed of the accounts followed (lives in the Profile stack). */}
+        <FadeSlideIn index={2}>
+          <Pressable
+            testID="home-feed"
+            accessibilityRole="button"
+            onPress={() => (navigation as any).navigate("Profile", { screen: "Feed" })}
+            style={({ pressed }) => [styles.feedRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+            <Ionicons name="newspaper-outline" size={22} color={tokens.textPrimary} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("social.feedTitle")}</Text>
+              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("social.feedHomeDescription")}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
+          </Pressable>
+        </FadeSlideIn>
+
         <FadeSlideIn index={2}>
           <Card>
             <View style={styles.cardHeaderRow}>
@@ -371,6 +387,14 @@ function GhostPreview({ kind }: { kind: "muscles" | "records" | "activity" }) {
 
 // GYM-135 type scale: nothing under 12 pt, labels in sentence case (no tracked ALL CAPS).
 const styles = StyleSheet.create({
+  feedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
   ghost: { width: "100%", gap: spacing.sm, marginTop: spacing.sm },
   ghostLine: { height: 10, borderRadius: radius.pill },
   ghostCaption: { textAlign: "center", marginTop: spacing.xs },

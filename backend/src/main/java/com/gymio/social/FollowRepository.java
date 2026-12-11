@@ -18,6 +18,9 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
     @Query("delete from Follow f where f.followerId = :followerId and f.followedId = :followedId")
     int deletePair(@Param("followerId") UUID followerId, @Param("followedId") UUID followedId);
 
+    @Query("select f.followedId from Follow f where f.followerId = :userId and f.status = :status")
+    List<UUID> findFollowedIds(@Param("userId") UUID userId, @Param("status") FollowStatus status);
+
     /** Users following {@code userId} with the given status, by user name. */
     @Query("select u from User u where u.id in "
             + "(select f.followerId from Follow f where f.followedId = :userId and f.status = :status) "

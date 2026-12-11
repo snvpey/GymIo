@@ -348,6 +348,8 @@ public class WorkoutSessionService {
         WorkoutSession session = requireInProgressSession(userId, sessionId);
         session.setStatus(SessionStatus.COMPLETED);
         session.setEndedAt(Instant.now());
+        // GYM-167: shared or not per the user's default; the end screen lets them change it.
+        session.setShared(session.getUser().isShareSessionsByDefault());
         SessionDetailResponse detail = toDetail(workoutSessionRepository.save(session));
         eventPublisher.publishEvent(new SessionCompletedEvent(userId, sessionId));
         return detail;

@@ -125,6 +125,10 @@ public class User {
     @Column(name = "public_show_muscles", nullable = false)
     private boolean publicShowMuscles;
 
+    /** Default for "share this session in my followers' feed" at the end of a session (GYM-167). */
+    @Column(name = "share_sessions_by_default", nullable = false)
+    private boolean shareSessionsByDefault;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -356,6 +360,14 @@ public class User {
 
     public void setPublicShowMuscles(boolean publicShowMuscles) {
         this.publicShowMuscles = publicShowMuscles;
+    }
+
+    public boolean isShareSessionsByDefault() {
+        return shareSessionsByDefault;
+    }
+
+    public void setShareSessionsByDefault(boolean shareSessionsByDefault) {
+        this.shareSessionsByDefault = shareSessionsByDefault;
     }
 
     public boolean isProfileComplete() {

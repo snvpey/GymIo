@@ -27,6 +27,7 @@ describe("socialService", () => {
       showSessions: false,
       showRecords: false,
       showMuscles: false,
+      shareSessionsByDefault: false,
     });
   });
 
@@ -49,7 +50,13 @@ describe("socialService", () => {
   });
 
   it("sends every choice when saving the settings", async () => {
-    const settings = { publicProfile: true, showSessions: true, showRecords: false, showMuscles: false };
+    const settings = {
+      publicProfile: true,
+      showSessions: true,
+      showRecords: false,
+      showMuscles: false,
+      shareSessionsByDefault: true,
+    };
     mockedPut.mockResolvedValue(settings);
     await socialService.updateSettings(settings);
     expect(mockedPut).toHaveBeenCalledWith("/users/me/public-profile", settings);
@@ -83,5 +90,25 @@ describe("socialService", () => {
       { username: "Max", avatarUrl: resolveOptionalMediaUrl(SIGNED) },
     ]);
     expect(mockedGet).toHaveBeenLastCalledWith("/social/followers");
+  });
+
+  // GYM-167
+  it("loads a feed page and resolves the avatars", async () => {
+    mockedGet.mockResolvedValue({
+      content: [{ sessionId: "s1", username: "Max", avatarUrl: SIGNED, durationSeconds: null, externalVolumeKg: null }],
+      number: 0,
+      last: true,
+      totalElements: 1,
+    });
+    const feed = await socialService.getFeed(2, 10);
+    expect(mockedGet).toHaveBeenCalledWith("/social/feed?page=2&size=10");
+    expect(feed.content[0].avatarUrl).toBe(resolveOptionalMediaUrl(SIGNED));
+    expect(feed.content[0].durationSeconds).toBeNull();
+  });
+
+  it("shares or unshares one finished session", async () => {
+    mockedPut.mockResolvedValue({ sessionId: "s1", shared: true });
+    await socialService.setSessionSharing("s1", true);
+    expect(mockedPut).toHaveBeenCalledWith("/social/sessions/s1/sharing", { shared: true });
   });
 });
