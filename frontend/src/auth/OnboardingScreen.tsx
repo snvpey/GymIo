@@ -1,23 +1,21 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
-import { authService, AppleCredentialInput, ExperienceLevel } from "@/services/authService";
-import { Sex } from "@/services/userService";
+import { authService, ExperienceLevel } from "@/services/authService";
+import { Sex, userService } from "@/services/userService";
 import { StepSlide } from "@/components/motion/StepSlide";
 import { DateInput } from "@/components/DateInput";
 import { WheelPicker } from "@/components/WheelPicker";
 import { AppSwitch } from "@/components/AppSwitch";
-import { useAvailabilityCheck } from "@/hooks/useAvailabilityCheck";
+import { BrandLoader } from "@/splash/BrandLoader";
+import { AvailabilityStatus, useAvailabilityCheck } from "@/hooks/useAvailabilityCheck";
 import { isValidPastDate } from "@/utils/validators";
-import { showAlert } from "@/utils/alert";
-import { SocialCredential, useAuthStore } from "./useAuthStore";
-import { AppleSignInButton } from "./apple/AppleSignInButton";
-import { GoogleSignInButton } from "./google/GoogleSignInButton";
+import { useAuthStore } from "./useAuthStore";
 import { accountErrorMessage } from "./accountErrors";
+import { clearOnboardingProgress, loadOnboardingProgress, saveOnboardingProgress } from "./onboardingProgress";
 import {
   AuthChoiceRow,
   AuthField,
@@ -29,16 +27,17 @@ import {
 } from "./AuthUI";
 
 /**
- * 6-step sign-up. No e-mail and no password: the last step creates the account with Apple or
- * Google (the e-mail comes from there), then everything filled in the previous steps is saved on
- * the profile before the app opens (useAuthStore.signUpWithSocial).
+ * Onboarding shown right after an Apple or Google sign-up (GYM-161), and nothing else until it is
+ * finished: the account exists but its profile is incomplete (user.profileComplete === false).
+ * Each step is saved on the device, so leaving the app reopens it on the same step. The names
+ * Apple or Google returned at the first sign-in (kept by the backend) prefill the identity step.
  *
- * Steps: user name, identity, birth date, measurements, level, Apple/Google.
+ * Steps: user name, identity, birth date, measurements, level.
  */
 
 type SexChoice = "FEMALE" | "MALE" | "OTHER" | null;
 
-type FormState = {
+export type OnboardingForm = {
   displayName: string;
   firstName: string;
   lastName: string;
@@ -50,7 +49,7 @@ type FormState = {
   declaredLevel: ExperienceLevel | null;
 };
 
-const INITIAL_FORM: FormState = {
+const INITIAL_FORM: OnboardingForm = {
   displayName: "",
   firstName: "",
   lastName: "",
@@ -62,8 +61,8 @@ const INITIAL_FORM: FormState = {
   declaredLevel: null,
 };
 
-const STEP_COUNT = 6;
-const ACCOUNT_STEP = STEP_COUNT - 1;
+const STEP_COUNT = 5;
+const LAST_STEP = STEP_COUNT - 1;
 
 function toSex(choice: SexChoice): Sex | null {
   return choice === "FEMALE" || choice === "MALE" ? choice : null;
@@ -76,23 +75,59 @@ function toNumber(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
+export function OnboardingScreen() {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
-  const signUpWithSocial = useAuthStore((state) => state.signUpWithSocial);
+  const user = useAuthStore((state) => state.user);
+  const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
+  const logout = useAuthStore((state) => state.logout);
+  const userId = user?.id ?? null;
 
+  const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
   // Which way the last step change went: the new step slides in from that side.
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [form, setForm] = useState<FormState>(INITIAL_FORM);
+  const [form, setForm] = useState<OnboardingForm>(INITIAL_FORM);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const loadedFor = useRef<string | null>(null);
 
-  // Checked as the user types, so a taken name is caught before the 5 other steps.
-  const displayNameAvailability = useAvailabilityCheck(form.displayName, authService.checkDisplayNameAvailability, {
+  // Resume where the user stopped, else prefill from what Apple or Google gave at sign-up.
+  useEffect(() => {
+    if (!userId || loadedFor.current === userId) return;
+    loadedFor.current = userId;
+    let cancelled = false;
+    (async () => {
+      const saved = await loadOnboardingProgress<OnboardingForm>(userId);
+      if (cancelled) return;
+      if (saved) {
+        setForm({ ...INITIAL_FORM, ...saved.form });
+        setStep(Math.min(Math.max(0, saved.step), LAST_STEP));
+        setReady(true);
+        return;
+      }
+      const profile = await userService.getProfile().catch(() => null);
+      if (cancelled) return;
+      setForm({
+        ...INITIAL_FORM,
+        displayName: user?.displayName ?? "",
+        firstName: profile?.firstName ?? "",
+        lastName: profile?.lastName ?? "",
+      });
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, user?.displayName]);
+
+  // The name generated at sign-up already belongs to this account: it is not "taken" for them.
+  const isOwnName = !!user && form.displayName.trim().toLowerCase() === user.displayName.toLowerCase();
+  const remoteAvailability = useAvailabilityCheck(isOwnName ? "" : form.displayName, authService.checkDisplayNameAvailability, {
     minLength: 3,
   });
+  const displayNameAvailability: AvailabilityStatus = isOwnName ? "available" : remoteAvailability;
 
   // DateInput only reports a value once all 8 digits are typed, but not that they form a real date.
   const birthDateInvalid = form.birthDate !== null && !isValidPastDate(form.birthDate);
@@ -101,25 +136,20 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
   const canContinueStep1 = form.firstName.trim().length > 0 && form.lastName.trim().length > 0;
   const canContinueStep2 = !birthDateInvalid;
 
-  const goBack = () => {
+  const goToStep = (next: number, dir: 1 | -1) => {
     setError(null);
-    if (step === 0) {
-      onSwitchToLogin();
-    } else {
-      setDirection(-1);
-      setStep((s) => s - 1);
-    }
-  };
-  const goNext = () => {
-    setDirection(1);
-    setStep((s) => Math.min(s + 1, ACCOUNT_STEP));
+    setDirection(dir);
+    setStep(next);
+    if (userId) void saveOnboardingProgress(userId, { step: next, form });
   };
 
-  const submit = async (social: SocialCredential) => {
+  const goBack = () => goToStep(Math.max(0, step - 1), -1);
+
+  const submit = async () => {
     setError(null);
     setSubmitting(true);
     try {
-      await signUpWithSocial(social, {
+      await completeOnboarding({
         displayName: form.displayName.trim(),
         firstName: form.firstName.trim() || null,
         lastName: form.lastName.trim() || null,
@@ -130,14 +160,23 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
         heightCm: form.bodyDataConsent ? toNumber(form.heightCm) : null,
         bodyDataConsent: form.bodyDataConsent,
       });
-      // Success: the store flips to "authenticated" and this screen unmounts.
+      if (userId) await clearOnboardingProgress(userId);
+      // Success: the user is now complete and RootNavigator swaps this screen for the app.
     } catch (e) {
       setError(accountErrorMessage(e, t));
       setSubmitting(false);
     }
   };
 
-  const onSocialError = () => setError(t("auth.socialLoginError"));
+  const goNext = () => {
+    if (step === LAST_STEP) {
+      void submit();
+    } else {
+      goToStep(step + 1, 1);
+    }
+  };
+
+  if (!ready) return <BrandLoader />;
 
   const stepTitles = [
     { title: t("auth.registerStep1Title"), description: t("auth.registerStep1Description") },
@@ -145,28 +184,10 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
     { title: t("auth.registerStep3Title"), description: t("auth.registerStep3Description") },
     { title: t("auth.registerStep4Title"), description: t("auth.registerStep4Description") },
     { title: t("auth.registerStep5Title"), description: t("auth.registerStep5Description") },
-    { title: t("auth.registerStepAccountTitle"), description: t("auth.registerStepAccountDescription") },
   ][step];
 
   const primaryDisabled =
-    (step === 0 && !canContinueStep0) || (step === 1 && !canContinueStep1) || (step === 2 && !canContinueStep2);
-
-  const socialPill = (icon: "logo-apple" | "logo-google", label: string, onPress: () => void, testID?: string) => (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={submitting}
-      style={({ pressed }) => [
-        styles.socialPill,
-        { backgroundColor: tokens.accent },
-        (pressed || submitting) && { opacity: 0.7 },
-      ]}>
-      <Ionicons name={icon} size={19} color={tokens.onAccent} />
-      <Text numberOfLines={1} style={[styles.socialPillLabel, { color: tokens.onAccent }]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+    submitting || (step === 0 && !canContinueStep0) || (step === 1 && !canContinueStep1) || (step === 2 && !canContinueStep2);
 
   return (
     <KeyboardAvoidingView
@@ -177,7 +198,7 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
         keyboardShouldPersistTaps="handled">
         <View style={{ width: "100%", gap: spacing.xl }}>
           <RegisterStepHeader
-            showBack
+            showBack={step > 0}
             onBack={goBack}
             stepLabel={t("auth.stepLabel", { current: step + 1, total: STEP_COUNT })}
           />
@@ -344,29 +365,10 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
               </View>
             )}
 
-            {step === ACCOUNT_STEP && (
-              <View style={{ width: "100%", gap: spacing.sm }}>
-                {Platform.OS === "ios" && (
-                  <AppleSignInButton
-                    onCredential={(credential: AppleCredentialInput) => submit({ provider: "apple", credential })}
-                    onError={onSocialError}
-                    renderButton={(onPress) => socialPill("logo-apple", t("auth.loginWithApple"), onPress, "register-apple")}
-                  />
-                )}
-                <GoogleSignInButton
-                  onCredential={(idToken) => submit({ provider: "google", idToken })}
-                  onError={onSocialError}
-                  renderButton={(onPress) => socialPill("logo-google", t("auth.loginWithGoogle"), onPress, "register-google")}
-                  fallback={socialPill("logo-google", t("auth.loginWithGoogle"), () =>
-                    showAlert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage")),
-                  )}
-                />
-                {submitting && (
-                  <View style={styles.savingRow}>
-                    <ActivityIndicator color={tokens.textSecondary} />
-                    <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("auth.registerDone")}</Text>
-                  </View>
-                )}
+            {submitting && (
+              <View style={styles.savingRow}>
+                <ActivityIndicator color={tokens.textSecondary} />
+                <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("auth.onboardingSaving")}</Text>
               </View>
             )}
 
@@ -378,18 +380,15 @@ export function RegisterScreen({ onSwitchToLogin }: { onSwitchToLogin: () => voi
           <RegisterStepFooter
             step={step}
             totalSteps={STEP_COUNT}
-            primaryLabel={t("auth.continue")}
+            primaryLabel={step === LAST_STEP ? t("auth.finish") : t("auth.continue")}
             onPrimaryPress={goNext}
             primaryDisabled={primaryDisabled}
-            hidePrimary={step === ACCOUNT_STEP}
           />
+          {/* Wrong Apple or Google account picked: the only way out of the onboarding. */}
           {step === 0 && (
-            <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
-              <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("auth.alreadyHaveAccount")}</Text>
-              <Pressable onPress={onSwitchToLogin}>
-                <Text style={{ color: tokens.textPrimary, fontSize: 13, fontWeight: "700" }}>{t("auth.goToLogin")}</Text>
-              </Pressable>
-            </View>
+            <Pressable onPress={logout} hitSlop={8} style={{ alignItems: "center" }}>
+              <Text style={{ color: tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>{t("auth.onboardingOtherAccount")}</Text>
+            </Pressable>
           )}
         </View>
       </ScrollView>
@@ -420,16 +419,5 @@ const styles = StyleSheet.create({
   consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   wheelRow: { flexDirection: "row", gap: spacing.md, width: "100%" },
   wheelColumn: { flex: 1 },
-  socialPill: {
-    width: "100%",
-    height: 56,
-    borderRadius: radius.pill,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  socialPillLabel: { fontSize: 15, fontWeight: "700", flexShrink: 1 },
   savingRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingTop: spacing.sm },
 });

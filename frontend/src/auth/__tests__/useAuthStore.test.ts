@@ -12,7 +12,14 @@ jest.mock("@/utils/secureStorage", () => {
   };
 });
 jest.mock("@/services/authService", () => ({
-  authService: { me: jest.fn(), login: jest.fn(), register: jest.fn(), loginWithGoogle: jest.fn(), loginWithApple: jest.fn() },
+  authService: {
+    me: jest.fn(),
+    login: jest.fn(),
+    register: jest.fn(),
+    loginWithGoogle: jest.fn(),
+    loginWithApple: jest.fn(),
+    completeProfile: jest.fn(),
+  },
 }));
 jest.mock("@/services/userService", () => ({
   userService: { updateProfile: jest.fn(async () => ({})), recordBodyMeasurement: jest.fn(async () => ({})) },
@@ -27,7 +34,7 @@ import { authService } from "@/services/authService";
 import { userService } from "@/services/userService";
 import { privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
-import { isTokenRejected, useAuthStore } from "../useAuthStore";
+import { isTokenRejected, needsOnboarding, useAuthStore } from "../useAuthStore";
 
 const TOKEN_KEY = "gymio.auth.token";
 const USER_KEY = "gymio.auth.user";
@@ -89,40 +96,73 @@ describe("useAuthStore", () => {
     expect(storage.has(USER_KEY)).toBe(false);
   });
 
-  it("signUpWithSocial signs in with Google, saves the profile, then authenticates", async () => {
-    (authService.loginWithGoogle as jest.Mock).mockResolvedValue({ accessToken: "g-token", user: USER });
-    me.mockResolvedValue(USER);
-    useAuthStore.setState({ status: "unauthenticated" });
+  it("loginWithGoogle on a new account authenticates with an incomplete profile (onboarding next)", async () => {
+    const newUser = { ...USER, profileComplete: false };
+    (authService.loginWithGoogle as jest.Mock).mockResolvedValue({ accessToken: "g-token", user: newUser });
 
-    await useAuthStore.getState().signUpWithSocial(
-      { provider: "google", idToken: "id-token" },
-      {
-        displayName: "alice",
-        firstName: "Alice",
-        lastName: "B",
-        sex: null,
-        birthDate: null,
-        declaredLevel: "BEGINNER",
-        weightKg: 60,
-        heightCm: 170,
-        bodyDataConsent: true,
-      },
-    );
+    await useAuthStore.getState().loginWithGoogle("id-token");
 
     expect(storage.get(TOKEN_KEY)).toBe("g-token");
+    expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", token: "g-token" });
+    expect(needsOnboarding(useAuthStore.getState().user)).toBe(true);
+  });
+
+  it("needsOnboarding only blocks an explicitly incomplete profile", () => {
+    expect(needsOnboarding(null)).toBe(false);
+    expect(needsOnboarding(USER)).toBe(false);
+    expect(needsOnboarding({ ...USER, profileComplete: true })).toBe(false);
+    expect(needsOnboarding({ ...USER, profileComplete: false })).toBe(true);
+  });
+
+  it("completeOnboarding saves the profile, then unlocks the app", async () => {
+    (authService.completeProfile as jest.Mock).mockResolvedValue({ ...USER, profileComplete: true });
+    useAuthStore.setState({ status: "authenticated", token: "g-token", user: { ...USER, profileComplete: false } });
+
+    await useAuthStore.getState().completeOnboarding({
+      displayName: "alice",
+      firstName: "Alice",
+      lastName: "B",
+      sex: null,
+      birthDate: null,
+      declaredLevel: "BEGINNER",
+      weightKg: 60,
+      heightCm: 170,
+      bodyDataConsent: true,
+    });
+
     expect(userService.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ displayName: "alice", declaredLevel: "BEGINNER" }));
     expect(privacyService.updateConsent).toHaveBeenCalledWith("BODY_DATA", true);
     expect(userService.recordBodyMeasurement).toHaveBeenCalledWith({ weightKg: 60, heightCm: 170 });
-    expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", token: "g-token" });
+    expect(authService.completeProfile).toHaveBeenCalled();
+    expect(needsOnboarding(useAuthStore.getState().user)).toBe(false);
+    expect(JSON.parse(storage.get(USER_KEY) ?? "{}")).toMatchObject({ profileComplete: true });
   });
 
-  it("signUpWithSocial without the body data consent never sends the measurements", async () => {
-    (authService.loginWithGoogle as jest.Mock).mockResolvedValue({ accessToken: "g-token", user: USER });
-    me.mockResolvedValue(USER);
+  it("completeOnboarding without the body data consent never sends the measurements", async () => {
+    (authService.completeProfile as jest.Mock).mockResolvedValue({ ...USER, profileComplete: true });
 
-    await useAuthStore.getState().signUpWithSocial(
-      { provider: "google", idToken: "id-token" },
-      {
+    await useAuthStore.getState().completeOnboarding({
+      displayName: "alice",
+      firstName: null,
+      lastName: null,
+      sex: null,
+      birthDate: null,
+      declaredLevel: null,
+      weightKg: null,
+      heightCm: null,
+      bodyDataConsent: false,
+    });
+
+    expect(privacyService.updateConsent).not.toHaveBeenCalled();
+    expect(userService.recordBodyMeasurement).not.toHaveBeenCalled();
+  });
+
+  it("completeOnboarding keeps the lock when the profile could not be saved", async () => {
+    (userService.updateProfile as jest.Mock).mockRejectedValueOnce(new TypeError("Network request failed"));
+    useAuthStore.setState({ status: "authenticated", token: "g-token", user: { ...USER, profileComplete: false } });
+
+    await expect(
+      useAuthStore.getState().completeOnboarding({
         displayName: "alice",
         firstName: null,
         lastName: null,
@@ -132,11 +172,11 @@ describe("useAuthStore", () => {
         weightKg: null,
         heightCm: null,
         bodyDataConsent: false,
-      },
-    );
+      }),
+    ).rejects.toThrow();
 
-    expect(privacyService.updateConsent).not.toHaveBeenCalled();
-    expect(userService.recordBodyMeasurement).not.toHaveBeenCalled();
+    expect(authService.completeProfile).not.toHaveBeenCalled();
+    expect(needsOnboarding(useAuthStore.getState().user)).toBe(true);
   });
 
   it("restoreSession keeps the session when the backend is unreachable", async () => {
