@@ -1,7 +1,11 @@
 import { apiClient } from "./apiClient";
 import { resolveOptionalMediaUrl } from "./mediaService";
 
-export type Sex = "MALE" | "FEMALE";
+/**
+ * Answer to "Quel sexe correspond le mieux à ton corps ?" (GYM-154). NOT_SPECIFIED is the explicit
+ * "Je préfère ne pas préciser", null means never answered: both use the neutral defaults.
+ */
+export type Sex = "MALE" | "FEMALE" | "NOT_SPECIFIED";
 export type ExperienceLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 
 export interface UserProfile {

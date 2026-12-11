@@ -77,3 +77,5 @@ databaseChangeLog:
       file: db/changelog/modules/041-fix-exercise-name-translations.yaml
   - include:
       file: db/changelog/modules/042-user-profile-completed.yaml
+  - include:
+      file: db/changelog/modules/043-user-sex-not-specified.yaml

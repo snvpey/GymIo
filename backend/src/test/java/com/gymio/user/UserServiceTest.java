@@ -89,6 +89,17 @@ class UserServiceTest {
     }
 
     @Test
+    void updateProfile_keepsTheExplicitNotSpecifiedAnswer() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(bodyMeasurementRepository.findFirstByUserIdOrderByMeasuredAtDesc(any())).thenReturn(Optional.empty());
+
+        UserProfileResponse response = userService.updateProfile(
+                user.getId(), new UpdateProfileRequest("Alice B.", null, null, null, Sex.NOT_SPECIFIED, null));
+
+        assertThat(response.sex()).isEqualTo(Sex.NOT_SPECIFIED);
+    }
+
+    @Test
     void recordBodyMeasurement_rejectsEmptyMeasurement() {
         assertThatThrownBy(() -> userService.recordBodyMeasurement(
                         user.getId(), new BodyMeasurementRequest(null, null, null, null, null)))

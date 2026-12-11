@@ -35,13 +35,11 @@ import {
  * Steps: user name, identity, birth date, measurements, level.
  */
 
-type SexChoice = "FEMALE" | "MALE" | "OTHER" | null;
-
 export type OnboardingForm = {
   displayName: string;
   firstName: string;
   lastName: string;
-  sexChoice: SexChoice;
+  sex: Sex | null;
   birthDate: string | null;
   weightKg: string;
   heightCm: string;
@@ -53,7 +51,7 @@ const INITIAL_FORM: OnboardingForm = {
   displayName: "",
   firstName: "",
   lastName: "",
-  sexChoice: null,
+  sex: null,
   birthDate: null,
   weightKg: "",
   heightCm: "",
@@ -63,10 +61,6 @@ const INITIAL_FORM: OnboardingForm = {
 
 const STEP_COUNT = 5;
 const LAST_STEP = STEP_COUNT - 1;
-
-function toSex(choice: SexChoice): Sex | null {
-  return choice === "FEMALE" || choice === "MALE" ? choice : null;
-}
 
 function toNumber(text: string): number | null {
   const normalized = text.replace(",", ".").trim();
@@ -153,7 +147,7 @@ export function OnboardingScreen() {
         displayName: form.displayName.trim(),
         firstName: form.firstName.trim() || null,
         lastName: form.lastName.trim() || null,
-        sex: toSex(form.sexChoice),
+        sex: form.sex,
         birthDate: form.birthDate,
         declaredLevel: form.declaredLevel,
         weightKg: form.bodyDataConsent ? toNumber(form.weightKg) : null,
@@ -244,23 +238,26 @@ export function OnboardingScreen() {
                     placeholder={t("auth.lastNamePlaceholder")}
                   />
                 </AuthField>
+                {/* GYM-154: the body, not a gender. */}
                 <View style={{ width: "100%", gap: spacing.sm }}>
-                  <AuthChoiceRow
-                    icon="female-outline"
-                    label={t("auth.sexFemale")}
-                    selected={form.sexChoice === "FEMALE"}
-                    onPress={() => setForm((c) => ({ ...c, sexChoice: "FEMALE" }))}
-                  />
+                  <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>{t("profile.sex")}</Text>
+                  <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("profile.sexHelp")}</Text>
                   <AuthChoiceRow
                     icon="male-outline"
                     label={t("auth.sexMale")}
-                    selected={form.sexChoice === "MALE"}
-                    onPress={() => setForm((c) => ({ ...c, sexChoice: "MALE" }))}
+                    selected={form.sex === "MALE"}
+                    onPress={() => setForm((c) => ({ ...c, sex: "MALE" }))}
                   />
                   <AuthChoiceRow
-                    label={t("auth.sexOther")}
-                    selected={form.sexChoice === "OTHER"}
-                    onPress={() => setForm((c) => ({ ...c, sexChoice: "OTHER" }))}
+                    icon="female-outline"
+                    label={t("auth.sexFemale")}
+                    selected={form.sex === "FEMALE"}
+                    onPress={() => setForm((c) => ({ ...c, sex: "FEMALE" }))}
+                  />
+                  <AuthChoiceRow
+                    label={t("auth.sexNotSpecified")}
+                    selected={form.sex === "NOT_SPECIFIED"}
+                    onPress={() => setForm((c) => ({ ...c, sex: "NOT_SPECIFIED" }))}
                   />
                 </View>
               </View>

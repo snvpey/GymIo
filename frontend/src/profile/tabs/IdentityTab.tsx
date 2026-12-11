@@ -6,8 +6,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
-import { SegmentedControl } from "@/components/SegmentedControl";
 import { EditableField } from "@/components/EditableField";
+import { AuthChoiceRow } from "@/auth/AuthUI";
 import { DateInput } from "@/components/DateInput";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
@@ -18,10 +18,11 @@ import { formatCalendarDate } from "@/utils/format";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
-const SEX_OPTIONS: { value: Sex | null; labelKey: string }[] = [
-  { value: null, labelKey: "profile.sexUnspecified" },
-  { value: "FEMALE", labelKey: "profile.sexFemale" },
+// GYM-154: the body, not a gender. A never answered question shows "Non précisé".
+const SEX_OPTIONS: { value: Sex; labelKey: string }[] = [
   { value: "MALE", labelKey: "profile.sexMale" },
+  { value: "FEMALE", labelKey: "profile.sexFemale" },
+  { value: "NOT_SPECIFIED", labelKey: "profile.sexNotSpecified" },
 ];
 
 const LEVEL_OPTIONS: { value: ExperienceLevel | null; labelKey: string }[] = [
@@ -155,11 +156,19 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             onStartEdit={() => startEdit("sex")}
             onConfirm={save}
             onCancel={cancelEdit}>
-            <SegmentedControl
-              options={SEX_OPTIONS.map((o) => ({ value: String(o.value), label: t(o.labelKey) }))}
-              value={String(values.sex)}
-              onChange={(v) => setValues((c) => ({ ...c, sex: v === "null" ? null : (v as Sex) }))}
-            />
+            {/* Rows rather than a segmented control: "Je préfère ne pas préciser" does not fit a
+                third of the width, and nothing is pre-selected when the question was never answered. */}
+            <View style={{ gap: spacing.sm }}>
+              <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("profile.sexHelp")}</Text>
+              {SEX_OPTIONS.map((o) => (
+                <AuthChoiceRow
+                  key={o.value}
+                  label={t(o.labelKey)}
+                  selected={values.sex === o.value}
+                  onPress={() => setValues((c) => ({ ...c, sex: o.value }))}
+                />
+              ))}
+            </View>
           </EditableField>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
