@@ -35,14 +35,18 @@ OUT = os.environ.get("OUT_DIR", "/home/claude/work/out")
 os.makedirs(OUT, exist_ok=True)
 
 MACRO = f"{MH}/targets/macrodetails"
+# GYM-155 : BODY_VARIANT=female construit la variante féminine avec les mêmes zones et groupes.
+VARIANT = os.environ.get("BODY_VARIANT", "male")
+if VARIANT not in ("male", "female"):
+    raise SystemExit(f"BODY_VARIANT inconnu : {VARIANT}")
 TARGETS = [
-    (f"{MACRO}/african-male-young.target", 1 / 3),
-    (f"{MACRO}/asian-male-young.target", 1 / 3),
-    (f"{MACRO}/caucasian-male-young.target", 1 / 3),
-    (f"{MACRO}/universal-male-young-maxmuscle-averageweight.target", 0.7),
-    (f"{MACRO}/universal-male-young-maxmuscle-minweight.target", 0.3),
-    (f"{MACRO}/height/male-young-maxmuscle-averageweight-maxheight.target", 0.25),
-    (f"{MACRO}/proportions/male-young-maxmuscle-averageweight-idealproportions.target", 1.0),
+    (f"{MACRO}/african-{VARIANT}-young.target", 1 / 3),
+    (f"{MACRO}/asian-{VARIANT}-young.target", 1 / 3),
+    (f"{MACRO}/caucasian-{VARIANT}-young.target", 1 / 3),
+    (f"{MACRO}/universal-{VARIANT}-young-maxmuscle-averageweight.target", 0.7),
+    (f"{MACRO}/universal-{VARIANT}-young-maxmuscle-minweight.target", 0.3),
+    (f"{MACRO}/height/{VARIANT}-young-maxmuscle-averageweight-maxheight.target", 0.25),
+    (f"{MACRO}/proportions/{VARIANT}-young-maxmuscle-averageweight-idealproportions.target", 1.0),
 ]
 BODY_VERTS = 13380
 ARM_DROP_DEG = 16.0
