@@ -83,3 +83,5 @@ databaseChangeLog:
       file: db/changelog/modules/044-exercise-names-natural-french.yaml
   - include:
       file: db/changelog/modules/045-no-equipment-exercises.yaml
+  - include:
+      file: db/changelog/modules/046-remove-account-tokens.yaml

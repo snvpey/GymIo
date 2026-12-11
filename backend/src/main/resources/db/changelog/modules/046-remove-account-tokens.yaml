@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: 046-remove-account-tokens
+      author: gymio
+      comment: >
+        GYM-163 : connexion uniquement avec Apple ou Google, qui vérifient déjà l'adresse e-mail.
+        Plus de lien de confirmation d'adresse ni de mot de passe oublié, donc la table
+        account_tokens (créée par 037) ne sert plus. users.email_verified_at est gardé (renvoyé
+        par l'API sous emailVerified) et mis à la date du jour pour les comptes liés à Apple ou
+        Google qui ne l'avaient pas encore. phone_verified_at et phone_code_sent_at restent
+        (vérification du téléphone par SMS, hors périmètre).
+      changes:
+        - sql:
+            sql: >
+              UPDATE users SET email_verified_at = now()
+              WHERE email_verified_at IS NULL
+              AND (google_subject IS NOT NULL OR apple_subject IS NOT NULL);
+        - dropTable:
+            tableName: account_tokens
+            cascadeConstraints: true
+      rollback:
+        - sql:
+            sql: >
+              CREATE TABLE account_tokens (
+              id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+              user_id uuid NOT NULL CONSTRAINT fk_account_tokens_user REFERENCES users(id) ON DELETE CASCADE,
+              purpose varchar(30) NOT NULL,
+              token_hash varchar(64) NOT NULL CONSTRAINT uq_account_tokens_token_hash UNIQUE,
+              expires_at timestamp with time zone NOT NULL,
+              used_at timestamp with time zone,
+              created_at timestamp with time zone NOT NULL DEFAULT now());
+              CREATE INDEX idx_account_tokens_user_purpose ON account_tokens (user_id, purpose);
