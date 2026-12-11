@@ -18,6 +18,7 @@ import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
 import { UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
+import { PublicProfileCard } from "../social/PublicProfileCard";
 
 // BODY_DATA (KAN-106) is enforced server side: body measurement writes are refused without it.
 const CONSENT_TYPES = [
@@ -60,7 +61,7 @@ function formatDate(iso: string): string {
  * always shows its explanation first, with an explicit "Activer": a consent is never given from a
  * switch alone. Turning it off stays one tap. Consent, export and deletion logic are unchanged.
  */
-export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
+export function PrivacyTab({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
@@ -147,7 +148,12 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         <PhysicalConstraintsCard />
       </FadeSlideIn>
 
+      {/* GYM-165: private by default, made public only through an explicit confirmation. */}
       <FadeSlideIn index={3}>
+        <PublicProfileCard username={profile.displayName} />
+      </FadeSlideIn>
+
+      <FadeSlideIn index={4}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.dataManagementTitle")}</Text>
         <View style={[styles.groupCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <DetailRow icon="ribbon-outline" label={t("privacy.subscriptionTitle")} value={t("privacy.subscriptionCurrentPlanName")}>
@@ -219,7 +225,7 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
       {/* Sign-out sits at the bottom of the profile. Deleting the account stays in Profil > Compte
           (with its confirmation), not one tap away on the main profile page. */}
-      <FadeSlideIn index={4}>
+      <FadeSlideIn index={5}>
         <Button testID="profile-logout" label={t("auth.logout")} onPress={logout} variant="secondary" />
       </FadeSlideIn>
 
