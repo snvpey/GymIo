@@ -131,6 +131,49 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
       x("OG_0277_DECLINE_CRUNCH", 3, 12),
     ],
   },
+  // GYM-157: "À la maison", only no-equipment exercises (see exercises/noEquipment.ts).
+  {
+    key: "home-full-body",
+    nameKey: "workouts.examples.homeFullBody",
+    focusKey: "workouts.examples.homeFullBodyFocus",
+    estimatedDurationMinutes: 30,
+    exercises: [
+      x("OG_1685_SQUAT_TO_OVERHEAD_REACH", 3, 15),
+      x("OG_0662_PUSH_UP", 3, 10),
+      x("OG_3167_BODYWEIGHT_SQUATTING_ROW_WITH_TOWEL", 3, 12),
+      x("OG_1460_WALKING_LUNGE", 3, 10),
+      x("OG_3013_LOW_GLUTE_BRIDGE_ON_FLOOR", 3, 15),
+      x("OG_1160_BURPEE", 3, 10),
+    ],
+  },
+  {
+    key: "home-upper-body",
+    nameKey: "workouts.examples.homeUpperBody",
+    focusKey: "workouts.examples.homeUpperBodyFocus",
+    estimatedDurationMinutes: 30,
+    exercises: [
+      x("OG_0662_PUSH_UP", 3, 10),
+      x("OG_3165_BODYWEIGHT_STANDING_ROW_WITH_TOWEL", 3, 12),
+      x("OG_0699_SHOULDER_TAP_PUSH_UP", 3, 10),
+      x("OG_1773_ONE_ARM_TOWEL_ROW", 3, 10),
+      x("OG_0129_BENCH_DIP_KNEES_BENT", 3, 12),
+      x("OG_1770_BICEPS_LEG_CONCENTRATION_CURL", 3, 12),
+    ],
+  },
+  {
+    key: "home-abs",
+    nameKey: "workouts.examples.homeAbs",
+    focusKey: "workouts.examples.homeAbsFocus",
+    estimatedDurationMinutes: 20,
+    exercises: [
+      x("OG_0274_CRUNCH_FLOOR", 3, 15),
+      x("OG_0872_REVERSE_CRUNCH", 3, 12),
+      x("OG_0687_RUSSIAN_TWIST", 3, 20),
+      x("OG_0630_MOUNTAIN_CLIMBER", 3, 20),
+      x("OG_0464_FRONT_PLANK_WITH_TWIST", 3, 10),
+      x("OG_0276_DEAD_BUG", 3, 12),
+    ],
+  },
 ];
 
 /**
