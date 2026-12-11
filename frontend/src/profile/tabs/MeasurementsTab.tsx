@@ -23,13 +23,16 @@ import {
   PROFILE_SUMMARY_CARD_BG,
 } from "../profileDesign";
 
+// Fallback (GYM-154): "Je préfère ne pas préciser" and an unanswered question both start the
+// wheels on the neutral average, between the two others.
+const NEUTRAL_AVERAGE = { weight: 72, height: 168 };
 const AVERAGE_BY_SEX: Record<Sex, { weight: number; height: number }> = {
   MALE: { weight: 80, height: 175 },
   FEMALE: { weight: 65, height: 162 },
+  NOT_SPECIFIED: NEUTRAL_AVERAGE,
 };
-const NEUTRAL_AVERAGE = { weight: 72, height: 168 };
 
-function defaultMeasurementsFor(sex: Sex | null): { weight: number; height: number } {
+export function defaultMeasurementsFor(sex: Sex | null): { weight: number; height: number } {
   return sex ? AVERAGE_BY_SEX[sex] : NEUTRAL_AVERAGE;
 }
 

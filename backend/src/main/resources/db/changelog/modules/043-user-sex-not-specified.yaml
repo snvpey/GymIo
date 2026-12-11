@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 043-user-sex-not-specified
+      author: gymio
+      comment: >
+        GYM-154 : la question devient « Quel sexe correspond le mieux à ton corps ? » avec la
+        réponse explicite « Je préfère ne pas préciser » (NOT_SPECIFIED). Seule la contrainte
+        change : les valeurs existantes (MALE, FEMALE, NULL) restent telles quelles.
+      changes:
+        - sql:
+            sql: >
+              ALTER TABLE users DROP CONSTRAINT chk_users_sex;
+              ALTER TABLE users ADD CONSTRAINT chk_users_sex
+              CHECK (sex IS NULL OR sex IN ('MALE', 'FEMALE', 'NOT_SPECIFIED'));
+      rollback:
+        - sql:
+            sql: >
+              UPDATE users SET sex = NULL WHERE sex = 'NOT_SPECIFIED';
+              ALTER TABLE users DROP CONSTRAINT chk_users_sex;
+              ALTER TABLE users ADD CONSTRAINT chk_users_sex
+              CHECK (sex IS NULL OR sex IN ('MALE', 'FEMALE'));
