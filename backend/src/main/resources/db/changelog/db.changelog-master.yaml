@@ -81,3 +81,5 @@ databaseChangeLog:
       file: db/changelog/modules/043-user-sex-not-specified.yaml
   - include:
       file: db/changelog/modules/044-exercise-names-natural-french.yaml
+  - include:
+      file: db/changelog/modules/045-no-equipment-exercises.yaml

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { MuscleSelectionState } from "@/components/BodyMap";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { Muscle } from "@/services/muscleService";
+import { NO_EQUIPMENT_EXERCISE_CODES } from "./noEquipment";
 
 // Exercise search shared by the Exercises tab and the workout form: by exercise name, by muscle
 // group (typed muscle name or body map selection), or both at once.
@@ -57,15 +58,19 @@ const NAME_SEARCH_SIZE = 40;
  * - text only: exercises whose name contains it, then exercises for any muscle whose name
  *   contains it ("pec" finds both "Pec deck" and the chest exercises);
  * - nothing: no results (the caller shows a hint).
+ * - "Sans matériel" (GYM-157): the same rules, but only among the no-equipment exercises; with
+ *   nothing typed or selected it lists all of them.
  */
 export function useExerciseSearch({
   text,
   selection,
   muscles,
+  noEquipment = false,
 }: {
   text: string;
   selection: Record<string, MuscleSelectionState>;
   muscles: Muscle[];
+  noEquipment?: boolean;
 }) {
   const trimmed = text.trim();
   const mainCodes = useMemo(
@@ -79,25 +84,34 @@ export function useExerciseSearch({
   const hasSelection = mainCodes.length > 0 || subCodes.length > 0;
   const typedMuscleCodes = useMemo(() => resolveMuscleCodes(muscles, trimmed), [muscles, trimmed]);
 
+  const noEquipmentQuery = useNoEquipmentExercises(noEquipment);
+
   const bySelectionQuery = useQuery({
     queryKey: ["exercises-by-muscles", mainCodes, subCodes],
     queryFn: () => exerciseService.searchByMuscles(mainCodes, subCodes),
-    enabled: hasSelection,
+    enabled: hasSelection && !noEquipment,
   });
 
   const byNameQuery = useQuery({
     queryKey: ["exercises-search-name", trimmed],
     queryFn: () => exerciseService.search({ q: trimmed }, 0, NAME_SEARCH_SIZE),
-    enabled: !hasSelection && trimmed.length > 0,
+    enabled: !noEquipment && !hasSelection && trimmed.length > 0,
   });
 
   const byTypedMuscleQuery = useQuery({
     queryKey: ["exercises-by-muscles", typedMuscleCodes, []],
     queryFn: () => exerciseService.searchByMuscles(typedMuscleCodes, []),
-    enabled: !hasSelection && typedMuscleCodes.length > 0,
+    enabled: !noEquipment && !hasSelection && typedMuscleCodes.length > 0,
   });
 
   const results = useMemo<ExerciseSearchResult[]>(() => {
+    if (noEquipment) {
+      return filterNoEquipmentResults(noEquipmentQuery.data ?? [], {
+        text: trimmed,
+        selectedCodes: [...mainCodes, ...subCodes],
+        typedMuscleCodes,
+      });
+    }
     if (hasSelection) {
       return (bySelectionQuery.data ?? [])
         .filter((r) => exerciseNameMatches(r.exercise, trimmed))
@@ -116,11 +130,49 @@ export function useExerciseSearch({
       merged.push({ exercise: r.exercise, matchTier: r.matchTier });
     }
     return merged;
-  }, [hasSelection, bySelectionQuery.data, byNameQuery.data, byTypedMuscleQuery.data, trimmed]);
+  }, [
+    noEquipment,
+    noEquipmentQuery.data,
+    mainCodes,
+    subCodes,
+    typedMuscleCodes,
+    hasSelection,
+    bySelectionQuery.data,
+    byNameQuery.data,
+    byTypedMuscleQuery.data,
+    trimmed,
+  ]);
 
-  const isLoading = hasSelection
-    ? bySelectionQuery.isLoading
-    : (trimmed.length > 0 && byNameQuery.isLoading) || (typedMuscleCodes.length > 0 && byTypedMuscleQuery.isLoading);
+  const isLoading = noEquipment
+    ? noEquipmentQuery.isLoading
+    : hasSelection
+      ? bySelectionQuery.isLoading
+      : (trimmed.length > 0 && byNameQuery.isLoading) || (typedMuscleCodes.length > 0 && byTypedMuscleQuery.isLoading);
 
-  return { results, isLoading, hasQuery: hasSelection || trimmed.length > 0, hasSelection };
+  return { results, isLoading, hasQuery: noEquipment || hasSelection || trimmed.length > 0, hasSelection };
+}
+
+/** The no-equipment exercises (GYM-157), fetched once and kept: the list is fixed in the app. */
+export function useNoEquipmentExercises(enabled: boolean) {
+  return useQuery({
+    queryKey: ["exercises-no-equipment"],
+    queryFn: () => exerciseService.getByCodes([...NO_EQUIPMENT_EXERCISE_CODES]),
+    enabled,
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/**
+ * Name / muscle search inside the no-equipment list: an exercise stays if it works one of the
+ * selected muscles (body map), and if its name, or one of its muscles, matches the typed text.
+ */
+export function filterNoEquipmentResults(
+  exercises: ExerciseSummary[],
+  { text, selectedCodes, typedMuscleCodes }: { text: string; selectedCodes: string[]; typedMuscleCodes: string[] },
+): ExerciseSearchResult[] {
+  const works = (exercise: ExerciseSummary, codes: string[]) => exercise.muscles.some((m) => codes.includes(m.muscleCode));
+  return exercises
+    .filter((exercise) => selectedCodes.length === 0 || works(exercise, selectedCodes))
+    .filter((exercise) => text === "" || exerciseNameMatches(exercise, text) || works(exercise, typedMuscleCodes))
+    .map((exercise) => ({ exercise, matchTier: null }));
 }
