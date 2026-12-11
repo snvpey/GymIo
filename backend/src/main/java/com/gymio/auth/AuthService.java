@@ -7,7 +7,6 @@ import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.auth.dto.UserSummaryResponse;
 import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.auth.security.JwtService;
-import com.gymio.auth.verification.AccountVerificationService;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.privacy.ConsentTypes;
@@ -33,7 +32,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final PrivacyService privacyService;
     private final UserActivityService userActivityService;
-    private final AccountVerificationService accountVerificationService;
 
     public AuthService(
             UserRepository userRepository,
@@ -41,15 +39,13 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             PrivacyService privacyService,
-            UserActivityService userActivityService,
-            AccountVerificationService accountVerificationService) {
+            UserActivityService userActivityService) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.privacyService = privacyService;
         this.userActivityService = userActivityService;
-        this.accountVerificationService = accountVerificationService;
     }
 
     @Transactional
@@ -94,8 +90,6 @@ public class AuthService {
                     user.getId(), new BodyMeasurementRequest(request.weightKg(), request.heightCm(), null, null, null));
         }
 
-        // The account works right away; the link only confirms the address (sent after commit).
-        accountVerificationService.sendEmailVerification(user);
         return issueAuthResponse(user);
     }
 

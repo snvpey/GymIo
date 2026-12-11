@@ -5,8 +5,9 @@ import com.gymio.user.User;
 import java.util.UUID;
 
 /**
- * emailVerified / phoneVerified drive the "confirm your e-mail" banner and the phone check in the
- * profile. phoneNumber is the user's own number, returned so the SMS screen can prefill it.
+ * emailVerified is true for accounts linked to Apple or Google, which verify the address
+ * themselves (GYM-163: the app no longer asks to confirm it). phoneVerified drives the phone check
+ * in the profile. phoneNumber is the user's own number, returned so the SMS screen can prefill it.
  * socialLogin is true for accounts linked to Google or Apple: the app then asks for "SUPPRIMER"
  * instead of the password to delete the account. profileComplete is false for an account just
  * created by Apple or Google until the onboarding is finished (GYM-161): the app shows nothing else.

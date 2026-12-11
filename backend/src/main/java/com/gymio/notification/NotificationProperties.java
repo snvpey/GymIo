@@ -3,9 +3,8 @@ package com.gymio.notification;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * @param appBaseUrl base of the links sent by e-mail. Defaults to the iOS app deep link
- *     (gymio://app, giving gymio://app/verify-email?token=...). An https URL also works if a web
- *     page or Universal Links handle the same paths.
+ * @param appBaseUrl link put in the inactivity notice e-mail to open the app. Defaults to the iOS
+ *     app deep link (gymio://app). An https URL also works.
  * @param resend Resend settings; an empty API key selects {@link LoggingEmailSender}
  * @param twilio Twilio Verify settings; incomplete credentials select {@link DevSmsVerifier}
  * @param smsDevCode fixed code accepted by {@link DevSmsVerifier} (dev only, empty elsewhere)
