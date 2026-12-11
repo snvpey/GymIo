@@ -55,4 +55,13 @@ class LegalPagesTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).contains("Conditions générales d'utilisation de GymIo");
     }
+
+    @Test
+    void supportPageIsPublic() {
+        ResponseEntity<String> response =
+                restTemplate.getForEntity("http://localhost:" + port + "/legal/support.html", String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).contains("Assistance GymIo").contains("gymio.app.support@gmail.com");
+    }
 }

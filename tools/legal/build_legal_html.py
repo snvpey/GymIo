@@ -3,6 +3,7 @@ Génère les pages HTML publiques des textes légaux à partir de docs/legal/*.m
 Servies par l'API sans connexion :
   https://gymio-api.onrender.com/legal/politique-confidentialite.html
   https://gymio-api.onrender.com/legal/cgu.html
+  https://gymio-api.onrender.com/legal/support.html (URL d'assistance de la fiche App Store)
 À relancer après chaque modification des .md :  pip install markdown && python3 tools/legal/build_legal_html.py
 """
 import pathlib
@@ -15,6 +16,7 @@ OUT = ROOT / "backend" / "src" / "main" / "resources" / "static" / "legal"
 PAGES = {
     "POLITIQUE_CONFIDENTIALITE.md": ("politique-confidentialite.html", "Politique de confidentialité de GymIo"),
     "CGU.md": ("cgu.html", "Conditions générales d'utilisation de GymIo"),
+    "SUPPORT.md": ("support.html", "Assistance GymIo"),
 }
 TEMPLATE = """<!DOCTYPE html>
 <html lang="fr">
