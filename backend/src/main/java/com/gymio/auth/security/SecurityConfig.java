@@ -32,6 +32,8 @@ public class SecurityConfig {
         "/api/auth/apple",
         "/api/media/files/**",
         "/api/privacy/policy-version",
+        // GYM-112: public legal pages (App Store and Google consent screen link to them).
+        "/legal/**",
         "/docs/**",
         "/v3/api-docs/**",
         "/swagger-ui/**"

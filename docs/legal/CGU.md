@@ -1,9 +1,6 @@
 # Conditions générales d'utilisation de GymIo
 
-> BROUILLON `2026-10-draft-1`, non validé juridiquement. Ne pas publier en l'état.
-> Les éléments entre `[[...]]` sont à compléter (voir `docs/legal/README.md`).
-
-Dernière mise à jour : [[date]]
+Version `2026-12-v1`. Dernière mise à jour : 11 décembre 2026.
 
 ## 1. Objet
 
@@ -26,18 +23,16 @@ l'Application n'est pas possible.
     tél. +1 415-319-8186 (serveur de l'API, région Francfort, Allemagne) ;
   - Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513, contact
     legal@supabase.io (base de données et fichiers des médias, région eu-central-1, Francfort,
-    Allemagne) ;
-  - Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (diffusion de
-    l'application web).
+    Allemagne).
 
 ## 3. Accès au service
 
 3.1. L'Application est réservée aux personnes âgées d'au moins 15 ans. Une personne mineure
 doit avoir l'accord d'un titulaire de l'autorité parentale.
 
-3.2. L'utilisateur crée un compte avec une adresse e-mail et un mot de passe. Il fournit des
-informations exactes et garde son mot de passe confidentiel. Toute action faite depuis son compte
-est réputée faite par lui.
+3.2. L'utilisateur crée son compte avec son compte Apple (« Continuer avec Apple ») ou Google
+(« Continuer avec Google »). Il fournit des informations exactes et garde l'accès à ce compte
+confidentiel. Toute action faite depuis son compte est réputée faite par lui.
 
 3.3. Une partie des fonctionnalités marche hors connexion (saisie des séries pendant une séance).
 Les données saisies hors ligne sont synchronisées avec le serveur au retour du réseau. Le serveur
@@ -53,8 +48,9 @@ publicité. À la date des présentes, l'Application n'affiche aucune publicité
 
 4.2. **Premium** : payante, sans publicité et sans aucune utilisation commerciale des données
 personnelles. Le prix, la durée, le renouvellement et les modalités de paiement seront précisés
-avant la souscription. [[Prestataire de paiement, droit de rétractation, résiliation : à rédiger
-lors de l'intégration du paiement.]]
+avant la souscription. L'offre Premium payante n'est pas encore ouverte : le prestataire de
+paiement, le droit de rétractation et la résiliation seront ajoutés aux présentes CGU avant son
+ouverture.
 
 4.3. L'utilisateur peut passer de Free à Premium et inversement. Le passage à Free prend effet à
 la fin de la période payée.
@@ -119,11 +115,11 @@ et supprimer son compte.
 ## 10. Suppression du compte
 
 10.1. L'utilisateur peut supprimer son compte depuis l'Application. La suppression est confirmée
-par le mot de passe et elle est **définitive** : profil, mensurations, workouts, séances, séries,
+en tapant SUPPRIMER et elle est **définitive** : profil, mensurations, workouts, séances, séries,
 exercices personnalisés, médias, préférences, consentements et abonnement sont effacés.
 
 10.2. Un abonnement Premium en cours n'est pas remboursé au prorata, sauf disposition légale
-contraire. [[À valider avec le prestataire de paiement.]]
+contraire.
 
 10.3. Un compte sans connexion pendant 3 ans peut être supprimé, après un e-mail de prévenance
 envoyé au moins 30 jours avant.
@@ -148,6 +144,7 @@ accepter de nouveau à sa prochaine connexion. La version acceptée et sa date s
 ## 13. Droit applicable et litiges
 
 Les CGU sont soumises au droit français. En cas de litige, l'utilisateur peut contacter l'éditeur
-à gymio.health@gmail.com pour chercher une solution amiable. [[Médiateur de la consommation si
-l'éditeur est un professionnel : nom et coordonnées.]] À défaut, les tribunaux compétents sont
+à gymio.health@gmail.com pour chercher une solution amiable. GymIo étant édité par un particulier
+non professionnel et proposé gratuitement, aucun médiateur de la consommation n'est désigné ; un
+médiateur sera indiqué ici avant l'ouverture d'une offre payante. À défaut, les tribunaux compétents sont
 ceux prévus par la loi.
