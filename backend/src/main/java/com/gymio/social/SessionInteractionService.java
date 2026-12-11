@@ -25,9 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
  * who sees it in the feed: its owner and the owner's accepted followers, never two accounts that
  * blocked each other. Anything else answers 404, as if the session did not exist.
  *
- * <p>Minimal moderation for the App Store rule on user-generated content: a report is stored and
- * logged, and the reported comment disappears for the reporter at once; blocking the author hides
- * all of their comments. Reviewing the reports is a follow-up.
+ * <p>Minimal moderation for the App Store rule on user-generated content: a report is stored,
+ * logged and announced to the moderation address, and the reported comment disappears for the
+ * reporter at once; blocking the author hides all of their comments. From
+ * {@link ModerationProperties#hideThreshold()} reports, a comment is hidden for everyone but its
+ * author until an admin reviews it (GYM-179, {@link ModerationService}).
  */
 @Service
 public class SessionInteractionService {
@@ -41,6 +43,8 @@ public class SessionInteractionService {
     private final SessionCommentRepository commentRepository;
     private final CommentReportRepository reportRepository;
     private final UserRepository userRepository;
+    private final ModerationService moderationService;
+    private final ModerationProperties moderationProperties;
 
     public SessionInteractionService(
             WorkoutSessionRepository workoutSessionRepository,
@@ -49,7 +53,9 @@ public class SessionInteractionService {
             SessionKudosRepository kudosRepository,
             SessionCommentRepository commentRepository,
             CommentReportRepository reportRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            ModerationService moderationService,
+            ModerationProperties moderationProperties) {
         this.workoutSessionRepository = workoutSessionRepository;
         this.followRepository = followRepository;
         this.userBlockRepository = userBlockRepository;
@@ -57,6 +63,8 @@ public class SessionInteractionService {
         this.commentRepository = commentRepository;
         this.reportRepository = reportRepository;
         this.userRepository = userRepository;
+        this.moderationService = moderationService;
+        this.moderationProperties = moderationProperties;
     }
 
     @Transactional
@@ -81,8 +89,14 @@ public class SessionInteractionService {
         WorkoutSession session = requireVisibleSession(viewerId, sessionId);
         java.util.Set<UUID> hiddenAuthors = new HashSet<>(userBlockRepository.findHiddenUserIds(viewerId));
         java.util.Set<UUID> reported = new HashSet<>(reportRepository.findCommentIdsReportedBy(viewerId));
-        List<SessionComment> comments = commentRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).stream()
+        List<SessionComment> all = commentRepository.findBySessionIdOrderByCreatedAtAsc(sessionId);
+        java.util.Set<UUID> heldForReview = all.isEmpty()
+                ? java.util.Set.of()
+                : new HashSet<>(reportRepository.findCommentIdsWithAtLeast(
+                        all.stream().map(SessionComment::getId).toList(), moderationProperties.hideThreshold()));
+        List<SessionComment> comments = all.stream()
                 .filter(c -> !hiddenAuthors.contains(c.getAuthorId()) && !reported.contains(c.getId()))
+                .filter(c -> !heldForReview.contains(c.getId()) || c.getAuthorId().equals(viewerId))
                 .toList();
         Map<UUID, User> authors = userRepository
                 .findAllById(comments.stream().map(SessionComment::getAuthorId).distinct().toList())
@@ -129,7 +143,9 @@ public class SessionInteractionService {
         if (!reportRepository.existsByCommentIdAndReporterId(commentId, viewerId)) {
             String text = reason == null || reason.isBlank() ? null : reason.trim();
             reportRepository.save(new CommentReport(commentId, viewerId, text));
-            log.warn("Comment reported (GYM-168 moderation): comment={} session={}", commentId, sessionId);
+            long reportsCount = reportRepository.countByCommentId(commentId);
+            log.warn("Comment reported (moderation): comment={} session={} reports={}", commentId, sessionId, reportsCount);
+            moderationService.alertNewReport(comment, reportsCount);
         }
     }
 

@@ -77,6 +77,11 @@ gymio:
       cron: "0 30 3 * * *"
       excluded-emails:
         - admin@gymio.app
+  moderation:
+    # GYM-179: a reported comment is announced here (empty: log only), and hidden for everyone but
+    # its author from hide-threshold distinct reports until an admin reviews it.
+    alert-email: ${GYMIO_MODERATION_ALERT_EMAIL:gymio.app.support@gmail.com}
+    hide-threshold: ${GYMIO_MODERATION_HIDE_THRESHOLD:3}
   legal:
     # Version of the terms of use / privacy policy in force (docs/legal/README.md). Stored on each
     # consent when granted; changing it makes the terms screen reappear for every user (KAN-105).

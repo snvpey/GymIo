@@ -58,4 +58,8 @@ public class CommentReport {
     public String getReason() {
         return reason;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }
