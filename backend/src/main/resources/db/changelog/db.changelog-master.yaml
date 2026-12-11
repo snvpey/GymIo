@@ -75,3 +75,5 @@ databaseChangeLog:
       file: db/changelog/modules/040-remove-ai-training-dataset.yaml
   - include:
       file: db/changelog/modules/041-fix-exercise-name-translations.yaml
+  - include:
+      file: db/changelog/modules/042-user-profile-completed.yaml

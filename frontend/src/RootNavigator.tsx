@@ -9,11 +9,12 @@ import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
 import { ExercisesScreen } from "@/exercises/ExercisesScreen";
 import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
-import { AuthGate, AuthGateMode } from "@/auth/AuthGate";
+import { AuthGate } from "@/auth/AuthGate";
+import { OnboardingScreen } from "@/auth/OnboardingScreen";
 import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
 import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
 import { TermsGate } from "@/auth/TermsGate";
-import { useAuthStore } from "@/auth/useAuthStore";
+import { needsOnboarding, useAuthStore } from "@/auth/useAuthStore";
 import { BrandLoader } from "@/splash/BrandLoader";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
 import { TopBanners } from "@/components/TopBanners";
@@ -58,11 +59,11 @@ export function RootNavigator() {
   const { t } = useTranslation();
   const { tokens, mode } = useTheme();
   const status = useAuthStore((state) => state.status);
+  const onboarding = useAuthStore((state) => needsOnboarding(state.user));
   const restoreSession = useAuthStore((state) => state.restoreSession);
   const queryClient = useQueryClient();
   // A confirmation / reset link opened from an e-mail: handled before anything else.
   const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
-  const [authInitialMode, setAuthInitialMode] = useState<AuthGateMode>("welcome");
 
   useEffect(() => {
     restoreSession();
@@ -121,19 +122,23 @@ export function RootNavigator() {
       {status !== "restoring" && accountLink && (
         <AccountLinkScreen
           link={accountLink}
-          onDone={(afterReset) => {
+          onDone={() => {
             clearAccountLink();
-            if (afterReset) setAuthInitialMode("welcome");
             setAccountLink(null);
           }}
         />
       )}
-      {status === "unauthenticated" && !accountLink && <AuthGate initialMode={authInitialMode} />}
+      {status === "unauthenticated" && !accountLink && <AuthGate />}
       {status === "authenticated" && !accountLink && (
         <TermsGate>
-          <TopBanners>
-            <MainTabs />
-          </TopBanners>
+          {/* GYM-161: an account just created by Apple or Google sees only the onboarding. */}
+          {onboarding ? (
+            <OnboardingScreen />
+          ) : (
+            <TopBanners>
+              <MainTabs />
+            </TopBanners>
+          )}
         </TermsGate>
       )}
     </NavigationContainer>

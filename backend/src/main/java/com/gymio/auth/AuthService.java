@@ -17,6 +17,7 @@ import com.gymio.user.UserActivityService;
 import com.gymio.user.UserRepository;
 import com.gymio.user.UserService;
 import com.gymio.user.dto.BodyMeasurementRequest;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -77,6 +78,8 @@ public class AuthService {
         user.setBirthDate(request.birthDate());
         user.setDeclaredLevel(request.declaredLevel());
         user.setPhoneNumber(request.phoneNumber());
+        // The legacy e-mail sign-up collects the whole profile up front.
+        user.setProfileCompletedAt(Instant.now());
         try {
             user = userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
@@ -127,6 +130,21 @@ public class AuthService {
                 userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         // The app calls /api/auth/me at every start: this is what keeps a 90-day token user active (KAN-108).
         userActivityService.recordActivity(userId);
+        return UserSummaryResponse.from(user);
+    }
+
+    /**
+     * End of the onboarding that follows an Apple or Google sign-up (GYM-161). The profile itself
+     * is saved through the usual profile endpoints just before; this only lifts the lock. Calling
+     * it again keeps the first date.
+     */
+    @Transactional
+    public UserSummaryResponse completeProfile(UUID userId) {
+        User user =
+                userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getProfileCompletedAt() == null) {
+            user.setProfileCompletedAt(Instant.now());
+        }
         return UserSummaryResponse.from(user);
     }
 

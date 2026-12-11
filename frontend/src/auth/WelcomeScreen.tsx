@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -19,10 +19,8 @@ import { accountErrorMessage } from "./accountErrors";
 const BACKGROUND_VIDEO_DARK = require("../../assets/videos/welcome-dark.mp4");
 const BACKGROUND_VIDEO_LIGHT = require("../../assets/videos/welcome-light.mp4");
 
-const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
-
-// On top of the 0.35 full-screen scrim: keeps the white "Se connecter" link >= 4.5:1 on the
-// brightest frame of the light reel (measured 3.25:1 without it, ~8:1 with it).
+// On top of the 0.35 full-screen scrim: keeps the white labels >= 4.5:1 on the brightest frame of
+// the light reel (measured 3.25:1 without it, ~8:1 with it).
 const ACTIONS_SCRIM_OPACITY = 0.45;
 
 // admin@gymio.app seed account (012-demo-account-seed.yaml) — ~6 months of realistic history,
@@ -30,16 +28,15 @@ const ACTIONS_SCRIM_OPACITY = 0.45;
 const DEMO_EMAIL = "admin@gymio.app";
 const DEMO_PASSWORD = "GymioDemo2026!";
 
-type Mode = "initial" | "signin";
-
 /**
- * Landing screen for signed-out users — full-bleed looping video, GYMIO wordmark, and either the
- * "create account" CTA or (once "Sign in" is tapped) the sign-in options, matching the Hinge
- * reference the design was pulled from. No e-mail + password: Apple (iOS) or Google only.
- * Google needs GOOGLE_CLIENT_ID (backend) and, on iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID. Phone (and Google when not configured) surface a "coming soon" notice instead
- * of failing silently.
+ * Landing screen for signed-out users: full-bleed looping video, GYMIO wordmark and one button per
+ * provider, nothing else (GYM-161). There is no "sign up" versus "sign in" any more: the backend
+ * finds the account from the Apple or Google id, or creates it, and a new account then goes
+ * through the onboarding (OnboardingScreen) before the app opens.
+ * Google needs GOOGLE_CLIENT_ID (backend) and, on iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID. When it is
+ * not configured the button shows a "coming soon" notice instead of failing silently.
  */
-export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }) {
+export function WelcomeScreen() {
   const { t } = useTranslation();
   const { mode: themeMode } = useTheme();
   const insets = useSafeAreaInsets();
@@ -47,26 +44,13 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
   const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
   const loginWithApple = useAuthStore((state) => state.loginWithApple);
 
-  const [mode, setMode] = useState<Mode>("initial");
   const [devLoggingIn, setDevLoggingIn] = useState(false);
-  const createButtonOpacity = useRef(new Animated.Value(1)).current;
 
   const player = useVideoPlayer(themeMode === "dark" ? BACKGROUND_VIDEO_DARK : BACKGROUND_VIDEO_LIGHT, (p) => {
     p.loop = true;
     p.muted = true;
     p.play();
   });
-
-  const goToSignIn = () => {
-    Animated.timing(createButtonOpacity, { toValue: 0, duration: 220, easing: EASE_OUT, useNativeDriver: true }).start(
-      () => setMode("signin"),
-    );
-  };
-
-  const goToInitial = () => {
-    setMode("initial");
-    Animated.timing(createButtonOpacity, { toValue: 1, duration: 260, easing: EASE_OUT, useNativeDriver: true }).start();
-  };
 
   const notifyComingSoon = () => {
     showAlert(t("auth.comingSoonTitle"), t("auth.comingSoonMessage"));
@@ -140,49 +124,25 @@ export function WelcomeScreen({ onGoToRegister }: { onGoToRegister: () => void }
         </View>
 
         <View style={{ width: "100%", gap: spacing.md }}>
-          {mode === "initial" && (
-            <Animated.View style={{ opacity: createButtonOpacity, width: "100%" }}>
-              <Pressable onPress={onGoToRegister} style={({ pressed }) => [styles.pillButton, pressed && styles.pressed]}>
-                <Text style={styles.pillButtonLabel}>{t("auth.register")}</Text>
-              </Pressable>
-            </Animated.View>
-          )}
-
-          {mode === "signin" && (
-            <View style={{ width: "100%", gap: spacing.sm }}>
-              {Platform.OS === "ios" && (
-                <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
-                  <AppleSignInButton
-                    onCredential={onAppleCredential}
-                    onError={onSocialError}
-                    renderButton={(onPress) => socialPill("logo-apple", t("auth.loginWithApple"), onPress, "welcome-apple-login")}
-                  />
-                </FadeSlideIn>
-              )}
-              <FadeSlideIn index={Platform.OS === "ios" ? 1 : 0} distance={16} style={{ width: "100%" }}>
-                <GoogleSignInButton
-                  onCredential={onGoogleCredential}
+          <View style={{ width: "100%", gap: spacing.sm }}>
+            {Platform.OS === "ios" && (
+              <FadeSlideIn index={0} distance={16} style={{ width: "100%" }}>
+                <AppleSignInButton
+                  onCredential={onAppleCredential}
                   onError={onSocialError}
-                  renderButton={(onPress) => socialPill("logo-google", t("auth.loginWithGoogle"), onPress, "welcome-google-login")}
-                  fallback={socialPill("logo-google", t("auth.loginWithGoogle"), notifyComingSoon)}
+                  renderButton={(onPress) => socialPill("logo-apple", t("auth.loginWithApple"), onPress, "welcome-apple-login")}
                 />
               </FadeSlideIn>
-              <FadeSlideIn index={Platform.OS === "ios" ? 2 : 1} distance={16} style={{ width: "100%" }}>
-                <Pressable
-                  onPress={notifyComingSoon}
-                  style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
-                  <Ionicons name="call-outline" size={19} color="#000000" />
-                  <Text numberOfLines={1} style={styles.pillButtonLabel}>
-                    {t("auth.loginWithPhone")}
-                  </Text>
-                </Pressable>
-              </FadeSlideIn>
-            </View>
-          )}
-
-          <Pressable onPress={mode === "initial" ? goToSignIn : goToInitial} hitSlop={8} style={styles.linkRow}>
-            <Text style={styles.linkLabel}>{mode === "initial" ? t("auth.login") : t("auth.back")}</Text>
-          </Pressable>
+            )}
+            <FadeSlideIn index={Platform.OS === "ios" ? 1 : 0} distance={16} style={{ width: "100%" }}>
+              <GoogleSignInButton
+                onCredential={onGoogleCredential}
+                onError={onSocialError}
+                renderButton={(onPress) => socialPill("logo-google", t("auth.loginWithGoogle"), onPress, "welcome-google-login")}
+                fallback={socialPill("logo-google", t("auth.loginWithGoogle"), notifyComingSoon)}
+              />
+            </FadeSlideIn>
+          </View>
 
           {__DEV__ && (
             <Pressable onPress={devAdminLogin} disabled={devLoggingIn} hitSlop={8} style={styles.devRow}>
@@ -221,8 +181,6 @@ const styles = StyleSheet.create({
   socialButton: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg },
   pillButtonLabel: { color: "#000000", fontSize: 15, fontWeight: "700", flexShrink: 1 },
   pressed: { opacity: 0.85 },
-  linkRow: { width: "100%", alignItems: "center", paddingVertical: spacing.sm },
-  linkLabel: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   devRow: { width: "100%", alignItems: "center", paddingTop: spacing.md },
   devLabel: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "600" },
 });

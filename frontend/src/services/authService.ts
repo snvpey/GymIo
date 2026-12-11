@@ -16,6 +16,12 @@ export interface UserSummary {
   phoneVerified?: boolean;
   /** Linked to Google or Apple: account deletion is confirmed with "SUPPRIMER", not the password. */
   socialLogin?: boolean;
+  /**
+   * False for an account just created by Apple or Google, until the onboarding is finished
+   * (GYM-161): the app then shows only the onboarding. Undefined (older backend, cached user)
+   * counts as complete.
+   */
+  profileComplete?: boolean;
 }
 
 /** What the iOS app gets from Sign in with Apple. Names are only sent on the first authorization. */
@@ -60,6 +66,8 @@ export const authService = {
   login: (identifier: string, password: string) =>
     apiClient.post<AuthResponse>("/auth/login", { identifier, password }),
   me: () => apiClient.get<UserSummary>("/auth/me"),
+  /** End of the onboarding after an Apple or Google sign-up (GYM-161). */
+  completeProfile: () => apiClient.post<UserSummary>("/auth/me/profile-complete", {}),
   checkEmailAvailability: (email: string) =>
     apiClient.get<AvailabilityResult>(`/auth/availability/email?value=${encodeURIComponent(email)}`),
   checkDisplayNameAvailability: (displayName: string) =>

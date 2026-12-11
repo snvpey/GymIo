@@ -80,6 +80,12 @@ public class AuthController {
         return authService.getCurrentUser(authenticatedUser.id());
     }
 
+    /** Ends the onboarding of an account created by Apple or Google (GYM-161). */
+    @PostMapping("/me/profile-complete")
+    public UserSummaryResponse completeProfile(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return authService.completeProfile(authenticatedUser.id());
+    }
+
     /** Public: called by the web page opened from the confirmation e-mail. */
     @PostMapping("/email/verify")
     @ResponseStatus(HttpStatus.NO_CONTENT)
