@@ -13,16 +13,18 @@ const THEME_OPTIONS: { value: ThemePreference; icon: keyof typeof Ionicons.glyph
   { value: "automatic", icon: "phone-portrait-outline", labelKey: "profile.appearanceAutomatic", descriptionKey: "profile.appearanceSystemDescription" },
   { value: "light", icon: "sunny-outline", labelKey: "profile.appearanceLight", descriptionKey: "profile.appearanceLightDescription" },
   { value: "dark", icon: "moon-outline", labelKey: "profile.appearanceDark", descriptionKey: "profile.appearanceDarkDescription" },
+  { value: "beginner", icon: "flash-outline", labelKey: "profile.appearanceBeginner", descriptionKey: "profile.appearanceBeginnerDescription" },
 ];
 
 export const THEME_PREFERENCE_LABEL_KEYS: Record<ThemePreference, string> = {
   automatic: "profile.appearanceAutomatic",
   light: "profile.appearanceLight",
   dark: "profile.appearanceDark",
+  beginner: "profile.appearanceBeginner",
 };
 
 /** "Apparence" page of Réglages (StackPanel): the sun/moon switch for a quick light/dark flip,
- * the three theme rows (automatic/light/dark) and a live preview card. */
+ * the theme rows (automatic/light/dark/beginner) and a live preview card. */
 export function AppearanceSettings() {
   const { t } = useTranslation();
   const { tokens, preference, setPreference } = useTheme();
@@ -85,7 +87,7 @@ export function AppearanceSettings() {
             <Text style={styles.previewMeta}>42 min</Text>
           </View>
           <View style={styles.previewInnerCard}>
-            <View style={[styles.previewIndicator, { backgroundColor: "#F2F2F2" }]} />
+            <View style={[styles.previewIndicator, { backgroundColor: tokens.accent }]} />
             <View style={styles.previewTextColumn}>
               <Text style={styles.previewInnerTitle}>{t("profile.appearancePreviewWorkout")}</Text>
               <Text style={styles.previewInnerMeta}>{t("profile.appearancePreviewMeta")}</Text>

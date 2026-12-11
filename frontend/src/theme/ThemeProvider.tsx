@@ -3,7 +3,7 @@ import { useColorScheme } from "react-native";
 import { secureStorage } from "@/utils/secureStorage";
 import { ThemeMode, ThemeTokens, resolveTheme } from "./tokens";
 
-export type ThemePreference = "automatic" | "light" | "dark";
+export type ThemePreference = "automatic" | "light" | "dark" | "beginner";
 
 const PREFERENCE_STORAGE_KEY = "gymio.theme.preference";
 
@@ -17,7 +17,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function isThemePreference(value: string | null): value is ThemePreference {
-  return value === "automatic" || value === "light" || value === "dark";
+  return value === "automatic" || value === "light" || value === "dark" || value === "beginner";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -35,9 +35,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     secureStorage.setItem(PREFERENCE_STORAGE_KEY, next);
   };
 
+  // GYM-156: "beginner" is a dark palette, so everything that follows the color scheme sees "dark".
   const mode: ThemeMode =
-    preference === "automatic" ? (systemScheme === "dark" ? "dark" : "light") : preference;
-  const tokens = useMemo(() => resolveTheme(mode), [mode]);
+    preference === "automatic" ? (systemScheme === "dark" ? "dark" : "light") : preference === "beginner" ? "dark" : preference;
+  const tokens = useMemo(() => resolveTheme(preference === "beginner" ? "beginner" : mode), [preference, mode]);
 
   const value = useMemo(
     () => ({ tokens, mode, preference, setPreference }),
