@@ -12,6 +12,8 @@ public interface UserBlockRepository extends JpaRepository<UserBlock, UUID> {
 
     boolean existsByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
+    List<UserBlock> findByBlockerId(UUID blockerId);
+
     @Modifying
     @Query("delete from UserBlock b where b.blockerId = :blockerId and b.blockedId = :blockedId")
     int deletePair(@Param("blockerId") UUID blockerId, @Param("blockedId") UUID blockedId);

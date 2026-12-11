@@ -11,6 +11,8 @@ public interface SessionCommentRepository extends JpaRepository<SessionComment, 
 
     List<SessionComment> findBySessionIdOrderByCreatedAtAsc(UUID sessionId);
 
+    List<SessionComment> findByAuthorIdOrderByCreatedAtAsc(UUID authorId);
+
     /** [sessionId, count] rows, for the feed. */
     @Query("select c.sessionId, count(c) from SessionComment c where c.sessionId in :sessionIds group by c.sessionId")
     List<Object[]> countBySessionIds(@Param("sessionIds") Collection<UUID> sessionIds);

@@ -16,6 +16,8 @@ public interface CommentReportRepository extends JpaRepository<CommentReport, UU
 
     long countByCommentId(UUID commentId);
 
+    List<CommentReport> findByReporterId(UUID reporterId);
+
     /** Comments of {@code commentIds} with at least {@code threshold} reports (GYM-179). */
     @Query("select r.commentId from CommentReport r where r.commentId in :commentIds "
             + "group by r.commentId having count(r) >= :threshold")
