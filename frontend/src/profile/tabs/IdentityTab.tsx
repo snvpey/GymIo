@@ -15,6 +15,9 @@ import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_ROW_PADDING_VERTICAL } from "../profileDesign";
 import { formatCalendarDate } from "@/utils/format";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { BodyVariant } from "@/components/body3d/bodyModel";
+import { useBodyModelChoice } from "@/components/body3d/useBodyVariant";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
@@ -46,6 +49,14 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
+  const bodyChoice = useBodyModelChoice((state) => state.choice);
+  const setBodyChoice = useBodyModelChoice((state) => state.setChoice);
+  const loadBodyChoice = useBodyModelChoice((state) => state.load);
+  useEffect(() => {
+    loadBodyChoice();
+  }, [loadBodyChoice]);
+  // GYM-155: with "non précisé" (or no answer) the person picks the mannequin themselves.
+  const showBodyChoice = profile.sex !== "MALE" && profile.sex !== "FEMALE";
 
   const [values, setValues] = useState<UpdateProfileInput>({
     displayName: profile.displayName,
@@ -170,6 +181,23 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
               ))}
             </View>
           </EditableField>
+          {showBodyChoice && (
+            <>
+              <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+              <View style={styles.choiceRow} testID="profile-body-model">
+                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.bodyModel")}</Text>
+                <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("profile.bodyModelHelp")}</Text>
+                <SegmentedControl<BodyVariant>
+                  options={[
+                    { value: "male", label: t("profile.bodyModelMale") },
+                    { value: "female", label: t("profile.bodyModelFemale") },
+                  ]}
+                  value={bodyChoice}
+                  onChange={setBodyChoice}
+                />
+              </View>
+            </>
+          )}
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
             label={t("profile.displayName")}
@@ -256,6 +284,7 @@ const styles = StyleSheet.create({
   input: { fontSize: 15, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  choiceRow: { gap: spacing.sm, paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: PROFILE_CARD_PADDING, paddingBottom: PROFILE_ROW_PADDING_VERTICAL },
   saveButton: {},
