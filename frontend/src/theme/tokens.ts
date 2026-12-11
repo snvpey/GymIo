@@ -6,6 +6,8 @@
  */
 
 export type ThemeMode = "light" | "dark";
+/** GYM-156: the palette. "beginner" is the dark mode with vivid accents, its mode stays "dark". */
+export type ThemeName = ThemeMode | "beginner";
 
 export interface ThemeTokens {
   background: string;
@@ -24,6 +26,8 @@ export interface ThemeTokens {
   onAccent: string;
   /** GYM-136: state color for "done / valid / available" (green), next to warning and error. */
   positive: string;
+  /** GYM-156: numbers worth celebrating (records, streak). Plain text color except in Débutant. */
+  highlight: string;
 }
 
 // iOS system colors (adaptive light/dark), per Apple HIG.
@@ -43,6 +47,7 @@ export const lightTheme: ThemeTokens = {
   error: "#FF3B30", // systemRed — kept: red for destructive actions is a safety convention
   onAccent: "#FFFFFF",
   positive: "#23845B",
+  highlight: "#000000",
 };
 
 export const darkTheme: ThemeTokens = {
@@ -61,10 +66,29 @@ export const darkTheme: ThemeTokens = {
   error: "#FF453A",
   positive: "#30D158",
   onAccent: "#000000", // black text on the near-white accent — was hardcoded #FFFFFF, unreadable here
+  highlight: "#FFFFFF",
 };
 
-export function resolveTheme(mode: ThemeMode): ThemeTokens {
-  return mode === "dark" ? darkTheme : lightTheme;
+// GYM-156: dark backgrounds and texts, a short vivid palette to motivate someone who starts out.
+// Two vivid colors, one role each (GYM-136 keeps accents scarce):
+// - accent, electric lime: what pushes forward (main button, session progress, validated sets,
+//   today in the calendar), with black text on it;
+// - positive and highlight, mint: what is earned ("done" states, records, streak of active days).
+// Achievements keep their per-category colors, already vivid in every theme.
+// Contrast (WCAG AA, checked in tokens.test.ts): black on lime 17:1, lime on surface 14:1,
+// mint on surface 11:1.
+export const beginnerTheme: ThemeTokens = {
+  ...darkTheme,
+  accent: "#B6FF3B",
+  success: "#B6FF3B",
+  onAccent: "#000000",
+  positive: "#3BE8B0",
+  highlight: "#3BE8B0",
+};
+
+export function resolveTheme(name: ThemeName): ThemeTokens {
+  if (name === "beginner") return beginnerTheme;
+  return name === "dark" ? darkTheme : lightTheme;
 }
 
 // Apple HIG spacing — a small consistent scale, generous by default.

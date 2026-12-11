@@ -145,7 +145,7 @@ export function HomeScreen() {
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
               <Ionicons name="flame" size={22} color={tokens.textPrimary} />
             </View>
-            <CountUpNumber value={currentStreak} style={{ color: tokens.textPrimary, ...styles.streakNumber }} />
+            <CountUpNumber value={currentStreak} style={{ color: tokens.highlight, ...styles.streakNumber }} />
             <Text style={[styles.streakDaysActiveLabel, { color: tokens.textSecondary }]}>
               {t("home.streakDaysActive", { count: currentStreak })}
             </Text>
