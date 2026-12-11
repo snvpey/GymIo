@@ -200,6 +200,38 @@ def neighbors(nverts, faces):
     return [list(s) for s in nb]
 
 
+def smooth_nipples(co, faces, radius=0.036):
+    """Variante féminine : efface les tétons des cibles MakeHuman, la poitrine garde son volume.
+    Autour de la pointe de chaque sein, la surface est remplacée par une quadrique ajustée sur
+    l'anneau juste autour (la courbe du sein), puis un léger lissage fond la jonction."""
+    import numpy as np
+    height = max(c.z for c in co)
+    nb = neighbors(len(co), faces)
+    for side in (1, -1):
+        chest = [i for i, c in enumerate(co) if 0.04 < side * c.x < 0.17 and 0.66 * height < c.z < 0.80 * height]
+        tip = co[min(chest, key=lambda i: co[i].y)].copy()  # le plus en avant (face vers -Y)
+        dist = {i: (co[i] - tip).length for i in chest}
+        ring = [i for i in chest if radius < dist[i] < 1.7 * radius and co[i].y - tip.y < 0.06]
+        A = np.array([[1, co[i].x - tip.x, co[i].z - tip.z, (co[i].x - tip.x) ** 2,
+                       (co[i].x - tip.x) * (co[i].z - tip.z), (co[i].z - tip.z) ** 2] for i in ring])
+        coef, *_ = np.linalg.lstsq(A, np.array([co[i].y for i in ring]), rcond=None)
+        surface = lambda c: float(coef @ np.array([1, c.x - tip.x, c.z - tip.z, (c.x - tip.x) ** 2,
+                                                   (c.x - tip.x) * (c.z - tip.z), (c.z - tip.z) ** 2]))
+        disk = [i for i in chest if dist[i] < radius]
+        for i in disk:
+            w = 1 - smoothstep(0.7 * radius, radius, dist[i])
+            co[i].y += (surface(co[i]) - co[i].y) * w  # ramené sur la courbe du sein
+        for _ in range(20):
+            moved = {}
+            for i in disk:
+                w = 1 - smoothstep(0.5 * radius, 1.2 * radius, dist[i])
+                if nb[i]:
+                    avg = sum((co[j] for j in nb[i]), Vector()) / len(nb[i])
+                    moved[i] = co[i].lerp(avg, 0.4 * w)
+            for i, c in moved.items():
+                co[i] = c
+
+
 def head_weights(co, regions, joints):
     neck_top = joints["joint-neck"].z
     return [regions[i].get("head", 0) * max(0.0, min(1.0, (c.z - neck_top) / 0.05)) for i, c in enumerate(co)]
@@ -646,6 +678,8 @@ def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     co, faces, joints = read_base()
     regions = read_weights()
+    if VARIANT == "female":
+        smooth_nipples(co, faces)
     drop_arms(co, regions, joints)
     hw = head_weights(co, regions, joints)
 
