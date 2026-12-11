@@ -89,3 +89,5 @@ databaseChangeLog:
       file: db/changelog/modules/047-user-public-profile.yaml
   - include:
       file: db/changelog/modules/048-social-follows-blocks.yaml
+  - include:
+      file: db/changelog/modules/049-session-sharing.yaml

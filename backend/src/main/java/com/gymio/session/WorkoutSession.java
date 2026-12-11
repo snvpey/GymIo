@@ -48,6 +48,10 @@ public class WorkoutSession {
     @Column(nullable = false)
     private SessionStatus status;
 
+    /** Shown in the followers' activity feed once completed (GYM-167). */
+    @Column(name = "shared", nullable = false)
+    private boolean shared;
+
     public UUID getId() {
         return id;
     }
@@ -86,6 +90,14 @@ public class WorkoutSession {
 
     public SessionStatus getStatus() {
         return status;
+    }
+
+    public boolean isShared() {
+        return shared;
+    }
+
+    public void setShared(boolean shared) {
+        this.shared = shared;
     }
 
     public void setStatus(SessionStatus status) {

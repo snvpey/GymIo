@@ -23,6 +23,10 @@ public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, 
 
     List<WorkoutSession> findByUserIdAndStatus(UUID userId, SessionStatus status);
 
+    /** Activity feed (GYM-167): shared sessions with the given status of the given users. */
+    Page<WorkoutSession> findByUser_IdInAndStatusAndSharedTrue(
+            java.util.Collection<UUID> userIds, SessionStatus status, Pageable pageable);
+
     List<WorkoutSession> findByUserIdAndStatusAndStartedAtBetween(
             UUID userId, SessionStatus status, Instant from, Instant to);
 }

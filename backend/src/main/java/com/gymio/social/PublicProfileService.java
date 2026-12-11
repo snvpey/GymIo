@@ -76,6 +76,7 @@ public class PublicProfileService {
         user.setPublicShowSessions(request.showSessions());
         user.setPublicShowRecords(request.showRecords());
         user.setPublicShowMuscles(request.showMuscles());
+        user.setShareSessionsByDefault(request.shareSessionsByDefault());
         return toSettings(user);
     }
 
@@ -152,7 +153,8 @@ public class PublicProfileService {
                 user.isPublicProfile(),
                 user.isPublicShowSessions(),
                 user.isPublicShowRecords(),
-                user.isPublicShowMuscles());
+                user.isPublicShowMuscles(),
+                user.isShareSessionsByDefault());
     }
 
     private User requireUser(UUID userId) {

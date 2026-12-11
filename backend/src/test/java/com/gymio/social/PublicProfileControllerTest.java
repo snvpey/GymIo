@@ -73,7 +73,7 @@ class PublicProfileControllerTest {
                 url("/api/users/me/public-profile"), HttpMethod.GET, authorized(token), PublicProfileSettingsResponse.class);
 
         assertThat(settings.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(settings.getBody()).isEqualTo(new PublicProfileSettingsResponse(false, false, false, false));
+        assertThat(settings.getBody()).isEqualTo(new PublicProfileSettingsResponse(false, false, false, false, false));
     }
 
     @Test
@@ -82,7 +82,7 @@ class PublicProfileControllerTest {
         String viewerToken = registerAndGetToken("paula@example.com", "Paula");
         recordCompletedBenchSession(ownerToken);
         // Items ticked but the profile itself stays private: still nothing beyond name and avatar.
-        updateSettings(ownerToken, new PublicProfileSettingsRequest(false, true, true, true));
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(false, true, true, true, false));
 
         ResponseEntity<Map<String, Object>> profile = getProfileAsMap(viewerToken, "Oscar");
 
@@ -99,7 +99,7 @@ class PublicProfileControllerTest {
         String ownerToken = registerAndGetToken("quentin@example.com", "Quentin");
         String viewerToken = registerAndGetToken("rose@example.com", "Rose");
         recordCompletedBenchSession(ownerToken);
-        updateSettings(ownerToken, new PublicProfileSettingsRequest(true, true, true, false));
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(true, true, true, false, false));
 
         ResponseEntity<PublicProfileResponse> profile = restTemplate.exchange(
                 url("/api/profiles/by-username?username=quentin"),

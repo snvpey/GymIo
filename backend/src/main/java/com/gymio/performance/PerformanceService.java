@@ -138,6 +138,55 @@ public class PerformanceService {
         return external != null && external.signum() > 0 ? external : null;
     }
 
+    /**
+     * Exercises of {@code session} whose public record (same rule as {@link #getPublicTopRecords})
+     * beats every earlier session of the user, for the activity feed (GYM-167). A first ever
+     * performance is not counted as a record broken: there was nothing to beat.
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> publicRecordsBrokenIn(UUID userId, UUID sessionId, Instant sessionStartedAt) {
+        List<UUID> broken = new java.util.ArrayList<>();
+        for (SessionExercise sessionExercise : sessionExerciseRepository.findBySessionIdOrderByOrderIndex(sessionId)) {
+            UUID exerciseId = sessionExercise.getExercise().getId();
+            if (broken.contains(exerciseId)) {
+                continue;
+            }
+            BigDecimal best = bestPublicOneRepMax(setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId()));
+            if (best == null) {
+                continue;
+            }
+            BigDecimal previous = null;
+            for (SessionExercise earlier : realizedSessionExercises(userId, exerciseId)) {
+                if (!earlier.getSession().getStartedAt().isBefore(sessionStartedAt)) {
+                    continue;
+                }
+                BigDecimal value =
+                        bestPublicOneRepMax(setRepository.findBySessionExerciseIdOrderByOrderIndex(earlier.getId()));
+                if (value != null && (previous == null || value.compareTo(previous) > 0)) {
+                    previous = value;
+                }
+            }
+            if (previous != null && best.compareTo(previous) > 0) {
+                broken.add(exerciseId);
+            }
+        }
+        return broken;
+    }
+
+    private BigDecimal bestPublicOneRepMax(List<Set> sets) {
+        BigDecimal best = null;
+        for (Set set : sets) {
+            if (set.getRepetitions() == null) {
+                continue;
+            }
+            BigDecimal value = oneRepMaxEstimator.estimate(publicLoad(set), set.getRepetitions());
+            if (value != null && (best == null || value.compareTo(best) > 0)) {
+                best = value;
+            }
+        }
+        return best;
+    }
+
     private List<TopRecordResponse> topRecords(
             UUID userId, int limit, java.util.function.Function<Set, BigDecimal> load) {
         Map<String, String> exerciseNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()

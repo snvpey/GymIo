@@ -57,7 +57,7 @@ class SocialControllerTest {
     void followingAPublicAccount_isImmediate() {
         String owner = registerAndGetToken("adele@example.com", "Adele");
         String viewer = registerAndGetToken("basile@example.com", "Basile");
-        updateSettings(owner, new PublicProfileSettingsRequest(true, true, false, false));
+        updateSettings(owner, new PublicProfileSettingsRequest(true, true, false, false, false));
 
         assertThat(follow(viewer, "Adele").relation()).isEqualTo(ViewerRelation.FOLLOWING);
 
@@ -70,7 +70,7 @@ class SocialControllerTest {
     void privateAccount_showsNothingMoreUntilTheRequestIsAccepted() {
         String owner = registerAndGetToken("camille@example.com", "Camille");
         String viewer = registerAndGetToken("damien@example.com", "Damien");
-        updateSettings(owner, new PublicProfileSettingsRequest(false, true, true, true));
+        updateSettings(owner, new PublicProfileSettingsRequest(false, true, true, true, false));
 
         assertThat(follow(viewer, "Camille").relation()).isEqualTo(ViewerRelation.REQUESTED);
         PublicProfileResponse beforeAccept = profile(viewer, "Camille");
@@ -129,7 +129,7 @@ class SocialControllerTest {
         String viewer = registerAndGetToken("jules@example.com", "Jules");
         follow(viewer, "Ines");
 
-        updateSettings(owner, new PublicProfileSettingsRequest(true, false, false, false));
+        updateSettings(owner, new PublicProfileSettingsRequest(true, false, false, false, false));
 
         assertThat(usernames(owner, "/api/social/follow-requests")).isEmpty();
         assertThat(usernames(owner, "/api/social/followers")).containsExactly("Jules");
@@ -139,8 +139,8 @@ class SocialControllerTest {
     void block_hidesTheBlockerAndRemovesFollowsBothWays() {
         String owner = registerAndGetToken("karim@example.com", "Karim");
         String viewer = registerAndGetToken("lucie@example.com", "Lucie");
-        updateSettings(owner, new PublicProfileSettingsRequest(true, true, true, true));
-        updateSettings(viewer, new PublicProfileSettingsRequest(true, false, false, false));
+        updateSettings(owner, new PublicProfileSettingsRequest(true, true, true, true, false));
+        updateSettings(viewer, new PublicProfileSettingsRequest(true, false, false, false, false));
         follow(viewer, "Karim");
         follow(owner, "Lucie");
 

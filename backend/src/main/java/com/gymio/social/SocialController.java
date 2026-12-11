@@ -2,14 +2,23 @@ package com.gymio.social;
 
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.media.MediaUrlSigner;
+import com.gymio.social.dto.FeedItemResponse;
 import com.gymio.social.dto.FollowStateResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
+import com.gymio.social.dto.SessionSharingRequest;
+import com.gymio.social.dto.SessionSharingResponse;
+import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -24,11 +33,31 @@ import org.springframework.web.bind.annotation.RestController;
 public class SocialController {
 
     private final FollowService followService;
+    private final FeedService feedService;
     private final MediaUrlSigner mediaUrlSigner;
 
-    public SocialController(FollowService followService, MediaUrlSigner mediaUrlSigner) {
+    public SocialController(FollowService followService, FeedService feedService, MediaUrlSigner mediaUrlSigner) {
         this.followService = followService;
+        this.feedService = feedService;
         this.mediaUrlSigner = mediaUrlSigner;
+    }
+
+    /** Activity feed (GYM-167): shared sessions of the accounts followed, most recent first. */
+    @GetMapping("/feed")
+    public Page<FeedItemResponse> feed(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return feedService.getFeed(user.id(), page, size).map(item -> item.withAvatarUrl(mediaUrlSigner::toClientUrl));
+    }
+
+    /** Shares one of the user's own completed sessions in the feed, or takes it back (GYM-167). */
+    @PutMapping("/sessions/{sessionId}/sharing")
+    public SessionSharingResponse setSessionSharing(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID sessionId,
+            @Valid @RequestBody SessionSharingRequest request) {
+        return feedService.setSharing(user.id(), sessionId, request.shared());
     }
 
     @PostMapping("/follows")
