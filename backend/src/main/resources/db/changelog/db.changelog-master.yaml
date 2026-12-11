@@ -91,3 +91,5 @@ databaseChangeLog:
       file: db/changelog/modules/048-social-follows-blocks.yaml
   - include:
       file: db/changelog/modules/049-session-sharing.yaml
+  - include:
+      file: db/changelog/modules/050-session-kudos-comments.yaml

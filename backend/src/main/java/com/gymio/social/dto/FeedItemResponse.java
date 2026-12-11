@@ -9,7 +9,8 @@ import java.util.function.UnaryOperator;
 /**
  * One shared session in the activity feed (GYM-167). Health data (weight, measurements) has no
  * field. {@code durationSeconds} and {@code externalVolumeKg} are null when unknown (never 0):
- * the volume only counts the external load, so it can never reveal the body weight.
+ * the volume only counts the external load, so it can never reveal the body weight. Kudos and
+ * comment counts come with GYM-168; {@code mine} marks the viewer's own sessions.
  */
 public record FeedItemResponse(
         UUID sessionId,
@@ -22,7 +23,11 @@ public record FeedItemResponse(
         int setsCount,
         BigDecimal externalVolumeKg,
         List<String> recordsBroken,
-        List<String> muscleCodes) {
+        List<String> muscleCodes,
+        long kudosCount,
+        boolean viewerGaveKudos,
+        long commentsCount,
+        boolean mine) {
 
     public FeedItemResponse withAvatarUrl(UnaryOperator<String> mapper) {
         return new FeedItemResponse(
@@ -36,6 +41,10 @@ public record FeedItemResponse(
                 setsCount,
                 externalVolumeKg,
                 recordsBroken,
-                muscleCodes);
+                muscleCodes,
+                kudosCount,
+                viewerGaveKudos,
+                commentsCount,
+                mine);
     }
 }
