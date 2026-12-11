@@ -85,3 +85,5 @@ databaseChangeLog:
       file: db/changelog/modules/045-no-equipment-exercises.yaml
   - include:
       file: db/changelog/modules/046-remove-account-tokens.yaml
+  - include:
+      file: db/changelog/modules/047-user-public-profile.yaml

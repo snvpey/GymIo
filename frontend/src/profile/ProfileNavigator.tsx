@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { ProfileHomeScreen } from "./ProfileHomeScreen";
 import { ProfileSettingsScreen } from "./settings/ProfileSettingsScreen";
+import { PublicProfileScreen } from "./social/PublicProfileScreen";
+import { UserSearchScreen } from "./social/UserSearchScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -32,6 +34,9 @@ export function ProfileNavigator() {
       }}>
       <Stack.Screen name="ProfileHome" component={ProfileHomeScreen} options={{ title: t("tabs.profile") }} />
       <Stack.Screen name="ProfileSettings" component={ProfileSettingsScreen} options={{ title: t("profile.menuSettings") }} />
+      {/* GYM-165: account search and profile pages by user name (épique Social). */}
+      <Stack.Screen name="UserSearch" component={UserSearchScreen} options={{ title: t("social.searchTitle") }} />
+      <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ title: t("social.profileTitle") }} />
     </Stack.Navigator>
   );
 }
