@@ -32,7 +32,9 @@ import { MAIN_COLOR, SUB_COLOR } from "@/components/body3d/bodyModel";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { RowDivider, Section } from "@/components/Section";
 import { ExerciseHistorySummary } from "@/exercises/ExerciseHistorySummary";
-import { ExerciseSearchResult, useExerciseSearch } from "./exerciseSearch";
+import { ExerciseSearchResult, useExerciseSearch, useNoEquipmentExercises } from "./exerciseSearch";
+import { isNoEquipmentExercise } from "./noEquipment";
+import { Chip } from "@/components/Chip";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { Button } from "@/components/Button";
 import { AppSwitch } from "@/components/AppSwitch";
@@ -50,6 +52,7 @@ import {
 } from "@/services/exerciseService";
 import { navigateToExercisePerformance } from "@/navigation/navigationRef";
 import { pickImageFromLibrary, pickVideoOrGifFromLibrary } from "@/services/mediaPicker";
+import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
 
 const TIER_LABEL_KEYS: Record<number, string> = {
@@ -84,6 +87,9 @@ export function ExercisesScreen() {
   // True while a finger is on the 3D body: scroll and tab swipe pause so the body can be handled.
   const bodyLocked = useBodyGestureLock((state) => state.locked);
   const [showNameSearch, setShowNameSearch] = useState(false);
+  // GYM-157: "Sans matériel" filter, applied to the list, the body map results and the name search.
+  const [noEquipment, setNoEquipment] = useState(false);
+  const noEquipmentQuery = useNoEquipmentExercises(noEquipment);
 
   const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll });
 
@@ -111,11 +117,17 @@ export function ExercisesScreen() {
     queryFn: ({ pageParam }) => exerciseService.search({}, pageParam, EXERCISE_PAGE_SIZE),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => (lastPage.last ? undefined : lastPage.number + 1),
-    enabled: !hasSelection,
+    enabled: !hasSelection && !noEquipment,
   });
   const allExercises = useMemo(
     () => allExercisesQuery.data?.pages.flatMap((page) => page.content) ?? [],
     [allExercisesQuery.data],
+  );
+
+  // Body map results, kept to the no-equipment exercises when that filter is on.
+  const muscleResults = useMemo(
+    () => (noEquipment ? muscleSearchQuery.data?.filter((r) => isNoEquipmentExercise(r.exercise)) : muscleSearchQuery.data),
+    [noEquipment, muscleSearchQuery.data],
   );
 
   const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
@@ -123,7 +135,7 @@ export function ExercisesScreen() {
   const SCROLL_END_THRESHOLD = 240;
   const onExercisesScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     onHeaderScroll(event);
-    if (hasSelection || !allExercisesQuery.hasNextPage || allExercisesQuery.isFetchingNextPage) return;
+    if (hasSelection || noEquipment || !allExercisesQuery.hasNextPage || allExercisesQuery.isFetchingNextPage) return;
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
     const distanceToBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
     if (distanceToBottom < SCROLL_END_THRESHOLD) {
@@ -222,6 +234,9 @@ export function ExercisesScreen() {
               {t("exercises.searchByName")}
             </Text>
           </Pressable>
+          <View style={styles.headerFilters}>
+            <Chip label={t("exercises.noEquipmentFilter")} selected={noEquipment} onPress={() => setNoEquipment((v) => !v)} />
+          </View>
         </View>
 
         <ScrollView
@@ -234,17 +249,31 @@ export function ExercisesScreen() {
           <Button label={t("exercises.createCustom")} onPress={() => setMode("create")} style={styles.createButton} />
 
           <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: spacing.sm }}>
-            {t("exercises.allExercises")}
+            {t(noEquipment ? "exercises.noEquipmentExercises" : "exercises.allExercises")}
           </Text>
 
-          {hasSelection ? (
+          {noEquipment && !hasSelection ? (
             <>
-              {muscleSearchQuery.isLoading && <ExerciseCardSkeletonGrid />}
-              {muscleSearchQuery.data && muscleSearchQuery.data.length === 0 && (
+              {noEquipmentQuery.isLoading && <ExerciseCardSkeletonGrid />}
+              {noEquipmentQuery.data && noEquipmentQuery.data.length === 0 && (
                 <EmptyState icon="search-outline" message={t("exercises.noResults")} />
               )}
               <View style={styles.exoList}>
-                {muscleSearchQuery.data?.map((result, index) => (
+                {noEquipmentQuery.data?.map((exercise, index) => (
+                  <FadeSlideIn key={exercise.id} index={index % EXERCISE_PAGE_SIZE}>
+                    <ExoCard exercise={exercise} onPress={() => openDetail(exercise)} />
+                  </FadeSlideIn>
+                ))}
+              </View>
+            </>
+          ) : hasSelection ? (
+            <>
+              {muscleSearchQuery.isLoading && <ExerciseCardSkeletonGrid />}
+              {muscleResults && muscleResults.length === 0 && (
+                <EmptyState icon="search-outline" message={t("exercises.noResults")} />
+              )}
+              <View style={styles.exoList}>
+                {muscleResults?.map((result, index) => (
                   <FadeSlideIn key={result.exercise.id} index={index}>
                     <ExoCard exercise={result.exercise} onPress={() => openDetail(result.exercise)} />
                   </FadeSlideIn>
@@ -275,6 +304,7 @@ export function ExercisesScreen() {
 
         <NameSearchModal
           visible={showNameSearch}
+          noEquipment={noEquipment}
           muscles={allMuscles}
           onClose={() => setShowNameSearch(false)}
           onSelect={(exercise) => {
@@ -327,12 +357,14 @@ function ExoCard({ exercise, onPress }: { exercise: ExerciseSummary; onPress: ()
 
 function NameSearchModal({
   visible,
+  noEquipment,
   muscles,
   onClose,
   onSelect,
   onCreateExercise,
 }: {
   visible: boolean;
+  noEquipment: boolean;
   muscles: Muscle[];
   onClose: () => void;
   onSelect: (exercise: ExerciseSummary) => void;
@@ -343,7 +375,7 @@ function NameSearchModal({
   const [searchText, setSearchText] = useState("");
 
   // Exercise name or muscle name, same search as the workout form's exercise picker.
-  const search = useExerciseSearch({ text: visible ? searchText : "", selection: NO_SELECTION, muscles });
+  const search = useExerciseSearch({ text: visible ? searchText : "", selection: NO_SELECTION, muscles, noEquipment });
 
   const muscleName = (code: string) => muscles.find((m) => m.code === code)?.name ?? code;
   const muscleSummary = (result: ExerciseSearchResult) => result.exercise.muscles.map((m) => muscleName(m.muscleCode)).join(" · ");
@@ -375,7 +407,7 @@ function NameSearchModal({
         />
 
         <ScrollView style={styles.modalResults} keyboardShouldPersistTaps="handled">
-          {searchText.trim() === "" && <EmptyState icon="search-outline" message={t("exercises.searchEmptyHint")} />}
+          {searchText.trim() === "" && !noEquipment && <EmptyState icon="search-outline" message={t("exercises.searchEmptyHint")} />}
           {search.isLoading && <ExerciseRowSkeletonList />}
           {search.hasQuery && !search.isLoading && search.results.length === 0 && (
             <EmptyState icon="search-outline" message={t("exercises.noResults")} />
@@ -610,6 +642,7 @@ export function CreateExerciseForm({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [mediaUploading, setMediaUploading] = useState<"photo" | "video" | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [mediaDenied, setMediaDenied] = useState(false);
 
   const createMutation = useMutation({
     mutationFn: (input: CreateExerciseInput) => exerciseService.create(input),
@@ -617,9 +650,16 @@ export function CreateExerciseForm({
   });
 
   const handlePickPhoto = async () => {
-    const picked = await pickImageFromLibrary();
-    if (!picked) return;
+    const result = await pickImageFromLibrary();
+    if (result.kind === "cancelled") return;
+    if (result.kind === "denied") {
+      setMediaError(t("exercises.mediaLibraryDenied"));
+      setMediaDenied(true);
+      return;
+    }
+    const picked = result.media;
     setMediaError(null);
+    setMediaDenied(false);
     setPhotoLocalUri(picked.uri);
     setMediaUploading("photo");
     try {
@@ -633,9 +673,16 @@ export function CreateExerciseForm({
   };
 
   const handlePickVideo = async () => {
-    const picked = await pickVideoOrGifFromLibrary();
-    if (!picked) return;
+    const result = await pickVideoOrGifFromLibrary();
+    if (result.kind === "cancelled") return;
+    if (result.kind === "denied") {
+      setMediaError(t("exercises.mediaLibraryDenied"));
+      setMediaDenied(true);
+      return;
+    }
+    const picked = result.media;
     setMediaError(null);
+    setMediaDenied(false);
     setVideoLocalUri(picked.uri);
     setMediaUploading("video");
     try {
@@ -763,6 +810,7 @@ export function CreateExerciseForm({
           <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
         </Pressable>
         {mediaError && <Text style={{ color: tokens.error, marginTop: spacing.sm }}>{mediaError}</Text>}
+        {mediaDenied && <SettingsLink />}
 
         <View style={styles.muscleSectionHeader}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -859,6 +907,7 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
   topButton: { marginTop: spacing.sm },
   createButton: { marginTop: spacing.md, marginBottom: spacing.md },
+  headerFilters: { flexDirection: "row" },
   pressed: { opacity: 0.7 },
   // Was a small pill squeezed next to the title - moved to its own full-width row at the very
   // top of the page, above the title, since it was easy to miss there.

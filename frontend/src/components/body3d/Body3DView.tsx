@@ -8,7 +8,9 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useBodyGestureLock } from "./useBodyGestureLock";
+import { useBodyVariant } from "./useBodyVariant";
 import {
+  BodyVariant,
   BODY_COLOR,
   BODY_MESH_KEY,
   clampPitch,
@@ -76,6 +78,7 @@ export function Body3DView({
   neutralColor,
   bodyColor,
   selectionColor,
+  variant: variantProp,
 }: {
   /** Fill color per muscle code; muscles not listed use neutralColor. */
   colors: Record<string, string>;
@@ -97,9 +100,13 @@ export function Body3DView({
   neutralColor?: string;
   bodyColor?: string;
   selectionColor?: string;
+  /** Mannequin to draw. Without it, the one of the signed-in person (sex answer, then choice in Profil). */
+  variant?: BodyVariant;
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const autoVariant = useBodyVariant();
+  const variant = variantProp ?? autoVariant;
   const sceneRef = useRef<SceneState | null>(null);
   const yaw = useRef(facingProp === "back" ? Math.PI : 0);
   const pitch = useRef(0);
@@ -246,7 +253,7 @@ export function Body3DView({
 
       const meshes: SceneState["meshes"] = {};
       for (const code of [BODY_MESH_KEY, ...MODEL_MUSCLE_CODES]) {
-        const decoded = decodeMesh(code);
+        const decoded = decodeMesh(code, variant);
         if (!decoded) continue;
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.BufferAttribute(decoded.positions, 3));
@@ -264,7 +271,7 @@ export function Body3DView({
       applyColors();
       render();
     },
-    [applyColors, render],
+    [applyColors, render, variant],
   );
 
   const pickMuscle = useCallback((x: number, y: number): string | null => {
@@ -405,7 +412,8 @@ export function Body3DView({
         }}
         onTouchCancel={unlockGestures}
         {...panResponder.panHandlers}>
-        <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
+        {/* A new GL context per mannequin: switching rebuilds the scene with the other model. */}
+        <GLView key={variant} style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
         {overlay && (
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             {overlay}

@@ -8,6 +8,7 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { radius, spacing } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
+import { SettingsLink } from "@/components/SettingsLink";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { userService } from "@/services/userService";
@@ -209,6 +210,7 @@ export function HealthSettings() {
             <DetailRow icon="information-circle-outline" label={t("health.howItWorks")}>
               <DetailText>{t("health.intro")}</DetailText>
               <DetailText muted>{t("health.privacyNote")}</DetailText>
+              <SettingsLink />
             </DetailRow>
           </View>
         </FadeSlideIn>

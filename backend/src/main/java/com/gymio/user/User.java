@@ -102,6 +102,13 @@ public class User {
     @Column(name = "apple_refresh_token", length = 2000)
     private String appleRefreshToken;
 
+    /**
+     * When the sign-up profile (user name, body, level...) was filled in (GYM-161). Null for an
+     * account just created by Apple or Google: the app then shows the onboarding and nothing else.
+     */
+    @Column(name = "profile_completed_at")
+    private Instant profileCompletedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -293,6 +300,18 @@ public class User {
 
     public void setAppleRefreshToken(String appleRefreshToken) {
         this.appleRefreshToken = appleRefreshToken;
+    }
+
+    public Instant getProfileCompletedAt() {
+        return profileCompletedAt;
+    }
+
+    public void setProfileCompletedAt(Instant profileCompletedAt) {
+        this.profileCompletedAt = profileCompletedAt;
+    }
+
+    public boolean isProfileComplete() {
+        return profileCompletedAt != null;
     }
 
     /** True when the account can sign in with Google or Apple (its password may be unknown to the user). */

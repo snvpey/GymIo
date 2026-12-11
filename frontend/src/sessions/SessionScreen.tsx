@@ -512,6 +512,13 @@ function SessionExerciseCard({
   // Sets merged with whatever is still queued offline, so a set logged without network shows now.
   const mergedSets = mergeSetsWithQueue(exercise.sets, pendingActions, exercise.sessionExerciseId);
   const sortedSets = [...mergedSets].sort((a, b) => a.orderIndex - b.orderIndex);
+  // GYM-157: no Kg column for an exercise done without load (body weight or time only), unless a set
+  // already has one. Shown while the exercise is still loading, so the table does not jump.
+  const loadAllowed =
+    !exerciseDetailQuery.data ||
+    profiles.includes("WEIGHTED_REPS") ||
+    profiles.includes("WEIGHTED_TIME") ||
+    sortedSets.some((s) => s.externalLoadKg != null);
 
   const targetSets = target?.targetSets ?? 0;
   const minRows = targetSets > 0 ? targetSets : 1;
@@ -688,7 +695,9 @@ function SessionExerciseCard({
           <View style={styles.tableHead}>
             <Text style={[styles.colSet, styles.headText, { color: tokens.textSecondary }]}>{t("session.setColumn")}</Text>
             <Text style={[styles.colPrevious, styles.headText, { color: tokens.textSecondary }]}>{t("session.previousColumn")}</Text>
-            <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>{t("session.kgColumn")}</Text>
+            {loadAllowed && (
+              <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>{t("session.kgColumn")}</Text>
+            )}
             <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>
               {valueColumn === "reps" ? t("session.repsColumn") : t("session.durationColumn")}
             </Text>
@@ -775,19 +784,21 @@ function SessionExerciseCard({
                   numberOfLines={2}>
                   {previousText}
                 </Text>
-                <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
-                  <TextInput
-                    testID="set-weight-input"
-                    style={[styles.valueInput, { color: textColor }]}
-                    placeholder={target?.targetLoadKg?.toString() ?? "0"}
-                    placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
-                    keyboardType="decimal-pad"
-                    editable={editable}
-                    value={weightText}
-                    onChangeText={(txt) => updateDraft("weight", txt)}
-                    accessibilityLabel={t("session.weightInputLabel", { index: row + 1 })}
-                  />
-                </View>
+                {loadAllowed && (
+                  <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
+                    <TextInput
+                      testID="set-weight-input"
+                      style={[styles.valueInput, { color: textColor }]}
+                      placeholder={target?.targetLoadKg?.toString() ?? "0"}
+                      placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
+                      keyboardType="decimal-pad"
+                      editable={editable}
+                      value={weightText}
+                      onChangeText={(txt) => updateDraft("weight", txt)}
+                      accessibilityLabel={t("session.weightInputLabel", { index: row + 1 })}
+                    />
+                  </View>
+                )}
                 <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
                   <TextInput
                     testID="set-value-input"

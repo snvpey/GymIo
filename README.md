@@ -35,7 +35,7 @@ L'app est en français et sort d'abord sur iOS.
 | App | Expo / React Native, TypeScript, React Navigation, TanStack Query, Zustand, three.js via expo-gl |
 | API | Java 17, Spring Boot, Spring Security (JWT), Spring Data JPA, Liquibase |
 | Données | PostgreSQL, Redis (cache), stockage objet compatible Supabase Storage pour les médias |
-| E-mails | Resend |
+| E-mails | Resend (préavis de suppression des comptes inactifs) |
 | Modèle 3D | Blender (base MakeHuman CC0), voir `tools/body-model/` |
 
 ## Structure du repo
@@ -85,7 +85,7 @@ Sous Windows : `.\mvnw.cmd spring-boot:run`, avec les variables définies dans l
 - API : `http://localhost:8080/api`
 - Swagger : `http://localhost:8080/docs`
 - Le profil `dev` charge un compte de démo et le catalogue d'exercices.
-- Sans `RESEND_API_KEY`, les e-mails sont seulement écrits dans les logs.
+- Sans `RESEND_API_KEY`, les e-mails sont seulement écrits dans les logs. Le seul e-mail envoyé est le préavis de suppression des comptes inactifs : la connexion se fait uniquement avec Apple ou Google, donc plus de confirmation d'adresse ni de mot de passe oublié.
 - Sans `GOOGLE_CLIENT_ID`, la connexion Google est désactivée.
 
 Tests : `./mvnw test` (Docker doit tourner : les tests d'intégration démarrent leur propre Postgres avec Testcontainers).

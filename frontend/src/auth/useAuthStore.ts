@@ -36,10 +36,7 @@ export function isTokenRejected(error: unknown): boolean {
 
 export type AuthStatus = "restoring" | "authenticated" | "unauthenticated";
 
-/** Apple or Google credential: the only ways to create an account (no password). */
-export type SocialCredential = { provider: "google"; idToken: string } | { provider: "apple"; credential: AppleCredentialInput };
-
-/** What the sign-up steps collected, saved on the profile right after the social sign-in. */
+/** What the onboarding collected after the Apple or Google sign-up (GYM-161). */
 export interface SignUpProfile {
   displayName: string;
   firstName: string | null;
@@ -52,23 +49,24 @@ export interface SignUpProfile {
   bodyDataConsent: boolean;
 }
 
-function socialLogin(social: SocialCredential): Promise<AuthResponse> {
-  return social.provider === "google" ? authService.loginWithGoogle(social.idToken) : authService.loginWithApple(social.credential);
+/** The account was just created by Apple or Google and the onboarding is not finished yet. */
+export function needsOnboarding(user: UserSummary | null): boolean {
+  return user?.profileComplete === false;
 }
 
-// Independent writes go out together. Weight and height are health data (KAN-106): only recorded
-// after the BODY_DATA consent is saved, the backend refuses them otherwise.
+// The profile itself must be saved (a failure is thrown so the user can retry). Weight and height
+// are health data (KAN-106): only recorded after the BODY_DATA consent is saved, the backend
+// refuses them otherwise; a failure there does not block the end of the onboarding.
 async function applySignUpProfile(profile: SignUpProfile): Promise<void> {
-  const writes: Promise<unknown>[] = [
-    userService.updateProfile({
-      displayName: profile.displayName,
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      birthDate: profile.birthDate,
-      sex: profile.sex,
-      declaredLevel: profile.declaredLevel,
-    }),
-  ];
+  const writes: Promise<unknown>[] = [];
+  const profileWrite = userService.updateProfile({
+    displayName: profile.displayName,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    birthDate: profile.birthDate,
+    sex: profile.sex,
+    declaredLevel: profile.declaredLevel,
+  });
   if (profile.bodyDataConsent) {
     writes.push(
       privacyService.updateConsent(BODY_DATA_CONSENT, true).then(() =>
@@ -78,7 +76,8 @@ async function applySignUpProfile(profile: SignUpProfile): Promise<void> {
       ),
     );
   }
-  await Promise.allSettled(writes);
+  await Promise.allSettled([profileWrite, ...writes]);
+  await profileWrite;
 }
 
 interface AuthState {
@@ -90,8 +89,8 @@ interface AuthState {
   register: (input: RegisterInput) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   loginWithApple: (input: AppleCredentialInput) => Promise<void>;
-  /** Sign-up: Apple/Google creates (or finds) the account, then the collected profile is saved. */
-  signUpWithSocial: (social: SocialCredential, profile: SignUpProfile) => Promise<void>;
+  /** End of the onboarding: saves the profile, then lifts the lock on the rest of the app. */
+  completeOnboarding: (profile: SignUpProfile) => Promise<void>;
   logout: () => Promise<void>;
   /** Re-reads /auth/me (after confirming the e-mail, for example). Silent on failure. */
   refreshUser: () => Promise<void>;
@@ -154,16 +153,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ status: "authenticated", token: response.accessToken, user: response.user });
   },
 
-  signUpWithSocial: async (social, profile) => {
-    const response = await socialLogin(social);
-    await saveSession(response);
-    // Token first, status after: the sign-up screen stays mounted while the profile is saved, and
-    // the app opens on an already complete profile.
-    set({ token: response.accessToken, user: response.user });
+  completeOnboarding: async (profile) => {
     await applySignUpProfile(profile);
-    const user = await authService.me().catch(() => response.user);
+    const user = await authService.completeProfile();
     await persistUser(user);
-    set({ status: "authenticated", user });
+    set({ user });
   },
 
   register: async (input) => {

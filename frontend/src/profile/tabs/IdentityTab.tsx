@@ -6,8 +6,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
-import { SegmentedControl } from "@/components/SegmentedControl";
 import { EditableField } from "@/components/EditableField";
+import { AuthChoiceRow } from "@/auth/AuthUI";
 import { DateInput } from "@/components/DateInput";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
@@ -15,13 +15,17 @@ import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_ROW_PADDING_VERTICAL } from "../profileDesign";
 import { formatCalendarDate } from "@/utils/format";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { BodyVariant } from "@/components/body3d/bodyModel";
+import { useBodyModelChoice } from "@/components/body3d/useBodyVariant";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
-const SEX_OPTIONS: { value: Sex | null; labelKey: string }[] = [
-  { value: null, labelKey: "profile.sexUnspecified" },
-  { value: "FEMALE", labelKey: "profile.sexFemale" },
+// GYM-154: the body, not a gender. A never answered question shows "Non précisé".
+const SEX_OPTIONS: { value: Sex; labelKey: string }[] = [
   { value: "MALE", labelKey: "profile.sexMale" },
+  { value: "FEMALE", labelKey: "profile.sexFemale" },
+  { value: "NOT_SPECIFIED", labelKey: "profile.sexNotSpecified" },
 ];
 
 const LEVEL_OPTIONS: { value: ExperienceLevel | null; labelKey: string }[] = [
@@ -45,6 +49,14 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
+  const bodyChoice = useBodyModelChoice((state) => state.choice);
+  const setBodyChoice = useBodyModelChoice((state) => state.setChoice);
+  const loadBodyChoice = useBodyModelChoice((state) => state.load);
+  useEffect(() => {
+    loadBodyChoice();
+  }, [loadBodyChoice]);
+  // GYM-155: with "non précisé" (or no answer) the person picks the mannequin themselves.
+  const showBodyChoice = profile.sex !== "MALE" && profile.sex !== "FEMALE";
 
   const [values, setValues] = useState<UpdateProfileInput>({
     displayName: profile.displayName,
@@ -155,12 +167,37 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             onStartEdit={() => startEdit("sex")}
             onConfirm={save}
             onCancel={cancelEdit}>
-            <SegmentedControl
-              options={SEX_OPTIONS.map((o) => ({ value: String(o.value), label: t(o.labelKey) }))}
-              value={String(values.sex)}
-              onChange={(v) => setValues((c) => ({ ...c, sex: v === "null" ? null : (v as Sex) }))}
-            />
+            {/* Rows rather than a segmented control: "Je préfère ne pas préciser" does not fit a
+                third of the width, and nothing is pre-selected when the question was never answered. */}
+            <View style={{ gap: spacing.sm }}>
+              <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("profile.sexHelp")}</Text>
+              {SEX_OPTIONS.map((o) => (
+                <AuthChoiceRow
+                  key={o.value}
+                  label={t(o.labelKey)}
+                  selected={values.sex === o.value}
+                  onPress={() => setValues((c) => ({ ...c, sex: o.value }))}
+                />
+              ))}
+            </View>
           </EditableField>
+          {showBodyChoice && (
+            <>
+              <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+              <View style={styles.choiceRow} testID="profile-body-model">
+                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.bodyModel")}</Text>
+                <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>{t("profile.bodyModelHelp")}</Text>
+                <SegmentedControl<BodyVariant>
+                  options={[
+                    { value: "male", label: t("profile.bodyModelMale") },
+                    { value: "female", label: t("profile.bodyModelFemale") },
+                  ]}
+                  value={bodyChoice}
+                  onChange={setBodyChoice}
+                />
+              </View>
+            </>
+          )}
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
             label={t("profile.displayName")}
@@ -247,6 +284,7 @@ const styles = StyleSheet.create({
   input: { fontSize: 15, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
   divider: { height: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  choiceRow: { gap: spacing.sm, paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: PROFILE_CARD_PADDING, paddingBottom: PROFILE_ROW_PADDING_VERTICAL },
   saveButton: {},
