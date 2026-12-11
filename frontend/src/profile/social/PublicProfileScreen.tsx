@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/Button";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Section } from "@/components/Section";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
@@ -16,11 +17,14 @@ import { spacing, typography } from "@/theme/tokens";
 import { ApiError } from "@/services/apiClient";
 import { muscleService } from "@/services/muscleService";
 import { socialService } from "@/services/socialService";
-import { formatOneRepMax, publicProfileSections } from "./publicProfileFormat";
+import { showAlert } from "@/utils/alert";
+import { followActionFor, formatOneRepMax, publicProfileSections } from "./publicProfileFormat";
 
 /**
- * A profile as other users see it (GYM-165). Private: user name and avatar only. Public: only the
- * blocks its owner ticked. Weight and measurements are never part of it (the API has no field).
+ * A profile as other users see it (GYM-165). Private: user name and avatar only, until the viewer's
+ * follow request is accepted (GYM-166). Public or followed: only the blocks its owner ticked.
+ * Weight and measurements are never part of it (the API has no field). Follow, request, unfollow
+ * and block from here; a block sends the viewer back, the profile no longer exists for them.
  */
 export function PublicProfileScreen() {
   const { t } = useTranslation();
@@ -50,6 +54,50 @@ export function PublicProfileScreen() {
   );
 
   const notFound = profileQuery.error instanceof ApiError && profileQuery.error.problem.status === 404;
+  const queryClient = useQueryClient();
+  const followAction = profile ? followActionFor(profile.relation) : null;
+
+  const refreshSocial = () => {
+    queryClient.invalidateQueries({ queryKey: ["public-profile", username] });
+    queryClient.invalidateQueries({ queryKey: ["social"] });
+  };
+  const followMutation = useMutation({
+    mutationFn: async (): Promise<void> => {
+      if (followAction?.action === "follow") {
+        await socialService.follow(username);
+      } else {
+        await socialService.unfollow(username);
+      }
+    },
+    onSuccess: refreshSocial,
+    onError: () => showAlert(t("social.followError")),
+  });
+  const blockMutation = useMutation({
+    mutationFn: () => socialService.block(username),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["social"] });
+      queryClient.removeQueries({ queryKey: ["public-profile", username] });
+      navigation.goBack();
+    },
+    onError: () => showAlert(t("social.followError")),
+  });
+
+  const onFollowPress = () => {
+    if (followAction?.action === "unfollow") {
+      showAlert(t("social.unfollowTitle"), undefined, [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("social.unfollowConfirm"), style: "destructive", onPress: () => followMutation.mutate() },
+      ]);
+      return;
+    }
+    followMutation.mutate();
+  };
+  const onBlockPress = () => {
+    showAlert(t("social.blockTitle"), t("social.blockMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("social.block"), style: "destructive", onPress: () => blockMutation.mutate() },
+    ]);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground, paddingTop: insets.top }}>
@@ -80,12 +128,42 @@ export function PublicProfileScreen() {
             <Text testID="public-profile-username" style={[styles.username, { color: tokens.textPrimary }]}>
               {profile.username}
             </Text>
+            {followAction && (
+              <View style={styles.actions}>
+                <Button
+                  testID="public-profile-follow"
+                  compact
+                  label={t(followAction.labelKey)}
+                  variant={followAction.action === "follow" ? "primary" : "secondary"}
+                  loading={followMutation.isPending}
+                  onPress={onFollowPress}
+                  style={styles.followButton}
+                />
+                <Button
+                  testID="public-profile-block"
+                  compact
+                  label={t("social.block")}
+                  variant="plain"
+                  loading={blockMutation.isPending}
+                  onPress={onBlockPress}
+                />
+              </View>
+            )}
           </View>
 
-          {!profile.publicProfile && (
-            <InlineEmptyState icon="lock-closed-outline" message={t("social.privateProfile")} />
+          {!profile.contentVisible && (
+            <InlineEmptyState
+              icon="lock-closed-outline"
+              message={
+                profile.relation === "REQUESTED"
+                  ? t("social.requestPending")
+                  : profile.relation === "SELF"
+                    ? t("social.privateProfile")
+                    : `${t("social.privateProfile")} ${t("social.privateProfileHint")}`
+              }
+            />
           )}
-          {profile.publicProfile && !sections.sessions && !sections.records && !sections.muscles && (
+          {profile.contentVisible && !sections.sessions && !sections.records && !sections.muscles && (
             <InlineEmptyState icon="eye-off-outline" message={t("social.nothingShared")} />
           )}
 
@@ -143,6 +221,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   identity: { alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
   username: { ...typography.title },
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
+  followButton: { minWidth: 140 },
   statCard: { borderRadius: 16, padding: spacing.md, alignItems: "center", gap: spacing.xs },
   statValue: { ...typography.keyFigure },
   statLabel: { ...typography.caption },

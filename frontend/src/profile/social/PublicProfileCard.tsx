@@ -24,8 +24,10 @@ const VISIBLE_ITEMS: { key: "showSessions" | "showRecords" | "showMuscles"; labe
 /**
  * "Profil public" block of the Confidentialité tab (GYM-165). Private by default. Like a consent,
  * turning the profile public always shows the explanation first with an explicit button: it never
- * happens from the switch alone. Going back to private is one tap. Once public, each item is
- * ticked separately. Also the entry point to the account search and to a preview of one's profile.
+ * happens from the switch alone. Going back to private is one tap. Each item is ticked separately:
+ * it is shown to everyone on a public profile, and only to accepted followers on a private one
+ * (GYM-166). Also the entry point to the account search, the followers and requests, and a
+ * preview of one's profile.
  */
 export function PublicProfileCard({ username }: { username: string }) {
   const { t } = useTranslation();
@@ -89,25 +91,21 @@ export function PublicProfileCard({ username }: { username: string }) {
           <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.privateNote")}</Text>
         )}
 
-        {settings.publicProfile && (
-          <>
-            <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
-            <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("social.visibleItemsTitle")}</Text>
-            {VISIBLE_ITEMS.map((item) => (
-              <View key={item.key} style={styles.row}>
-                <Text style={[styles.itemLabel, { color: tokens.textPrimary }]}>{t(item.labelKey)}</Text>
-                <AppSwitch
-                  testID={`public-profile-${item.key}`}
-                  value={settings[item.key]}
-                  disabled={saving}
-                  onValueChange={(value) => save({ [item.key]: value })}
-                  accessibilityLabel={t(item.labelKey)}
-                />
-              </View>
-            ))}
-            <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.neverVisible")}</Text>
-          </>
-        )}
+        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+        <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("social.visibleItemsTitle")}</Text>
+        {VISIBLE_ITEMS.map((item) => (
+          <View key={item.key} style={styles.row}>
+            <Text style={[styles.itemLabel, { color: tokens.textPrimary }]}>{t(item.labelKey)}</Text>
+            <AppSwitch
+              testID={`public-profile-${item.key}`}
+              value={settings[item.key]}
+              disabled={!settingsQuery.data || saving}
+              onValueChange={(value) => save({ [item.key]: value })}
+              accessibilityLabel={t(item.labelKey)}
+            />
+          </View>
+        ))}
+        <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.neverVisible")}</Text>
 
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <LinkRow
@@ -115,6 +113,13 @@ export function PublicProfileCard({ username }: { username: string }) {
           icon="search-outline"
           label={t("social.searchAction")}
           onPress={() => navigation.navigate("UserSearch" as never)}
+        />
+        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+        <LinkRow
+          testID="public-profile-connections"
+          icon="people-outline"
+          label={t("social.connectionsAction")}
+          onPress={() => navigation.navigate("SocialConnections" as never)}
         />
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <LinkRow

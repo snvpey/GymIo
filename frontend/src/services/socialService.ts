@@ -30,11 +30,19 @@ export interface PublicMuscle {
   setsCount: number;
 }
 
-/** null on an item means "not shown by its owner", never 0. */
+/** Where the signed-in user stands with a profile (GYM-166). */
+export type ViewerRelation = "SELF" | "NONE" | "REQUESTED" | "FOLLOWING";
+
+/**
+ * null on an item means "not shown by its owner", never 0. Without contentVisible (private
+ * profile, viewer not an accepted follower) only the user name and the avatar are filled.
+ */
 export interface PublicProfile {
   username: string;
   avatarUrl: string | null;
   publicProfile: boolean;
+  contentVisible: boolean;
+  relation: ViewerRelation;
   completedSessions: number | null;
   records: PublicRecord[] | null;
   musclesLast30Days: PublicMuscle[] | null;
@@ -50,6 +58,12 @@ export const DEFAULT_PUBLIC_PROFILE_SETTINGS: PublicProfileSettings = {
   showMuscles: false,
 };
 
+function withResolvedAvatars(profiles: ProfileSummary[]): ProfileSummary[] {
+  return profiles.map((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) }));
+}
+
+const byUsername = (username: string) => `username=${encodeURIComponent(username)}`;
+
 export const socialService = {
   getSettings: () => apiClient.get<PublicProfileSettings>("/users/me/public-profile"),
   updateSettings: (settings: PublicProfileSettings) =>
@@ -57,12 +71,29 @@ export const socialService = {
   search: async (query: string): Promise<ProfileSummary[]> => {
     const trimmed = query.trim();
     if (trimmed.length < SEARCH_MIN_LENGTH) return [];
-    const results = await apiClient.get<ProfileSummary[]>(`/profiles/search?q=${encodeURIComponent(trimmed)}`);
-    return results.map((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) }));
+    return withResolvedAvatars(await apiClient.get<ProfileSummary[]>(`/profiles/search?q=${encodeURIComponent(trimmed)}`));
   },
   // The user name is free text: query string, never the path.
   getProfile: (username: string) =>
     apiClient
-      .get<PublicProfile>(`/profiles/by-username?username=${encodeURIComponent(username)}`)
+      .get<PublicProfile>(`/profiles/by-username?${byUsername(username)}`)
       .then((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) })),
+
+  // GYM-166: follows, requests and blocks. A public account is followed at once (FOLLOWING), a
+  // private one gets a request (REQUESTED).
+  follow: (username: string) =>
+    apiClient.post<{ relation: ViewerRelation }>(`/social/follows?${byUsername(username)}`, {}),
+  /** Stops following, or cancels a request not accepted yet. */
+  unfollow: (username: string) => apiClient.delete<void>(`/social/follows?${byUsername(username)}`),
+  following: () => apiClient.get<ProfileSummary[]>("/social/following").then(withResolvedAvatars),
+  followers: () => apiClient.get<ProfileSummary[]>("/social/followers").then(withResolvedAvatars),
+  removeFollower: (username: string) => apiClient.delete<void>(`/social/followers?${byUsername(username)}`),
+  pendingRequests: () => apiClient.get<ProfileSummary[]>("/social/follow-requests").then(withResolvedAvatars),
+  acceptRequest: (username: string) =>
+    apiClient.post<void>(`/social/follow-requests/accept?${byUsername(username)}`, {}),
+  declineRequest: (username: string) =>
+    apiClient.post<void>(`/social/follow-requests/decline?${byUsername(username)}`, {}),
+  blocked: () => apiClient.get<ProfileSummary[]>("/social/blocks").then(withResolvedAvatars),
+  block: (username: string) => apiClient.post<void>(`/social/blocks?${byUsername(username)}`, {}),
+  unblock: (username: string) => apiClient.delete<void>(`/social/blocks?${byUsername(username)}`),
 };
