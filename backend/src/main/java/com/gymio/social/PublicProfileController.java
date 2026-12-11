@@ -1,0 +1,64 @@
+package com.gymio.social;
+
+import com.gymio.auth.security.AuthenticatedUser;
+import com.gymio.media.MediaUrlSigner;
+import com.gymio.social.dto.ProfileSummaryResponse;
+import com.gymio.social.dto.PublicProfileResponse;
+import com.gymio.social.dto.PublicProfileSettingsRequest;
+import com.gymio.social.dto.PublicProfileSettingsResponse;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Public profile settings of the signed-in user, profile pages by user name and account search
+ * (GYM-165). Every route needs a signed-in user (default security rule): profiles are visible
+ * inside the app only, never on the open web.
+ *
+ * <p>The avatar is part of what even a private profile shows, so it is signed for the viewer
+ * like the owner's own avatar (KAN-107): a signed URL is the only way the app can load it.
+ */
+@RestController
+public class PublicProfileController {
+
+    private final PublicProfileService publicProfileService;
+    private final MediaUrlSigner mediaUrlSigner;
+
+    public PublicProfileController(PublicProfileService publicProfileService, MediaUrlSigner mediaUrlSigner) {
+        this.publicProfileService = publicProfileService;
+        this.mediaUrlSigner = mediaUrlSigner;
+    }
+
+    @GetMapping("/api/users/me/public-profile")
+    public PublicProfileSettingsResponse getSettings(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return publicProfileService.getSettings(authenticatedUser.id());
+    }
+
+    @PutMapping("/api/users/me/public-profile")
+    public PublicProfileSettingsResponse updateSettings(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @Valid @RequestBody PublicProfileSettingsRequest request) {
+        return publicProfileService.updateSettings(authenticatedUser.id(), request);
+    }
+
+    @GetMapping("/api/profiles/search")
+    public List<ProfileSummaryResponse> search(@RequestParam(name = "q", required = false) String query) {
+        return publicProfileService.search(query).stream()
+                .map(profile -> profile.withAvatarUrl(mediaUrlSigner::toClientUrl))
+                .toList();
+    }
+
+    /**
+     * The user name goes in the query string, not the path: a user name is free text (spaces,
+     * slashes...) and an encoded slash in a path is refused by the security firewall.
+     */
+    @GetMapping("/api/profiles/by-username")
+    public PublicProfileResponse getProfile(@RequestParam String username) {
+        return publicProfileService.getProfile(username).withAvatarUrl(mediaUrlSigner::toClientUrl);
+    }
+}

@@ -109,6 +109,22 @@ public class User {
     @Column(name = "profile_completed_at")
     private Instant profileCompletedAt;
 
+    /** Public profile (GYM-165). False by default: a private profile only exposes user name and avatar. */
+    @Column(name = "public_profile", nullable = false)
+    private boolean publicProfile;
+
+    /** Public profile shows the number of completed sessions (GYM-165). */
+    @Column(name = "public_show_sessions", nullable = false)
+    private boolean publicShowSessions;
+
+    /** Public profile shows the personal records (GYM-165). */
+    @Column(name = "public_show_records", nullable = false)
+    private boolean publicShowRecords;
+
+    /** Public profile shows the muscles worked over the last 30 days (GYM-165). */
+    @Column(name = "public_show_muscles", nullable = false)
+    private boolean publicShowMuscles;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -308,6 +324,38 @@ public class User {
 
     public void setProfileCompletedAt(Instant profileCompletedAt) {
         this.profileCompletedAt = profileCompletedAt;
+    }
+
+    public boolean isPublicProfile() {
+        return publicProfile;
+    }
+
+    public void setPublicProfile(boolean publicProfile) {
+        this.publicProfile = publicProfile;
+    }
+
+    public boolean isPublicShowSessions() {
+        return publicShowSessions;
+    }
+
+    public void setPublicShowSessions(boolean publicShowSessions) {
+        this.publicShowSessions = publicShowSessions;
+    }
+
+    public boolean isPublicShowRecords() {
+        return publicShowRecords;
+    }
+
+    public void setPublicShowRecords(boolean publicShowRecords) {
+        this.publicShowRecords = publicShowRecords;
+    }
+
+    public boolean isPublicShowMuscles() {
+        return publicShowMuscles;
+    }
+
+    public void setPublicShowMuscles(boolean publicShowMuscles) {
+        this.publicShowMuscles = publicShowMuscles;
     }
 
     public boolean isProfileComplete() {

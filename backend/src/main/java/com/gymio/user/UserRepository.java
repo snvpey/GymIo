@@ -22,6 +22,13 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByDisplayNameIgnoreCase(String displayName);
 
+    /**
+     * Account search by user name prefix (GYM-165). Only finished sign-ups: an account still in
+     * onboarding has no chosen user name yet. LIKE wildcards in the prefix are escaped by Spring Data.
+     */
+    List<User> findTop20ByDisplayNameStartingWithIgnoreCaseAndProfileCompletedAtIsNotNullOrderByDisplayNameAsc(
+            String prefix);
+
     boolean existsByEmail(String email);
 
     /** Current role straight from the database, used to re-check an ADMIN claim on each request (KAN-32). */

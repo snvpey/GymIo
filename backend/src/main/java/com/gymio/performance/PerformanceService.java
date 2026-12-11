@@ -117,6 +117,29 @@ public class PerformanceService {
      */
     @Transactional(readOnly = true)
     public List<TopRecordResponse> getTopRecords(UUID userId, int limit) {
+        return topRecords(userId, limit, this::effectiveLoad);
+    }
+
+    /**
+     * Records shown on a public profile (GYM-165). Same ranking as {@link #getTopRecords}, but
+     * only from the external load of sets that carry no body weight: a 1RM computed with the body
+     * weight would let anyone work the weight back out, and the weight is never public.
+     */
+    @Transactional(readOnly = true)
+    public List<TopRecordResponse> getPublicTopRecords(UUID userId, int limit) {
+        return topRecords(userId, limit, PerformanceService::publicLoad);
+    }
+
+    static BigDecimal publicLoad(Set set) {
+        if (set.getBodyWeightAtSetKg() != null) {
+            return null;
+        }
+        BigDecimal external = set.getExternalLoadKg();
+        return external != null && external.signum() > 0 ? external : null;
+    }
+
+    private List<TopRecordResponse> topRecords(
+            UUID userId, int limit, java.util.function.Function<Set, BigDecimal> load) {
         Map<String, String> exerciseNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()
                 .collect(java.util.stream.Collectors.toMap(
                         t -> t.getExercise().getCode(), t -> t.getName(), (a, b) -> a));
@@ -134,7 +157,11 @@ public class PerformanceService {
                 if (set.getRepetitions() == null) {
                     continue;
                 }
-                BigDecimal oneRepMax = oneRepMaxEstimator.estimate(effectiveLoad(set), set.getRepetitions());
+                BigDecimal setLoad = load.apply(set);
+                if (setLoad == null) {
+                    continue;
+                }
+                BigDecimal oneRepMax = oneRepMaxEstimator.estimate(setLoad, set.getRepetitions());
                 if (oneRepMax == null) {
                     continue;
                 }
