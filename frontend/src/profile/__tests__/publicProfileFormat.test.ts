@@ -1,5 +1,11 @@
-import { PublicProfile } from "@/services/socialService";
-import { followActionFor, formatOneRepMax, publicProfileSections } from "../social/publicProfileFormat";
+import { FeedItem, PublicProfile } from "@/services/socialService";
+import {
+  feedStats,
+  followActionFor,
+  formatOneRepMax,
+  formatSessionDuration,
+  publicProfileSections,
+} from "../social/publicProfileFormat";
 
 const base: PublicProfile = {
   username: "Alex",
@@ -61,5 +67,45 @@ describe("followActionFor (GYM-166)", () => {
     expect(followActionFor("NONE")).toEqual({ action: "follow", labelKey: "social.follow" });
     expect(followActionFor("REQUESTED")).toEqual({ action: "cancelRequest", labelKey: "social.requestSent" });
     expect(followActionFor("FOLLOWING")).toEqual({ action: "unfollow", labelKey: "social.following" });
+  });
+});
+
+const feedItem: FeedItem = {
+  sessionId: "s1",
+  username: "Max",
+  avatarUrl: null,
+  workoutName: "Push",
+  startedAt: "2026-12-11T10:00:00Z",
+  endedAt: "2026-12-11T11:05:00Z",
+  durationSeconds: 3900,
+  setsCount: 12,
+  externalVolumeKg: 4250.5,
+  recordsBroken: [],
+  muscleCodes: [],
+};
+
+describe("feedStats (GYM-167)", () => {
+  const plain = (text: string) => text.replace(/\s/g, " ");
+
+  it("shows duration, sets and external volume", () => {
+    expect(feedStats(feedItem).map((stat) => [stat.key, plain(stat.value)])).toEqual([
+      ["duration", "1 h 05"],
+      ["sets", "12"],
+      ["volume", "4 251 kg"],
+    ]);
+  });
+
+  it("leaves out an unknown duration or volume instead of showing 0", () => {
+    expect(feedStats({ ...feedItem, durationSeconds: null, externalVolumeKg: null }).map((stat) => stat.key)).toEqual([
+      "sets",
+    ]);
+  });
+});
+
+describe("formatSessionDuration", () => {
+  it("formats minutes and hours", () => {
+    expect(formatSessionDuration(30)).toBe("< 1 min");
+    expect(formatSessionDuration(45 * 60)).toBe("45 min");
+    expect(formatSessionDuration(2 * 3600 + 60)).toBe("2 h 01");
   });
 });

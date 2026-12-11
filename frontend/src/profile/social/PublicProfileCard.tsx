@@ -29,6 +29,8 @@ const VISIBLE_ITEMS: { key: "showSessions" | "showRecords" | "showMuscles"; labe
  * (GYM-166). Also the entry point to the account search, the followers and requests, and a
  * preview of one's profile.
  */
+export const PUBLIC_PROFILE_SETTINGS_KEY = SETTINGS_KEY;
+
 export function PublicProfileCard({ username }: { username: string }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
@@ -107,6 +109,28 @@ export function PublicProfileCard({ username }: { username: string }) {
         ))}
         <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.neverVisible")}</Text>
 
+        {/* GYM-167: default for sharing a finished session in the followers' feed. */}
+        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+        <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("social.shareDefaultTitle")}</Text>
+        <View style={styles.row}>
+          <Text style={[styles.itemLabel, { color: tokens.textPrimary }]}>{t("social.shareDefault")}</Text>
+          <AppSwitch
+            testID="public-profile-shareSessionsByDefault"
+            value={settings.shareSessionsByDefault}
+            disabled={!settingsQuery.data || saving}
+            onValueChange={(value) => save({ shareSessionsByDefault: value })}
+            accessibilityLabel={t("social.shareDefault")}
+          />
+        </View>
+        <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.shareDefaultNote")}</Text>
+
+        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+        <LinkRow
+          testID="public-profile-feed"
+          icon="newspaper-outline"
+          label={t("social.feedAction")}
+          onPress={() => navigation.navigate("Feed" as never)}
+        />
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <LinkRow
           testID="public-profile-search"

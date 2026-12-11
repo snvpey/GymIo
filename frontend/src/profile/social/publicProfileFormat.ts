@@ -1,4 +1,5 @@
-import { PublicProfile, ViewerRelation } from "@/services/socialService";
+import { FeedItem, PublicProfile, ViewerRelation } from "@/services/socialService";
+import { formatDecimal } from "@/utils/format";
 
 export interface PublicProfileSections {
   sessions: boolean;
@@ -25,7 +26,7 @@ export function publicProfileSections(profile: PublicProfile): PublicProfileSect
 
 /** Estimated 1RM, French format, at most one decimal: "102,5 kg". */
 export function formatOneRepMax(kg: number): string {
-  return `${kg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg`;
+  return `${formatDecimal(Math.round(kg * 10) / 10)} kg`;
 }
 
 export type FollowAction = "follow" | "cancelRequest" | "unfollow";
@@ -42,4 +43,35 @@ export function followActionFor(relation: ViewerRelation): { action: FollowActio
     default:
       return { action: "follow", labelKey: "social.follow" };
   }
+}
+
+/** "1 h 05", "45 min", "< 1 min". */
+export function formatSessionDuration(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  if (minutes < 1) return "< 1 min";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours > 0 ? `${hours} h ${String(rest).padStart(2, "0")}` : `${minutes} min`;
+}
+
+export interface FeedStat {
+  key: "duration" | "sets" | "volume";
+  labelKey: string;
+  value: string;
+}
+
+/**
+ * Figures shown on a feed card (GYM-167). An unknown duration or volume is left out, never shown
+ * as 0. The sets count is always known (a session with no set shows 0 sets, which is true).
+ */
+export function feedStats(item: FeedItem): FeedStat[] {
+  const stats: FeedStat[] = [];
+  if (item.durationSeconds !== null && item.durationSeconds !== undefined) {
+    stats.push({ key: "duration", labelKey: "social.feedDuration", value: formatSessionDuration(item.durationSeconds) });
+  }
+  stats.push({ key: "sets", labelKey: "social.feedSets", value: String(item.setsCount) });
+  if (item.externalVolumeKg !== null && item.externalVolumeKg !== undefined) {
+    stats.push({ key: "volume", labelKey: "social.feedVolume", value: `${formatDecimal(Math.round(item.externalVolumeKg))} kg` });
+  }
+  return stats;
 }
