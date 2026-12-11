@@ -5,6 +5,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { ProfileHomeScreen } from "./ProfileHomeScreen";
 import { ProfileSettingsScreen } from "./settings/ProfileSettingsScreen";
 import { PublicProfileScreen } from "./social/PublicProfileScreen";
+import { SocialConnectionsScreen } from "./social/SocialConnectionsScreen";
 import { UserSearchScreen } from "./social/UserSearchScreen";
 
 const Stack = createNativeStackNavigator();
@@ -37,6 +38,12 @@ export function ProfileNavigator() {
       {/* GYM-165: account search and profile pages by user name (épique Social). */}
       <Stack.Screen name="UserSearch" component={UserSearchScreen} options={{ title: t("social.searchTitle") }} />
       <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ title: t("social.profileTitle") }} />
+      {/* GYM-166: followers, follows, requests and blocked accounts. */}
+      <Stack.Screen
+        name="SocialConnections"
+        component={SocialConnectionsScreen}
+        options={{ title: t("social.connectionsTitle") }}
+      />
     </Stack.Navigator>
   );
 }

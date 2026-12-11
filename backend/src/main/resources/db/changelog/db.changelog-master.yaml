@@ -87,3 +87,5 @@ databaseChangeLog:
       file: db/changelog/modules/046-remove-account-tokens.yaml
   - include:
       file: db/changelog/modules/047-user-public-profile.yaml
+  - include:
+      file: db/changelog/modules/048-social-follows-blocks.yaml

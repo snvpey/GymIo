@@ -1,6 +1,6 @@
 // GYM-165: account search and public profile requests.
 jest.mock("../apiClient", () => ({
-  apiClient: { get: jest.fn(), put: jest.fn(), post: jest.fn(), uploadFile: jest.fn() },
+  apiClient: { get: jest.fn(), put: jest.fn(), post: jest.fn(), delete: jest.fn(), uploadFile: jest.fn() },
 }));
 
 import { apiClient } from "../apiClient";
@@ -10,11 +10,15 @@ import { DEFAULT_PUBLIC_PROFILE_SETTINGS, socialService } from "../socialService
 const SIGNED = "/api/media/files/3f2b8c1e-9a4d-4c7e-8b21-5d6f7a8b9c0d.jpg?exp=1793059200&sig=abc_-1";
 const mockedGet = apiClient.get as jest.Mock;
 const mockedPut = apiClient.put as jest.Mock;
+const mockedPost = apiClient.post as jest.Mock;
+const mockedDelete = apiClient.delete as jest.Mock;
 
 describe("socialService", () => {
   beforeEach(() => {
     mockedGet.mockReset();
     mockedPut.mockReset();
+    mockedPost.mockReset();
+    mockedDelete.mockReset();
   });
 
   it("is private by default", () => {
@@ -49,5 +53,35 @@ describe("socialService", () => {
     mockedPut.mockResolvedValue(settings);
     await socialService.updateSettings(settings);
     expect(mockedPut).toHaveBeenCalledWith("/users/me/public-profile", settings);
+  });
+
+  // GYM-166
+  it("follows, unfollows, answers requests and blocks by user name", async () => {
+    mockedPost.mockResolvedValue({ relation: "REQUESTED" });
+    mockedDelete.mockResolvedValue(undefined);
+
+    await expect(socialService.follow("Léa B")).resolves.toEqual({ relation: "REQUESTED" });
+    expect(mockedPost).toHaveBeenLastCalledWith(`/social/follows?username=${encodeURIComponent("Léa B")}`, {});
+    await socialService.acceptRequest("a/b");
+    expect(mockedPost).toHaveBeenLastCalledWith("/social/follow-requests/accept?username=a%2Fb", {});
+    await socialService.declineRequest("Max");
+    expect(mockedPost).toHaveBeenLastCalledWith("/social/follow-requests/decline?username=Max", {});
+    await socialService.block("Max");
+    expect(mockedPost).toHaveBeenLastCalledWith("/social/blocks?username=Max", {});
+
+    await socialService.unfollow("Max");
+    expect(mockedDelete).toHaveBeenLastCalledWith("/social/follows?username=Max");
+    await socialService.removeFollower("Max");
+    expect(mockedDelete).toHaveBeenLastCalledWith("/social/followers?username=Max");
+    await socialService.unblock("Max");
+    expect(mockedDelete).toHaveBeenLastCalledWith("/social/blocks?username=Max");
+  });
+
+  it("resolves the avatars of the follower lists", async () => {
+    mockedGet.mockResolvedValue([{ username: "Max", avatarUrl: SIGNED }]);
+    await expect(socialService.followers()).resolves.toEqual([
+      { username: "Max", avatarUrl: resolveOptionalMediaUrl(SIGNED) },
+    ]);
+    expect(mockedGet).toHaveBeenLastCalledWith("/social/followers");
   });
 });
