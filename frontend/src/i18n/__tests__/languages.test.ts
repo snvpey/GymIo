@@ -87,3 +87,17 @@ describe("German (GYM-184)", () => {
     }
   });
 });
+
+describe("Turkish (GYM-185)", () => {
+  it("translates and formats in Turkish", async () => {
+    await i18n.changeLanguage("tr-TR");
+    try {
+      expect(i18n.t("tabs.exercises")).toBe("Egzersizler");
+      expect(i18n.t("workouts.metaSets", { count: 3 })).toBe("3 set");
+      expect(formatDecimal(250000.5)).toBe("250.000,5");
+      expect(formatCalendarDate("2005-04-18")).toBe("18 Nisan 2005");
+    } finally {
+      await i18n.changeLanguage("fr-FR");
+    }
+  });
+});
