@@ -3,6 +3,7 @@ import en from "./en";
 import de from "./de";
 import tr from "./tr";
 import el from "./el";
+import bg from "./bg";
 
 /**
  * GYM-182: the one place where a language is registered. Adding a language (GYM-183 to 187) means
@@ -28,6 +29,8 @@ export const LANGUAGES: AppLanguage[] = [
   { code: "de-DE", nativeName: "Deutsch", translation: de, thousandsSeparator: ".", decimalSeparator: "," },
   { code: "tr-TR", nativeName: "Türkçe", translation: tr, thousandsSeparator: ".", decimalSeparator: "," },
   { code: "el-GR", nativeName: "Ελληνικά", translation: el, thousandsSeparator: ".", decimalSeparator: "," },
+  // No-break space, the Bulgarian thousands separator ("250 000,5").
+  { code: "bg-BG", nativeName: "Български", translation: bg, thousandsSeparator: "\u00A0", decimalSeparator: "," },
 ];
 
 /** The reference language: every other translation must have exactly its keys. */
