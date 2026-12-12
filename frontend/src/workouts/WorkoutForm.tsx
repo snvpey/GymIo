@@ -19,9 +19,12 @@ import { muscleService } from "@/services/muscleService";
 import { CreateOrUpdateWorkoutInput, WorkoutDetail, WorkoutExerciseInput, workoutService } from "@/services/workoutService";
 import { CreateExerciseForm } from "@/exercises/ExercisesScreen";
 import { ExercisePicker } from "./ExercisePicker";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 type FormExercise = WorkoutExerciseInput & {
   exerciseName: string;
+  /** GYM-188: catalog code, to show the name in the app's language (absent for older drafts). */
+  exerciseCode?: string | null;
   photoUrl?: string | null;
   muscles: MuscleTarget[];
   measurementProfiles: MeasurementProfile[];
@@ -54,6 +57,7 @@ function toFormExercise(exercise: ExerciseSummary): FormExercise {
   return {
     exerciseId: exercise.id,
     exerciseName: exercise.name,
+    exerciseCode: exercise.code,
     photoUrl: exercise.photoUrl,
     muscles: exercise.muscles,
     measurementProfiles: exercise.measurementProfiles,
@@ -496,12 +500,12 @@ function ExerciseRow({
           )}
         </View>
         <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600", flex: 1 }} numberOfLines={2}>
-          {exercise.exerciseName}
+          {exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
         </Text>
         <Pressable
           onPress={onRemove}
           accessibilityRole="button"
-          accessibilityLabel={t("workouts.removeExercise", { name: exercise.exerciseName })}
+          accessibilityLabel={t("workouts.removeExercise", { name: exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName) })}
           style={({ pressed }) => [styles.remove, pressed && styles.pressed]}>
           <Ionicons name="trash-outline" size={18} color={tokens.textSecondary} />
         </Pressable>
@@ -520,7 +524,7 @@ function ExerciseRow({
               keyboardType={decimal ? "decimal-pad" : "number-pad"}
               value={exercise[field]?.toString() ?? ""}
               onChangeText={(v) => onUpdateField(index, field, v)}
-              accessibilityLabel={`${t(labelKey)} ${exercise.exerciseName}`}
+              accessibilityLabel={`${t(labelKey)} ${exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}`}
             />
           </View>
         ))}

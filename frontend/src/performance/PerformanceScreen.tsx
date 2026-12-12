@@ -39,6 +39,7 @@ import { muscleService } from "@/services/muscleService";
 import { navigateToWorkouts } from "@/navigation/navigationRef";
 import { formatDate, formatDecimal, formatTime } from "@/utils/format";
 import i18n from "@/i18n";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unitKey: string | null }[] = [
   { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unitKey: "units.kg" },
@@ -548,7 +549,7 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
             {session && session.exercises.length === 0 && <EmptyState message={t("performance.activityDayDetailEmpty")} />}
             {session?.exercises.map((exercise) => (
               <View key={exercise.sessionExerciseId} style={styles.detailExerciseBlock}>
-                <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{exercise.exerciseName}</Text>
+                <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}</Text>
                 {exercise.sets.map((set, index) => (
                   <Text key={set.id} style={{ color: tokens.textSecondary, ...typography.caption, marginTop: 2 }}>
                     {t("performance.activityDaySetIndex", { index: index + 1 })} · {formatSetSummary(set, t)}
@@ -689,7 +690,7 @@ function EvolutionTab({
     enabled: exercisePickerOpen,
   });
   const filteredExercisesWithData = (exercisesWithDataQuery.data ?? []).filter((exercise) =>
-    exercise.exerciseName.toLowerCase().includes(searchText.trim().toLowerCase())
+    exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName).toLowerCase().includes(searchText.trim().toLowerCase())
   );
   const progressionQuery = useQuery({
     queryKey: ["evolution-progression", selectedExerciseId, metric],
@@ -803,12 +804,12 @@ function EvolutionTab({
                   key={exercise.exerciseId}
                   onPress={() => {
                     setSelectedExerciseId(exercise.exerciseId);
-                    setSelectedExerciseName(exercise.exerciseName);
+                    setSelectedExerciseName(exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName));
                     setSearchText("");
                     setExercisePickerOpen(false);
                   }}
                   style={styles.pickerRow}>
-                  <Text style={{ color: tokens.textPrimary }}>{exercise.exerciseName}</Text>
+                  <Text style={{ color: tokens.textPrimary }}>{exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}</Text>
                 </Pressable>
               ))
             )}
@@ -927,7 +928,7 @@ function EvolutionTab({
                     return (
                       <View key={stat.muscleCode}>
                         <View style={styles.muscleBarLabelRow}>
-                          <Text style={{ color: tokens.textPrimary, ...typography.caption }}>{stat.muscleName}</Text>
+                          <Text style={{ color: tokens.textPrimary, ...typography.caption }}>{muscleDisplayName(stat.muscleCode, stat.muscleName)}</Text>
                           <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{pct}%</Text>
                         </View>
                         <View style={[styles.muscleBarTrack, { backgroundColor: tokens.surfaceSecondary }]}>
@@ -990,7 +991,9 @@ function Muscle3DModal({
 
   const selectedStat = stats.find((stat) => stat.muscleCode === selectedCode);
   const selectedName =
-    selectedStat?.muscleName ?? musclesQuery.data?.find((muscle) => muscle.code === selectedCode)?.name ?? selectedCode;
+    selectedCode === null
+      ? null
+      : muscleDisplayName(selectedCode, selectedStat?.muscleName ?? musclesQuery.data?.find((muscle) => muscle.code === selectedCode)?.name);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

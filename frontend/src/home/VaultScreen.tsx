@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import { performanceService } from "@/services/performanceService";
 import { navigateToWorkouts } from "@/navigation/navigationRef";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 // Effectively "all" exercises with a recorded best — the vault is a full leaderboard, not just
 // the home screen's top-3 preview.
@@ -70,7 +71,7 @@ export function VaultScreen({ onBack }: { onBack: () => void }) {
                 <Text style={[styles.recordRank, { color: tokens.textSecondary }]}>{String(index + 1).padStart(2, "0")}</Text>
                 <View style={styles.recordExercise}>
                   <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
-                    {record.exerciseName}
+                    {exerciseDisplayName(record.exerciseCode, record.exerciseName)}
                   </Text>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
                     {formatDate(record.achievedAt, { day: "numeric", month: "short", year: "numeric" })}

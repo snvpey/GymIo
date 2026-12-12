@@ -23,6 +23,7 @@ import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { workoutService } from "@/services/workoutService";
 import { WorkoutExample, buildWorkoutFromExample, examplesInDisplayOrder, WORKOUT_EXAMPLES } from "./workoutExamples";
 import { workoutMetaLine } from "./workoutFormat";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 const ALL_EXAMPLE_CODES = Array.from(new Set(WORKOUT_EXAMPLES.flatMap((example) => example.exercises.map((e) => e.code))));
 
@@ -172,7 +173,7 @@ function ExampleRow({
                   )}
                 </View>
                 <Text style={{ color: tokens.textPrimary, ...typography.callout, flex: 1 }} numberOfLines={1}>
-                  {exercise.name}
+                  {exerciseDisplayName(exercise.code, exercise.name)}
                 </Text>
                 <Text style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }}>
                   {item.sets} × {item.reps}

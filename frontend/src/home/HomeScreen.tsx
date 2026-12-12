@@ -21,6 +21,7 @@ import { performanceService } from "@/services/performanceService";
 import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const ACTIVITY_WEEKS = 7;
 const MAX_SESSIONS_PER_WEEK_BAR = 4;
@@ -211,7 +212,7 @@ export function HomeScreen() {
                   return (
                     <View key={muscle.muscleCode} style={styles.muscleItem}>
                       <View style={styles.muscleRow}>
-                        <Text style={[styles.muscleName, { color: tokens.textPrimary }]}>{muscle.muscleName}</Text>
+                        <Text style={[styles.muscleName, { color: tokens.textPrimary }]}>{muscleDisplayName(muscle.muscleCode, muscle.muscleName)}</Text>
                         <Text style={[styles.musclePercent, { color: tokens.textPrimary }]}>{share}%</Text>
                       </View>
                       <View style={[styles.gauge, { backgroundColor: tokens.surfaceSecondary }]}>
@@ -257,7 +258,7 @@ export function HomeScreen() {
                       </Text>
                     </View>
                     <View style={styles.recordExercise}>
-                      <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{record.exerciseName}</Text>
+                      <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{exerciseDisplayName(record.exerciseCode, record.exerciseName)}</Text>
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>
                         {formatDate(record.achievedAt, { day: "numeric", month: "short", year: "numeric" })}
                       </Text>
