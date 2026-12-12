@@ -18,6 +18,8 @@ import { formatCalendarDate } from "@/utils/format";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { BodyVariant } from "@/components/body3d/bodyModel";
 import { useBodyModelChoice } from "@/components/body3d/useBodyVariant";
+import { appLocale } from "@/i18n";
+import { findLanguage } from "@/i18n/languages";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
@@ -221,7 +223,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
         <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <View style={styles.staticRow}>
             <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.preferencesLanguage")}</Text>
-            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>{t("profile.preferencesLanguageValue")}</Text>
+            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>{findLanguage(appLocale())?.nativeName}</Text>
           </View>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <View style={styles.staticRow}>
