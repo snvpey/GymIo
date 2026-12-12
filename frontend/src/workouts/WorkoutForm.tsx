@@ -20,6 +20,7 @@ import { CreateOrUpdateWorkoutInput, WorkoutDetail, WorkoutExerciseInput, workou
 import { CreateExerciseForm } from "@/exercises/ExercisesScreen";
 import { ExercisePicker } from "./ExercisePicker";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 type FormExercise = WorkoutExerciseInput & {
   exerciseName: string;
@@ -577,6 +578,6 @@ const styles = StyleSheet.create({
   fieldCell: { flex: 1, minWidth: 0, gap: 4 },
   fieldLabel: { fontSize: 12, fontWeight: "500" },
   fieldInput: { height: 40, borderRadius: radius.md, textAlign: "center", fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"], paddingHorizontal: 4, minWidth: 0 },
-  dragging: { elevation: 6, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, zIndex: 10 },
+  dragging: { elevation: 6, shadowColor: SHADOW_COLOR, shadowOpacity: 0.3, shadowRadius: 8, zIndex: 10 },
   pressed: { opacity: 0.7 },
 });

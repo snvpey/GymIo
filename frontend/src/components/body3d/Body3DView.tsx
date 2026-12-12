@@ -24,6 +24,9 @@ import {
   MUSCLE_COLOR,
 } from "./bodyModel";
 
+// GYM-189: three.js emissive color meaning "no glow" (black adds no light), not a theme color.
+const NO_GLOW = "#000000";
+
 // Interactive 3D muscle model (tools/body-model/v2, built in Blender). One finger rotates the
 // body, two fingers pinch to zoom and drag to move the view, a tap selects the whole muscle group
 // under the finger (both sides, the entire zone). Rendering is on demand (after a gesture or a
@@ -157,7 +160,7 @@ export function Body3DView({
         continue;
       }
       mesh.material.color.set(colors[code] ?? neutral);
-      mesh.material.emissive.set(code === selectedCode ? selection : "#000000");
+      mesh.material.emissive.set(code === selectedCode ? selection : NO_GLOW);
       mesh.material.emissiveIntensity = code === selectedCode ? 0.25 : 0;
     }
   }, [body, colors, neutral, selectedCode, selection]);

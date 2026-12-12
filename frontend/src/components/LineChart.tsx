@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { formatDate, formatDecimal } from "@/utils/format";
+import { SHADOW_COLOR, scrim } from "@/theme/fixedColors";
 
 // GYM-141: svg <text> has no inherited font, so the browser fell back to Times New Roman for the
 // axis ticks. Give every label the app's system stack explicitly.
@@ -37,7 +38,7 @@ function shortMonth(monthIndex: number): string {
 // react-native-svg (like web SVG's default `pointer-events: visiblePainted`) doesn't dispatch
 // onPress to a shape filled with the literal "transparent" - same gotcha documented in
 // BodyMap.tsx. A near-zero alpha fill keeps each point's tap target invisible but still tappable.
-const HIT_FILL = "rgba(0,0,0,0.01)";
+const HIT_FILL = scrim(0.01);
 
 function niceStep(range: number, targetTicks: number): number {
   if (range <= 0) return 1;
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     justifyContent: "center",
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
     shadowRadius: 4,

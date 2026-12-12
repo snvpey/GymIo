@@ -20,7 +20,6 @@ import {
   PROFILE_CARD_RADIUS,
   PROFILE_LABEL_GAP,
   PROFILE_CARD_SHADOW,
-  PROFILE_SUMMARY_CARD_BG,
 } from "../profileDesign";
 import i18n from "@/i18n";
 
@@ -57,7 +56,7 @@ type SubTab = "mesures" | "progression" | "historique";
  */
 export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation();
-  const { tokens, mode } = useTheme();
+  const { tokens } = useTheme();
   const queryClient = useQueryClient();
 
   const historyQuery = useQuery({
@@ -223,7 +222,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
               <Pressable
                 key={tab}
                 onPress={() => setSubTab(tab)}
-                style={[styles.subTab, active && { backgroundColor: mode === "dark" ? tokens.surface : "#ffffff" }]}>
+                style={[styles.subTab, active && { backgroundColor: tokens.surface }]}>
                 <Text style={{ color: active ? tokens.textPrimary : tokens.textSecondary, fontSize: 13, fontWeight: active ? "600" : "400" }}>
                   {t(`profile.measurementsSubTab${tab.charAt(0).toUpperCase()}${tab.slice(1)}`)}
                 </Text>
@@ -237,29 +236,29 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
         <>
           <FadeSlideIn index={1}>
             {latest ? (
-              <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
-                <Text style={styles.summaryDate}>
+              <View style={[styles.summaryCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
+                <Text style={[styles.summaryDate, { color: tokens.textSecondary }]}>
                   {formatDate(latest.measuredAt, { day: "numeric", month: "long" })},{" "}
                   {formatTime(latest.measuredAt, { hour: "2-digit", minute: "2-digit" })}
                 </Text>
                 <View style={styles.summaryRow}>
                   <View style={styles.summaryStat}>
-                    <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} ${i18n.t("units.kg")}` : "—"}</Text>
+                    <Text style={[styles.summaryStatLabel, { color: tokens.textSecondary }]}>{t("profile.measurementsSummaryWeight")}</Text>
+                    <Text style={[styles.summaryStatValue, { color: tokens.textPrimary }]}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} ${i18n.t("units.kg")}` : "—"}</Text>
                     {formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg")) && (
-                      <Text style={styles.summaryStatDelta}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg"))}</Text>
+                      <Text style={[styles.summaryStatDelta, { color: tokens.textSecondary }]}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg"))}</Text>
                     )}
                   </View>
                   <View style={styles.summaryStat}>
-                    <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryHeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} ${i18n.t("units.cm")}` : "—"}</Text>
+                    <Text style={[styles.summaryStatLabel, { color: tokens.textSecondary }]}>{t("profile.measurementsSummaryHeight")}</Text>
+                    <Text style={[styles.summaryStatValue, { color: tokens.textPrimary }]}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} ${i18n.t("units.cm")}` : "—"}</Text>
                   </View>
                   {latest.waistCircumferenceCm != null && (
                     <View style={styles.summaryStat}>
-                      <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWaist")}</Text>
-                      <Text style={styles.summaryStatValue}>{formatDecimal(latest.waistCircumferenceCm)} {t("units.cm")}</Text>
+                      <Text style={[styles.summaryStatLabel, { color: tokens.textSecondary }]}>{t("profile.measurementsSummaryWaist")}</Text>
+                      <Text style={[styles.summaryStatValue, { color: tokens.textPrimary }]}>{formatDecimal(latest.waistCircumferenceCm)} {t("units.cm")}</Text>
                       {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, t("units.cm")) && (
-                        <Text style={styles.summaryStatDelta}>
+                        <Text style={[styles.summaryStatDelta, { color: tokens.textSecondary }]}>
                           {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, t("units.cm"))}
                         </Text>
                       )}
@@ -366,12 +365,12 @@ const styles = StyleSheet.create({
   subTabsBar: { flexDirection: "row", borderRadius: radius.md, padding: spacing.xs, gap: spacing.xs },
   subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: radius.md },
   summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  summaryDate: { color: "#AEAEB2", fontSize: 12 },
+  summaryDate: { fontSize: 12 },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
   summaryStat: { gap: PROFILE_LABEL_GAP },
-  summaryStatLabel: { color: "#AEAEB2", fontSize: 12 },
-  summaryStatValue: { color: "#ffffff", fontSize: 17, fontWeight: "700" },
-  summaryStatDelta: { color: "#AEAEB2", fontSize: 12 },
+  summaryStatLabel: { fontSize: 12 },
+  summaryStatValue: { fontSize: 17, fontWeight: "700" },
+  summaryStatDelta: { fontSize: 12 },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },

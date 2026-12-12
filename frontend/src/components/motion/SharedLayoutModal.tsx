@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { SHADOW_COLOR, scrim } from "@/theme/fixedColors";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -301,11 +302,11 @@ export function DetailText({ children, muted }: { children: React.ReactNode; mut
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: "rgba(0,0,0,0.4)" },
+  backdrop: { backgroundColor: scrim(0.4) },
   card: {
     position: "absolute",
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.25,
     shadowRadius: 24,

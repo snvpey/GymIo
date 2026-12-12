@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
+import { scrim } from "@/theme/fixedColors";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.15)",
+    backgroundColor: scrim(0.15),
   },
   badge: {
     width: 84,

@@ -6,6 +6,7 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { ON_DANGER, ON_DANGER_CHIP } from "@/theme/fixedColors";
 
 const HOLES = 6;
 const STUB_WIDTH = 78;
@@ -58,7 +59,7 @@ export function TearButton({
   const lastHole = useRef(-1);
 
   const paper = tone === "danger" ? tokens.error : tokens.accent;
-  const ink = tone === "danger" ? "#FFFFFF" : tokens.onAccent;
+  const ink = tone === "danger" ? ON_DANGER : tokens.onAccent;
 
   useEffect(() => {
     if (resetSignal === undefined) return;
@@ -172,10 +173,10 @@ export function TearButton({
         accessibilityLabel={torn ? confirmedLabel : label}
         accessibilityState={{ disabled: !!disabled || torn, busy: !!loading }}
         style={[styles.body, { backgroundColor: paper }]}>
-        <View style={[styles.chip, { backgroundColor: tone === "danger" ? "rgba(255,255,255,0.18)" : tokens.surfaceSecondary }]}>
+        <View style={[styles.chip, { backgroundColor: tone === "danger" ? ON_DANGER_CHIP : tokens.surfaceSecondary }]}>
           {loading ? (
             <SwitchLoader
-              color={tone === "danger" ? "#FFFFFF" : tokens.textPrimary}
+              color={tone === "danger" ? ON_DANGER : tokens.textPrimary}
               background={tone === "danger" ? paper : tokens.surfaceSecondary}
               size={18}
             />
@@ -183,7 +184,7 @@ export function TearButton({
             <Ionicons
               name={torn ? "checkmark" : icon}
               size={18}
-              color={tone === "danger" ? "#FFFFFF" : tokens.textPrimary}
+              color={tone === "danger" ? ON_DANGER : tokens.textPrimary}
             />
           )}
         </View>

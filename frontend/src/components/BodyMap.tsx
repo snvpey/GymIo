@@ -30,15 +30,16 @@ const NO_CODES: string[] = [];
 
 function Legend() {
   const { t } = useTranslation();
+  const { tokens } = useTheme();
   return (
-    <View style={[styles.legend, { backgroundColor: "rgba(17,17,19,0.85)" }]}>
+    <View style={[styles.legend, { backgroundColor: tokens.surface, borderColor: tokens.separator, borderWidth: StyleSheet.hairlineWidth }]}>
       <View style={styles.legendRow}>
         <View style={[styles.legendDot, { backgroundColor: MAIN_COLOR, borderColor: MAIN_COLOR }]} />
-        <Text style={styles.legendLabel}>{t("exercises.bodyMapLegendMain")}</Text>
+        <Text style={[styles.legendLabel, { color: tokens.textPrimary }]}>{t("exercises.bodyMapLegendMain")}</Text>
       </View>
       <View style={styles.legendRow}>
         <View style={[styles.legendDot, { backgroundColor: SUB_COLOR, borderColor: SUB_COLOR }]} />
-        <Text style={styles.legendLabel}>{t("exercises.bodyMapLegendSub")}</Text>
+        <Text style={[styles.legendLabel, { color: tokens.textPrimary }]}>{t("exercises.bodyMapLegendSub")}</Text>
       </View>
     </View>
   );
@@ -215,6 +216,6 @@ const styles = StyleSheet.create({
   },
   legendRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5 },
-  legendLabel: { color: "#FFFFFF", fontSize: 12 },
+  legendLabel: { fontSize: 12 },
   tappedMuscleBadge: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginTop: spacing.sm, alignItems: "center" },
 });

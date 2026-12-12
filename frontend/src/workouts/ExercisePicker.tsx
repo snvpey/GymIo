@@ -12,6 +12,7 @@ import { Muscle } from "@/services/muscleService";
 import { ExerciseSearchResult, useExerciseSearch } from "@/exercises/exerciseSearch";
 import { SearchField } from "@/components/motion/SearchField";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
+import { TIER_BADGE_COLOR } from "@/theme/fixedColors";
 
 // Exercise search inside the workout form, same tools as the Exercises tab: type an exercise or a
 // muscle name, pick muscle groups on the body (tap once = primary, twice = secondary), or both
@@ -26,7 +27,6 @@ const TIER_LABEL_KEYS: Record<number, string> = {
   4: "exercises.matchTier4",
   5: "exercises.matchTier5",
 };
-const TIER_BADGE_COLOR = "#F5B84B";
 
 export function ExercisePicker({
   muscles,

@@ -3,6 +3,7 @@ import { Animated, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 const TRACK_PADDING = 3;
 const SEGMENT_GAP = 2;
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
     left: TRACK_PADDING,
     height: SEGMENT_HEIGHT,
     borderRadius: radius.md - TRACK_PADDING,
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.12,
     shadowRadius: 3,

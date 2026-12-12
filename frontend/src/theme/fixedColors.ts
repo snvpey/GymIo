@@ -1,0 +1,42 @@
+/**
+ * GYM-189: the colors that do NOT follow the theme, each with the reason why.
+ *
+ * Every other color of a component comes from the theme tokens (useTheme().tokens), so the light,
+ * dark, Débutant and custom themes apply everywhere. A color literal in a .tsx file must be a named
+ * constant (see the guard test theme/__tests__/hardcodedColors.test.ts); shared ones live here.
+ */
+
+/** Shadows are black in every theme: iOS draws them under the view, whatever its color. */
+export const SHADOW_COLOR = "#000000";
+
+/** Black veil behind a modal, a video or over a photo, at the given opacity (0..1). */
+export function scrim(opacity: number): string {
+  return `rgba(0,0,0,${opacity})`;
+}
+
+/** Text and icons drawn over a photo, a video or a scrim: always white, the media is not themed. */
+export const ON_MEDIA = "#FFFFFF";
+/** Dark floating pill over a photo or a zoomed image (reset button), same in every theme. */
+export const MEDIA_OVERLAY = "rgba(17,17,19,0.85)";
+/** The exercise GIFs and photos are drawn on white: their frame stays white so they blend in. */
+export const MEDIA_BACKDROP = "#FFFFFF";
+/** Letterbox around a video. */
+export const VIDEO_BACKDROP = "#000000";
+
+/** Text on the red "danger" buttons: the red is a safety convention kept in every theme, so is its white text. */
+export const ON_DANGER = "#FFFFFF";
+/** Translucent chip on a red "danger" button. */
+export const ON_DANGER_CHIP = "rgba(255,255,255,0.18)";
+
+/** Gold of the "best match" badge in exercise search results (a meaning, not a theme color). */
+export const TIER_BADGE_COLOR = "#F5B84B";
+
+/** Apple Health pink (brand color of the Health app), for the "Connect Apple Health" particles. */
+export const APPLE_HEALTH_PINK = "#FF375F";
+
+/** Thumb of a switch that is off: white, like the iOS switch, in every theme. */
+export const SWITCH_THUMB_OFF = "#FFFFFF";
+
+/** System banner (offline): a dark translucent strip with white text, readable over any screen. */
+export const SYSTEM_BANNER_BACKGROUND = "#3C3C43E6";
+export const SYSTEM_BANNER_TEXT = "#FFFFFF";

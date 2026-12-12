@@ -29,6 +29,7 @@ import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgr
 import i18n from "@/i18n";
 import { formatDecimal } from "@/utils/format";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
+import { VIDEO_BACKDROP, scrim } from "@/theme/fixedColors";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
 function formatElapsed(totalSeconds: number): string {
@@ -1037,9 +1038,9 @@ const styles = StyleSheet.create({
   searchList: { padding: spacing.lg, gap: spacing.sm },
   exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },
   exoPhoto: { width: 56, height: 56, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  videoOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  videoOverlay: { flex: 1, backgroundColor: scrim(0.6), justifyContent: "flex-end" },
   videoCard: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing.lg, overflow: "hidden" },
-  videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000" },
+  videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: VIDEO_BACKDROP },
   finished: { flex: 1, paddingHorizontal: spacing.xl, justifyContent: "space-between" },
   finishedCenter: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md },
   trophy: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, alignItems: "center", justifyContent: "center", marginBottom: spacing.md },

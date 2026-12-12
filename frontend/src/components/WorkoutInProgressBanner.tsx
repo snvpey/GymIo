@@ -8,6 +8,7 @@ import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { navigateToSession } from "@/navigation/navigationRef";
 import { useRestCountdown } from "@/sessions/RestTimerCard";
 import { formatRest } from "@/sessions/useRestTimerStore";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 const SWIPE_DISMISS_THRESHOLD = 80;
 /** How far up the banner has to be dragged before it counts as a dismiss, same feel as the
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     gap: spacing.sm,
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 10,
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 6,
