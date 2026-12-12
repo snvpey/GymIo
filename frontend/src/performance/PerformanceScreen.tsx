@@ -636,7 +636,7 @@ function CalendarGrid({
                     styles.calendarDay,
                     isToday && { backgroundColor: tokens.accent },
                     hasSession && !isToday && { borderWidth: 1.5, borderColor: TRAINED_DAY_COLOR },
-                    isSelected && !isToday && { backgroundColor: tokens.surfaceSecondary },
+                    isSelected && !isToday && { backgroundColor: tokens.accentSubtle },
                     isSelected && { borderWidth: 1.5, borderColor: tokens.textPrimary },
                   ]}>
                   <Text style={{ color: isToday ? tokens.onAccent : tokens.textPrimary, fontSize: 13 }}>{day}</Text>

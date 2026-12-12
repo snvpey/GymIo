@@ -7,7 +7,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing, typography } from "@/theme/tokens";
+import { ThemeTokens, mix, radius, spacing, typography } from "@/theme/tokens";
 import { Card } from "@/components/Card";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
@@ -24,6 +24,11 @@ import { GettingStartedCard } from "./GettingStartedCard";
 
 const ACTIVITY_WEEKS = 7;
 const MAX_SESSIONS_PER_WEEK_BAR = 4;
+
+/** GYM-181: activity bar color by height, from the muted accent (first session) up to the full accent. */
+function activityShade(barIndex: number, tokens: ThemeTokens): string {
+  return mix(tokens.accentMuted, tokens.accent, barIndex / Math.max(1, MAX_SESSIONS_PER_WEEK_BAR - 1));
+}
 const TOP_RECORDS_LIMIT = 3;
 const TOP_MUSCLES_LIMIT = 3;
 
@@ -245,9 +250,9 @@ export function HomeScreen() {
                     <View
                       style={[
                         styles.recordRankBadge,
-                        { backgroundColor: index === 0 ? tokens.accent : tokens.surfaceSecondary },
+                        { backgroundColor: index === 0 ? tokens.accent : tokens.accentSubtle },
                       ]}>
-                      <Text style={[styles.recordRankText, { color: index === 0 ? tokens.onAccent : tokens.textPrimary }]}>
+                      <Text style={[styles.recordRankText, { color: index === 0 ? tokens.onAccent : tokens.accentStrong }]}>
                         {index + 1}
                       </Text>
                     </View>
@@ -300,7 +305,8 @@ export function HomeScreen() {
                           key={barIndex}
                           style={[
                             styles.activityBar,
-                            { backgroundColor: barIndex < count ? tokens.textPrimary : tokens.surfaceSecondary },
+                            // GYM-181: the higher the bar, the deeper the shade; empty cells are accent-tinted.
+                            { backgroundColor: barIndex < count ? activityShade(barIndex, tokens) : tokens.accentSubtle },
                           ]}
                         />
                       ))}
@@ -312,17 +318,8 @@ export function HomeScreen() {
                   <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendWeeks")}</Text>
                   <View style={styles.legendScale}>
                     <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendLess")}</Text>
-                    {[0, 1, 2, 3].map((level) => (
-                      <View
-                        key={level}
-                        style={[
-                          styles.legendSwatch,
-                          {
-                            backgroundColor: level === 0 ? tokens.surfaceSecondary : tokens.textPrimary,
-                            opacity: level === 0 ? 1 : 0.4 + level * 0.2,
-                          },
-                        ]}
-                      />
+                    {[tokens.accentSubtle, tokens.accentMuted, mix(tokens.accentMuted, tokens.accent, 0.5), tokens.accent].map((color, level) => (
+                      <View key={level} style={[styles.legendSwatch, { backgroundColor: color }]} />
                     ))}
                     <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendMore")}</Text>
                   </View>

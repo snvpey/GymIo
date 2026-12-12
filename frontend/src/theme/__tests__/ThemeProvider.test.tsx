@@ -54,3 +54,51 @@ describe("ThemeProvider", () => {
     await waitFor(async () => expect(await findByText(`beginner|dark|${beginnerTheme.accent}`)).toBeTruthy());
   });
 });
+
+// GYM-181: a custom theme from two colors, applied live and kept for the next launch.
+function CustomProbe() {
+  const { tokens, mode, preference, setCustomColors } = useTheme();
+  return (
+    <Pressable onPress={() => setCustomColors({ background: "#F2F2F7", accent: "#4A9EFF" })}>
+      <Text>{`${preference}|${mode}|${tokens.background}`}</Text>
+    </Pressable>
+  );
+}
+
+describe("ThemeProvider custom theme (GYM-181)", () => {
+  beforeEach(() => store.clear());
+
+  it("switches to the custom colors, light mode for a light background, and saves them", async () => {
+    const { getByText, findByText } = render(
+      <ThemeProvider>
+        <CustomProbe />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    fireEvent.press(getByText(/^automatic\|/));
+    expect(await findByText("custom|light|#F2F2F7")).toBeTruthy();
+    expect(store.get("gymio.theme.preference")).toBe("custom");
+    expect(JSON.parse(store.get("gymio.theme.custom") as string)).toEqual({ background: "#F2F2F7", accent: "#4A9EFF" });
+  });
+
+  it("restores the custom colors on the next launch and ignores an unreadable value", async () => {
+    store.set("gymio.theme.preference", "custom");
+    store.set("gymio.theme.custom", JSON.stringify({ background: "#0B1426", accent: "#FF9F0A" }));
+    const first = render(
+      <ThemeProvider>
+        <CustomProbe />
+      </ThemeProvider>,
+    );
+    expect(await first.findByText("custom|dark|#0B1426")).toBeTruthy();
+    first.unmount();
+
+    store.set("gymio.theme.custom", "not json");
+    const second = render(
+      <ThemeProvider>
+        <CustomProbe />
+      </ThemeProvider>,
+    );
+    // Falls back on the default custom colors (black background).
+    expect(await second.findByText("custom|dark|#000000")).toBeTruthy();
+  });
+});

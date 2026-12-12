@@ -44,3 +44,67 @@ describe("Débutant theme", () => {
     expect(darkTheme.highlight).toBe(darkTheme.textPrimary);
   });
 });
+
+// GYM-181: custom theme from two colors, with shades, readable whatever the choice.
+import { buildTheme, ensureContrast, withShades } from "../tokens";
+
+const BACKGROUNDS = ["#FFFFFF", "#F2F2F7", "#D1D1D6", "#8E8E93", "#2C2C2E", "#000000", "#0B1426", "#FFF4E0", "#1A1020"];
+const ACCENTS = ["#B6FF3B", "#3BE8B0", "#4A9EFF", "#FF9F0A", "#FF375F", "#BF5AF2", "#FFD60A", "#1C1C1E", "#F2F2F2", "#FFFFFF", "#000000", "#777777"];
+
+describe("buildTheme", () => {
+  it("stays readable (WCAG AA) for every background and accent", () => {
+    for (const background of BACKGROUNDS) {
+      for (const accent of ACCENTS) {
+        const t = buildTheme({ background, accent });
+        const where = `${background} + ${accent}`;
+        expect([where, contrast(t.textPrimary, t.background) >= 4.5]).toEqual([where, true]);
+        expect([where, contrast(t.textPrimary, t.surface) >= 4.5]).toEqual([where, true]);
+        expect([where, contrast(t.textSecondary, t.surface) >= 4.5]).toEqual([where, true]);
+        expect([where, contrast(t.accent, t.surface) >= 3]).toEqual([where, true]);
+        expect([where, contrast(t.onAccent, t.accent) >= 4.5]).toEqual([where, true]);
+        expect([where, contrast(t.highlight, t.surface) >= 4.5]).toEqual([where, true]);
+      }
+    }
+  });
+
+  it("is not monochrome: four distinct accent shades and stepped surfaces", () => {
+    for (const background of BACKGROUNDS) {
+      for (const accent of ACCENTS) {
+        const t = buildTheme({ background, accent });
+        expect(new Set([t.accentSubtle, t.accentMuted, t.accent, t.accentStrong]).size).toBe(4);
+        expect(new Set([t.surface, t.surfaceSecondary, t.surfaceRaised]).size).toBe(3);
+      }
+    }
+  });
+
+  it("keeps the picked accent when it already reads, and red and orange as safety colors", () => {
+    const t = buildTheme({ background: "#000000", accent: "#B6FF3B" });
+    expect(t.accent).toBe("#B6FF3B");
+    expect(t.error).toBe("#FF453A");
+    expect(buildTheme({ background: "#FFFFFF", accent: "#4A9EFF" }).error).toBe("#D70015");
+  });
+
+  it("falls back on safe colors when a value is not a color", () => {
+    const t = buildTheme({ background: "nope", accent: "also nope" });
+    expect(t.background).toBe("#000000");
+    expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("pushes an unreadable color until it reaches the ratio", () => {
+    const adjusted = ensureContrast("#FFFF00", "#FFFFFF", 3);
+    expect(contrast(adjusted, "#FFFFFF")).toBeGreaterThanOrEqual(3);
+    expect(ensureContrast("#000000", "#FFFFFF", 3)).toBe("#000000");
+  });
+});
+
+describe("preset themes with shades (GYM-181)", () => {
+  it("keeps their hand-picked colors and adds four distinct accent shades", () => {
+    expect(lightTheme.background).toBe("#FFFFFF");
+    expect(darkTheme.accent).toBe("#F2F2F2");
+    expect(beginnerTheme.accent).toBe("#B6FF3B");
+    for (const t of [lightTheme, darkTheme, beginnerTheme]) {
+      expect(new Set([t.accentSubtle, t.accentMuted, t.accent, t.accentStrong]).size).toBe(4);
+    }
+    expect(withShades({ ...beginnerTheme }).accentMuted).toBe(beginnerTheme.accentMuted);
+  });
+});

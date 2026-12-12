@@ -83,7 +83,7 @@ export function GettingStartedCard() {
           {t("home.startProgress", { done: doneCount, total: 3 })}
         </Text>
       </View>
-      <View style={[styles.track, { backgroundColor: tokens.surfaceSecondary }]}>
+      <View style={[styles.track, { backgroundColor: tokens.accentSubtle }]}>
         <View style={[styles.fill, { backgroundColor: tokens.accent, width: `${Math.round((doneCount / 3) * 100)}%` }]} />
       </View>
 
