@@ -143,11 +143,15 @@ public class FeedService {
                         .stream()
                         .toList();
 
-        List<String> recordsBroken = performanceService
-                .publicRecordsBrokenIn(session.getUser().getId(), session.getId(), session.getStartedAt())
-                .stream()
+        List<UUID> recordExerciseIds = performanceService.publicRecordsBrokenIn(
+                session.getUser().getId(), session.getId(), session.getStartedAt());
+        List<String> recordsBroken = recordExerciseIds.stream()
                 .map(id -> exerciseNames.getOrDefault(id, codesById.get(id)))
                 .toList();
+        // GYM-190: codes in the same order as recordsBroken, so the app can show the names in its
+        // language. An exercise without code (user-created) gets null and keeps its name.
+        List<String> recordsBrokenCodes =
+                recordExerciseIds.stream().map(codesById::get).toList();
 
         Long durationSeconds = session.getEndedAt() == null
                 ? null
@@ -164,6 +168,7 @@ public class FeedService {
                 sets.size(),
                 externalVolume(sets),
                 recordsBroken,
+                recordsBrokenCodes,
                 muscleCodes,
                 kudosCount,
                 viewerGaveKudos,

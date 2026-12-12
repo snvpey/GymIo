@@ -1,6 +1,7 @@
 import { FeedItem, PublicProfile, SessionComment, ViewerRelation } from "@/services/socialService";
 import { formatDecimal } from "@/utils/format";
 import i18n from "@/i18n";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 export interface PublicProfileSections {
   sessions: boolean;
@@ -75,6 +76,15 @@ export function feedStats(item: FeedItem): FeedStat[] {
     stats.push({ key: "volume", labelKey: "social.feedVolume", value: `${formatDecimal(Math.round(item.externalVolumeKg))} ${i18n.t("units.kg")}` });
   }
   return stats;
+}
+
+/**
+ * Names of the records broken in a feed session, in the app's language (GYM-190). The backend
+ * sends French names and, in the same order, the exercise codes; an exercise without code
+ * (user-created) or an older backend without codes keeps the name it sent.
+ */
+export function feedRecordNames(item: FeedItem): string[] {
+  return item.recordsBroken.map((name, index) => exerciseDisplayName(item.recordsBrokenCodes?.[index], name));
 }
 
 export type CommentAction = "delete" | "report" | "blockAuthor";

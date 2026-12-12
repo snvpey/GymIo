@@ -85,11 +85,15 @@ class FeedControllerTest {
         assertThat(new BigDecimal(latest.get("externalVolumeKg").asText())).isEqualByComparingTo("450");
         assertThat(latest.get("durationSeconds").isNull()).isFalse();
         assertThat(latest.get("recordsBroken")).hasSize(1);
+        // GYM-190: the code of each record, in the same order, so the app can translate the name.
+        assertThat(latest.get("recordsBrokenCodes")).hasSize(1);
+        assertThat(latest.get("recordsBrokenCodes").get(0).asText()).isEqualTo("BENCH_PRESS");
         assertThat(latest.get("muscleCodes").size()).isPositive();
         assertThat(latest.has("latestWeightKg")).isFalse();
         assertThat(latest.has("bodyWeightAtSetKg")).isFalse();
         // The first ever session beat nothing: no record broken.
         assertThat(feed.get("content").get(1).get("recordsBroken")).isEmpty();
+        assertThat(feed.get("content").get(1).get("recordsBrokenCodes")).isEmpty();
 
         JsonNode firstPage = feed(follower, 0, 1);
         assertThat(firstPage.get("content")).hasSize(1);

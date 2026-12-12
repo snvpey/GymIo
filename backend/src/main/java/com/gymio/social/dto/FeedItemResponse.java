@@ -11,6 +11,8 @@ import java.util.function.UnaryOperator;
  * field. {@code durationSeconds} and {@code externalVolumeKg} are null when unknown (never 0):
  * the volume only counts the external load, so it can never reveal the body weight. Kudos and
  * comment counts come with GYM-168; {@code mine} marks the viewer's own sessions.
+ * {@code recordsBrokenCodes} (GYM-190) holds the exercise codes of {@code recordsBroken}, in the
+ * same order, null for an exercise without code, so the app can translate the names.
  */
 public record FeedItemResponse(
         UUID sessionId,
@@ -23,6 +25,7 @@ public record FeedItemResponse(
         int setsCount,
         BigDecimal externalVolumeKg,
         List<String> recordsBroken,
+        List<String> recordsBrokenCodes,
         List<String> muscleCodes,
         long kudosCount,
         boolean viewerGaveKudos,
@@ -41,6 +44,7 @@ public record FeedItemResponse(
                 setsCount,
                 externalVolumeKg,
                 recordsBroken,
+                recordsBrokenCodes,
                 muscleCodes,
                 kudosCount,
                 viewerGaveKudos,

@@ -14,8 +14,10 @@ import { NO_EQUIPMENT_EXERCISE_CODES } from "@/exercises/noEquipment";
 import { WORKOUT_EXAMPLES } from "@/workouts/workoutExamples";
 
 const BENCH = "OG_0025_BARBELL_BENCH_PRESS";
-// Imported exercise outside the most used ones: translated in English only.
+// Imported exercise outside the most used ones (translated in every language since GYM-190).
 const RARE = "OG_0003_AIR_BIKE";
+// Catalog code the app does not know yet (exercise added on the backend after this build).
+const UNKNOWN = "OG_9999_NEW_EXERCISE";
 
 function exercise(code: string, name: string): ExerciseSummary {
   return {
@@ -57,7 +59,7 @@ describe("catalog names (GYM-188)", () => {
 
   it("falls back to the French name, never to the code", async () => {
     await i18n.changeLanguage("bg-BG");
-    expect(exerciseDisplayName(RARE, "Vélo aérien")).toBe("Vélo aérien");
+    expect(exerciseDisplayName(UNKNOWN, "Nouvel exercice")).toBe("Nouvel exercice");
     // User-created exercise (not in the catalog) and an exercise without code.
     expect(exerciseDisplayName("USER_MY_CURL", "Mon curl")).toBe("Mon curl");
     expect(exerciseDisplayName(null, "Mon curl")).toBe("Mon curl");
@@ -84,6 +86,17 @@ describe("catalog names (GYM-188)", () => {
       expect({ language: language.code, unknown, empty }).toEqual({ language: language.code, unknown: [], empty: [] });
     }
     expect(exerciseNamesForLanguage(DEFAULT_LANGUAGE)).toEqual({});
+  });
+
+  it("translates every catalog exercise in every language (GYM-190)", async () => {
+    const catalog = Object.keys(en);
+    for (const language of LANGUAGES.filter((l) => l.code !== DEFAULT_LANGUAGE)) {
+      const names = exerciseNamesForLanguage(language.code);
+      const missing = catalog.filter((code) => !names[code]);
+      expect({ language: language.code, missing }).toEqual({ language: language.code, missing: [] });
+    }
+    await i18n.changeLanguage("bg-BG");
+    expect(exerciseDisplayName(RARE, "Vélo aérien")).not.toBe("Vélo aérien");
   });
 
   it("translates the ready-made workouts and the no-equipment list in every language", () => {
