@@ -101,3 +101,18 @@ describe("Turkish (GYM-185)", () => {
     }
   });
 });
+
+describe("Greek (GYM-186)", () => {
+  it("translates and formats in Greek", async () => {
+    await i18n.changeLanguage("el-GR");
+    try {
+      expect(i18n.t("tabs.exercises")).toBe("Ασκήσεις");
+      expect(i18n.t("workouts.metaExercises", { count: 1 })).toBe("1 άσκηση");
+      expect(i18n.t("workouts.metaExercises", { count: 3 })).toBe("3 ασκήσεις");
+      expect(formatDecimal(250000.5)).toBe("250.000,5");
+      expect(formatCalendarDate("2005-04-18")).toBe("18 Απριλίου 2005");
+    } finally {
+      await i18n.changeLanguage("fr-FR");
+    }
+  });
+});
