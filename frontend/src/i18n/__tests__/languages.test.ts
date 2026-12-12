@@ -1,5 +1,7 @@
 import { DEFAULT_LANGUAGE, LANGUAGES, findLanguage, matchLanguage } from "../languages";
 import fr from "../fr-FR";
+import i18n from "../index";
+import { formatCalendarDate, formatDecimal } from "@/utils/format";
 
 /** "a.b.c" -> value, for every string leaf. */
 function leaves(node: unknown, path = "", out: Record<string, unknown> = {}): Record<string, unknown> {
@@ -53,5 +55,20 @@ describe("language registry (GYM-182)", () => {
     expect(findLanguage("fr-FR")?.nativeName).toBe("Français");
     expect(findLanguage("xx-XX")).toBeUndefined();
     expect(findLanguage(null)).toBeUndefined();
+  });
+});
+
+describe("English (GYM-183)", () => {
+  it("translates and formats in British English", async () => {
+    await i18n.changeLanguage("en-GB");
+    try {
+      expect(i18n.t("tabs.home")).toBe("Home");
+      expect(i18n.t("workouts.metaSets", { count: 1 })).toBe("1 set");
+      expect(i18n.t("workouts.metaSets", { count: 3 })).toBe("3 sets");
+      expect(formatDecimal(250000.5)).toBe("250,000.5");
+      expect(formatCalendarDate("2005-04-18")).toBe("18 April 2005");
+    } finally {
+      await i18n.changeLanguage("fr-FR");
+    }
   });
 });

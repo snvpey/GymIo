@@ -1,4 +1,5 @@
 import frFR from "./fr-FR";
+import en from "./en";
 
 /**
  * GYM-182: the one place where a language is registered. Adding a language (GYM-183 to 187) means
@@ -18,11 +19,16 @@ export interface AppLanguage {
 
 export const LANGUAGES: AppLanguage[] = [
   // Narrow no-break space, the French thousands separator ("250 000").
-  { code: "fr-FR", nativeName: "Français", translation: frFR, thousandsSeparator: " ", decimalSeparator: "," },
+  { code: "fr-FR", nativeName: "Français", translation: frFR, thousandsSeparator: "\u202F", decimalSeparator: "," },
+  // GYM-183: British English for day-month dates and the 24-hour clock, like the rest of Europe.
+  { code: "en-GB", nativeName: "English", translation: en, thousandsSeparator: ",", decimalSeparator: "." },
 ];
 
 /** The reference language: every other translation must have exactly its keys. */
 export const DEFAULT_LANGUAGE = "fr-FR";
+
+/** GYM-183: preselected on first launch when the device's language is not in the app. */
+export const DEVICE_FALLBACK_LANGUAGE = "en-GB";
 
 export function findLanguage(code: string | null | undefined): AppLanguage | undefined {
   return code ? LANGUAGES.find((language) => language.code === code) : undefined;

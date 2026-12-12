@@ -287,7 +287,6 @@ export default {
     deleteAccountErrorInvalidConfirmation: "Tape exactement SUPPRIMER pour confirmer",
     sectionPersonalPreferences: "Préférences personnelles",
     preferencesLanguage: "Langue",
-    preferencesLanguageValue: "Français",
     preferencesUnits: "Unités",
     preferencesUnitsValue: "Métrique (kg, cm)",
     identityUpdateAction: "Mettre à jour",
