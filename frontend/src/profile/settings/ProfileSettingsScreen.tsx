@@ -14,6 +14,7 @@ import { ThemeSwitch } from "@/components/motion/ThemeSwitch";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { isHealthKitPlatform } from "@/services/healthKitService";
 import { userService } from "@/services/userService";
+import { buildLabel, readBuildInfo } from "@/utils/buildInfo";
 import { AccountSettings } from "../ProfileAccountScreen";
 import { AppearanceSettings, THEME_PREFERENCE_LABEL_KEYS } from "../ProfileAppearanceScreen";
 import { HealthSettings } from "../ProfileHealthScreen";
@@ -28,6 +29,7 @@ type IoniconName = keyof typeof Ionicons.glyphMap;
  * Réglages (GYM-131 structure, kokonutui stack-panel motion): one grouped list - Compte,
  * Apparence (with the light/dark switch inline), Langue (GYM-182), Apple Santé on iOS - where each row drills into
  * its page inside the same panel. Replaces the three separate icons the profile hero used to have.
+ * À propos (GYM-192) ends the list: the git branch in dev and preview, the version in production.
  */
 export function ProfileSettingsScreen() {
   const { t } = useTranslation();
@@ -35,6 +37,7 @@ export function ProfileSettingsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
+  const buildInfo = readBuildInfo();
 
   const pages: Record<string, StackPanelPage> = {
     account: { title: t("profile.menuAccount"), render: () => <AccountSettings /> },
@@ -122,6 +125,21 @@ export function ProfileSettingsScreen() {
                 </View>
               </FadeSlideIn>
             )}
+
+            <FadeSlideIn index={isHealthKitPlatform ? 4 : 3}>
+              <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupAbout")}</Text>
+              <View style={[styles.group, { backgroundColor: tokens.surface }]}>
+                <View style={styles.row} accessible accessibilityLabel={`${buildInfo.release ? t("profile.settingsVersion") : t("profile.settingsBranch")} ${buildLabel(buildInfo)}`}>
+                  <RowIcon icon={buildInfo.release ? "information-circle-outline" : "git-branch-outline"} />
+                  <Text style={[styles.rowLabel, { color: tokens.textPrimary }]}>
+                    {buildInfo.release ? t("profile.settingsVersion") : t("profile.settingsBranch")}
+                  </Text>
+                  <Text testID="settings-build-label" selectable style={[styles.rowValue, { color: tokens.textSecondary }]} numberOfLines={1}>
+                    {buildLabel(buildInfo)}
+                  </Text>
+                </View>
+              </View>
+            </FadeSlideIn>
           </ScrollView>
         )}
       />
