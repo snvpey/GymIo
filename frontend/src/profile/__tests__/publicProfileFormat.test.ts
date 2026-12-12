@@ -1,6 +1,9 @@
 import { FeedItem, PublicProfile, SessionComment } from "@/services/socialService";
+import i18n from "@/i18n";
+import { DEFAULT_LANGUAGE } from "@/i18n/languages";
 import {
   commentActions,
+  feedRecordNames,
   feedStats,
   followActionFor,
   formatOneRepMax,
@@ -136,5 +139,32 @@ describe("commentActions (GYM-168)", () => {
 
   it("only offers delete on one's own comment", () => {
     expect(commentActions({ ...comment, canDelete: true, mine: true })).toEqual(["delete"]);
+  });
+});
+
+describe("feedRecordNames (GYM-190)", () => {
+  const item: FeedItem = {
+    ...feedItem,
+    recordsBroken: ["Développé couché à la barre", "Mon curl"],
+    recordsBrokenCodes: ["OG_0025_BARBELL_BENCH_PRESS", null],
+  };
+
+  afterEach(async () => {
+    await i18n.changeLanguage(DEFAULT_LANGUAGE);
+  });
+
+  it("keeps the backend names in French", () => {
+    expect(feedRecordNames(item)).toEqual(["Développé couché à la barre", "Mon curl"]);
+  });
+
+  it("translates the records by code, and keeps the name of an exercise without code", async () => {
+    await i18n.changeLanguage("de-DE");
+    expect(feedRecordNames(item)).toEqual(["Bankdrücken mit der Langhantel", "Mon curl"]);
+  });
+
+  it("keeps the names sent by an older backend without codes", async () => {
+    await i18n.changeLanguage("de-DE");
+    const { recordsBrokenCodes: _ignored, ...older } = item;
+    expect(feedRecordNames(older)).toEqual(["Développé couché à la barre", "Mon curl"]);
   });
 });

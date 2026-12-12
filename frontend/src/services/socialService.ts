@@ -76,6 +76,8 @@ export interface FeedItem {
   setsCount: number;
   externalVolumeKg: number | null;
   recordsBroken: string[];
+  /** GYM-190: codes of recordsBroken, same order; null for an exercise without code. Absent on older backends. */
+  recordsBrokenCodes?: (string | null)[];
   muscleCodes: string[];
   /** GYM-168 */
   kudosCount: number;

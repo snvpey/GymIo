@@ -18,7 +18,7 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { muscleService } from "@/services/muscleService";
 import { FEED_PAGE_SIZE, FeedItem, socialService } from "@/services/socialService";
 import { showAlert } from "@/utils/alert";
-import { feedStats } from "./publicProfileFormat";
+import { feedRecordNames, feedStats } from "./publicProfileFormat";
 
 /**
  * Activity feed (GYM-167): the sessions the accounts you follow chose to share, most recent first,
@@ -169,7 +169,7 @@ function FeedCard({
         <View style={styles.records}>
           <Ionicons name="trophy-outline" size={16} color={tokens.textPrimary} />
           <Text style={[styles.recordsText, { color: tokens.textPrimary }]}>
-            {t("social.feedRecords")} : {item.recordsBroken.join(", ")}
+            {t("social.feedRecords")} : {feedRecordNames(item).join(", ")}
           </Text>
         </View>
       )}
