@@ -18,6 +18,7 @@ import { exerciseService } from "@/services/exerciseService";
 import { muscleService } from "@/services/muscleService";
 import { WorkoutDetail } from "@/services/workoutService";
 import { exerciseTargetSummary } from "./workoutFormat";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 /**
  * Workout sheet before starting it (GYM-150, Basic-Fit "workout" screen): the name in large type,
@@ -65,7 +66,7 @@ export function WorkoutDetailView({
   });
 
   const muscleNameByCode = useMemo(
-    () => new Map((musclesQuery.data ?? []).map((m) => [m.code, m.name])),
+    () => new Map((musclesQuery.data ?? []).map((m) => [m.code, muscleDisplayName(m.code, m.name)])),
     [musclesQuery.data],
   );
   const totalSets = detail?.exercises.reduce((sum, e) => sum + (e.targetSets ?? 0), 0) ?? 0;
@@ -153,7 +154,7 @@ export function WorkoutDetailView({
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }} numberOfLines={2}>
-                        {exercise.exerciseName}
+                        {exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
                       </Text>
                       <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
                         {subtitle}

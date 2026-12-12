@@ -12,6 +12,7 @@ import {
   SUB_COLOR,
 } from "@/components/body3d/bodyModel";
 import { Muscle } from "@/services/muscleService";
+import { muscleDisplayName } from "@/i18n/catalogNames";
 
 // Muscle selectors and visualizations, now on the 3D model (tools/body-model/v2) instead of the
 // former 2D illustration. Same components and props as before, so the screens did not change:
@@ -190,7 +191,7 @@ export function WorkoutMuscleVisualization({
 
       {tappedMuscle && (
         <View style={[styles.tappedMuscleBadge, { backgroundColor: tokens.surfaceSecondary }]}>
-          <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>{tappedMuscle.name}</Text>
+          <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>{muscleDisplayName(tappedMuscle.code, tappedMuscle.name)}</Text>
           <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
             {targetedSet.has(tappedMuscle.code) ? t("exercises.muscleVisualizationTargeted") : t("exercises.muscleVisualizationNotTargeted")}
           </Text>

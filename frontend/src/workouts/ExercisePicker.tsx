@@ -11,6 +11,7 @@ import { ExerciseSummary } from "@/services/exerciseService";
 import { Muscle } from "@/services/muscleService";
 import { ExerciseSearchResult, useExerciseSearch } from "@/exercises/exerciseSearch";
 import { SearchField } from "@/components/motion/SearchField";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 // Exercise search inside the workout form, same tools as the Exercises tab: type an exercise or a
 // muscle name, pick muscle groups on the body (tap once = primary, twice = secondary), or both
@@ -48,7 +49,7 @@ export function ExercisePicker({
   const [limit, setLimit] = useState(PAGE);
 
   const muscleLeaves = useMemo(() => muscles.filter((m) => m.parentCode !== null), [muscles]);
-  const muscleName = (code: string) => muscles.find((m) => m.code === code)?.name ?? code;
+  const muscleName = (code: string) => muscleDisplayName(code, muscles.find((m) => m.code === code)?.name);
   const { results, isLoading, hasQuery, hasSelection } = useExerciseSearch({ text, selection, muscles });
 
   const toggleMuscle = (code: string) => {
@@ -173,7 +174,7 @@ function PickerRow({
     <Pressable
       onPress={onAdd}
       accessibilityRole="button"
-      accessibilityLabel={t("workouts.pickerAddExercise", { name: exercise.name })}
+      accessibilityLabel={t("workouts.pickerAddExercise", { name: exerciseDisplayName(exercise.code, exercise.name) })}
       style={({ pressed }) => [styles.row, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
       <View style={styles.photo}>
         {exercise.photoUrl ? (
@@ -186,7 +187,7 @@ function PickerRow({
       </View>
       <View style={styles.rowText}>
         <Text numberOfLines={2} style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
-          {exercise.name}
+          {exerciseDisplayName(exercise.code, exercise.name)}
         </Text>
         {primary.length > 0 && (
           <Text numberOfLines={1} style={{ color: tokens.textSecondary, ...typography.caption }}>

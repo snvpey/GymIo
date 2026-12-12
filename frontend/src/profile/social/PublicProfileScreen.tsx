@@ -19,6 +19,7 @@ import { muscleService } from "@/services/muscleService";
 import { socialService } from "@/services/socialService";
 import { showAlert } from "@/utils/alert";
 import { followActionFor, formatOneRepMax, publicProfileSections } from "./publicProfileFormat";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 /**
  * A profile as other users see it (GYM-165). Private: user name and avatar only, until the viewer's
@@ -182,7 +183,7 @@ export function PublicProfileScreen() {
               {profile.records!.map((record) => (
                 <View key={record.exerciseCode} style={styles.recordRow}>
                   <Text style={[styles.recordName, { color: tokens.textPrimary }]} numberOfLines={1}>
-                    {record.exerciseName}
+                    {exerciseDisplayName(record.exerciseCode, record.exerciseName)}
                   </Text>
                   <View style={styles.recordValue}>
                     <Text style={[styles.recordKg, { color: tokens.textPrimary }]}>

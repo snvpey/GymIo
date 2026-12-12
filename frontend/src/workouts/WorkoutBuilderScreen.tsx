@@ -38,6 +38,7 @@ import {
   savableDays,
   toCreateProgramInput,
 } from "./programDraft";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void; onCreated: () => void }) {
   const { t } = useTranslation();
@@ -290,7 +291,7 @@ function ProgramProposal({
                   {exerciseIndex > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
                   <View style={styles.exerciseRow}>
                     <Text style={[styles.exerciseName, { color: tokens.textPrimary }]}>
-                      {exerciseIndex + 1}. {exercise.name}
+                      {exerciseIndex + 1}. {exerciseDisplayName(exercise.code, exercise.name)}
                     </Text>
                     {editing && (
                       <View style={styles.rowActions}>
@@ -455,7 +456,7 @@ function AlternativesList({
       ) : (
         alternatives.slice(0, 12).map((candidate) => (
           <Pressable key={candidate.exerciseId} onPress={() => onPick(candidate)} style={styles.pickerRow}>
-            <Text style={{ color: tokens.textPrimary }}>{candidate.name}</Text>
+            <Text style={{ color: tokens.textPrimary }}>{exerciseDisplayName(candidate.code, candidate.name)}</Text>
           </Pressable>
         ))
       )}

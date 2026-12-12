@@ -54,6 +54,7 @@ import { navigateToExercisePerformance } from "@/navigation/navigationRef";
 import { pickImageFromLibrary, pickVideoOrGifFromLibrary } from "@/services/mediaPicker";
 import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const TIER_LABEL_KEYS: Record<number, string> = {
   1: "exercises.matchTier1",
@@ -162,7 +163,7 @@ export function ExercisesScreen() {
 
   const allMuscles = musclesQuery.data ?? [];
   const muscleLeaves = allMuscles.filter((m) => m.parentCode !== null);
-  const muscleName = (code: string) => allMuscles.find((m) => m.code === code)?.name ?? code;
+  const muscleName = (code: string) => muscleDisplayName(code, allMuscles.find((m) => m.code === code)?.name);
 
   const openDetail = (exercise: ExerciseSummary) => {
     setSelectedExerciseId(exercise.id);
@@ -349,7 +350,7 @@ function ExoCard({ exercise, onPress }: { exercise: ExerciseSummary; onPress: ()
         )}
       </View>
       <Text numberOfLines={2} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", lineHeight: 20, flex: 1 }}>
-        {exercise.name}
+        {exerciseDisplayName(exercise.code, exercise.name)}
       </Text>
     </Pressable>
   );
@@ -377,7 +378,7 @@ function NameSearchModal({
   // Exercise name or muscle name, same search as the workout form's exercise picker.
   const search = useExerciseSearch({ text: visible ? searchText : "", selection: NO_SELECTION, muscles, noEquipment });
 
-  const muscleName = (code: string) => muscles.find((m) => m.code === code)?.name ?? code;
+  const muscleName = (code: string) => muscleDisplayName(code, muscles.find((m) => m.code === code)?.name);
   const muscleSummary = (result: ExerciseSearchResult) => result.exercise.muscles.map((m) => muscleName(m.muscleCode)).join(" · ");
 
   return (
@@ -426,7 +427,7 @@ function NameSearchModal({
                 </View>
                 <View style={styles.resultText}>
                   <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }} numberOfLines={2}>
-                    {result.exercise.name}
+                    {exerciseDisplayName(result.exercise.code, result.exercise.name)}
                   </Text>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
                     {muscleSummary(result)}
@@ -502,13 +503,13 @@ function ExerciseDetailView({
                   source={{ uri: (detail.videoUrl ?? detail.photoUrl) as string }}
                   style={styles.mediaImage}
                   resizeMode="contain"
-                  accessibilityLabel={detail.name}
+                  accessibilityLabel={exerciseDisplayName(detail.code, detail.name)}
                 />
               </View>
             ) : null}
 
             <View style={{ gap: spacing.sm }}>
-              <Text style={[styles.detailName, { color: tokens.textPrimary }]}>{detail.name}</Text>
+              <Text style={[styles.detailName, { color: tokens.textPrimary }]}>{exerciseDisplayName(detail.code, detail.name)}</Text>
               {detail.description && (
                 <Text style={{ color: tokens.textSecondary, ...typography.callout, lineHeight: 21 }}>{detail.description}</Text>
               )}
@@ -529,7 +530,7 @@ function ExerciseDetailView({
             <ExerciseHistorySummary exerciseId={detail.id} />
 
             <Pressable
-              onPress={() => navigateToExercisePerformance(detail.id, detail.name)}
+              onPress={() => navigateToExercisePerformance(detail.id, exerciseDisplayName(detail.code, detail.name))}
               accessibilityRole="button"
               style={({ pressed }) => [styles.linkRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
               <View style={[styles.linkRowIcon, { backgroundColor: tokens.surfaceSecondary }]}>

@@ -28,6 +28,7 @@ import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
 import i18n from "@/i18n";
 import { formatDecimal } from "@/utils/format";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
 function formatElapsed(totalSeconds: number): string {
@@ -302,7 +303,7 @@ export function SessionScreen({
                 onToggle={() => setExpandedIndex((current) => (current === index ? null : index))}
                 onPlannedSetsDone={() => openNextAfter(index)}
                 onChanged={invalidate}
-                onRemove={() => confirmRemoveExercise(exercise.sessionExerciseId, exercise.exerciseName)}
+                onRemove={() => confirmRemoveExercise(exercise.sessionExerciseId, exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName))}
               />
             </FadeSlideIn>
           </View>
@@ -370,7 +371,7 @@ export function SessionScreen({
                   )}
                 </View>
                 <Text numberOfLines={1} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", flex: 1 }}>
-                  {item.name}
+                  {exerciseDisplayName(item.code, item.name)}
                 </Text>
                 <Ionicons name="add-circle-outline" size={22} color={tokens.accent} />
               </Pressable>
@@ -680,7 +681,7 @@ function SessionExerciseCard({
           onPress={() => videoUrl && setVideoModalOpen(true)}
           disabled={!videoUrl}
           hitSlop={4}
-          accessibilityLabel={videoUrl ? t("session.watchVideo", { name: exercise.exerciseName }) : undefined}
+          accessibilityLabel={videoUrl ? t("session.watchVideo", { name: exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName) }) : undefined}
           style={[styles.thumb, { backgroundColor: tokens.surfaceSecondary }]}>
           {exerciseDetailQuery.data?.photoUrl ? (
             <Image source={{ uri: exerciseDetailQuery.data.photoUrl }} style={styles.fill} resizeMode="cover" />
@@ -701,7 +702,7 @@ function SessionExerciseCard({
         </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={2}>
-            {exercise.exerciseName}
+            {exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
           </Text>
           {metaLabel !== "" && (
             <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
@@ -913,7 +914,7 @@ function SessionExerciseCard({
         <ExerciseVideoModal
           visible={videoModalOpen}
           videoUrl={videoUrl}
-          exerciseName={exercise.exerciseName}
+          exerciseName={exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
           onClose={() => setVideoModalOpen(false)}
         />
       )}
