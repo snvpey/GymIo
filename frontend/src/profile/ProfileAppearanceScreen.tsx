@@ -1,10 +1,10 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { ThemePreference, useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { radius, spacing } from "@/theme/tokens";
+import { parseHex, radius, spacing } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ThemeSwitch } from "@/components/motion/ThemeSwitch";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
@@ -14,20 +14,26 @@ const THEME_OPTIONS: { value: ThemePreference; icon: keyof typeof Ionicons.glyph
   { value: "light", icon: "sunny-outline", labelKey: "profile.appearanceLight", descriptionKey: "profile.appearanceLightDescription" },
   { value: "dark", icon: "moon-outline", labelKey: "profile.appearanceDark", descriptionKey: "profile.appearanceDarkDescription" },
   { value: "beginner", icon: "flash-outline", labelKey: "profile.appearanceBeginner", descriptionKey: "profile.appearanceBeginnerDescription" },
+  { value: "custom", icon: "color-palette-outline", labelKey: "profile.appearanceCustom", descriptionKey: "profile.appearanceCustomDescription" },
 ];
+
+// GYM-181: starting points for the custom theme; any other color can be typed as a hex code.
+const BACKGROUND_SWATCHES = ["#FFFFFF", "#F2F2F7", "#D1D1D6", "#2C2C2E", "#1C1C1E", "#000000", "#0B1426", "#0F1A14", "#1A1020"];
+const ACCENT_SWATCHES = ["#B6FF3B", "#3BE8B0", "#4A9EFF", "#FF9F0A", "#FF375F", "#BF5AF2", "#FFD60A", "#1C1C1E", "#F2F2F2"];
 
 export const THEME_PREFERENCE_LABEL_KEYS: Record<ThemePreference, string> = {
   automatic: "profile.appearanceAutomatic",
   light: "profile.appearanceLight",
   dark: "profile.appearanceDark",
   beginner: "profile.appearanceBeginner",
+  custom: "profile.appearanceCustom",
 };
 
 /** "Apparence" page of Réglages (StackPanel): the sun/moon switch for a quick light/dark flip,
  * the theme rows (automatic/light/dark/beginner) and a live preview card. */
 export function AppearanceSettings() {
   const { t } = useTranslation();
-  const { tokens, preference, setPreference } = useTheme();
+  const { tokens, preference, setPreference, customColors, setCustomColors } = useTheme();
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
@@ -79,23 +85,119 @@ export function AppearanceSettings() {
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn index={3}>
+      {preference === "custom" && (
+        <FadeSlideIn index={3}>
+          <ColorPicker
+            title={t("profile.appearanceBackgroundTitle")}
+            swatches={BACKGROUND_SWATCHES}
+            value={customColors.background}
+            onChange={(background) => setCustomColors({ ...customColors, background })}
+            testID="custom-background"
+          />
+          <ColorPicker
+            title={t("profile.appearanceAccentTitle")}
+            swatches={ACCENT_SWATCHES}
+            value={customColors.accent}
+            onChange={(accent) => setCustomColors({ ...customColors, accent })}
+            testID="custom-accent"
+          />
+          {/* The accent shown is the one actually used: nudged when the picked one would not read on this background. */}
+          {customColors.accent.toUpperCase() !== tokens.accent.toUpperCase() && (
+            <Text style={{ color: tokens.textSecondary, fontSize: 13, marginTop: spacing.sm }}>{t("profile.appearanceContrastAdjusted")}</Text>
+          )}
+        </FadeSlideIn>
+      )}
+
+      <FadeSlideIn index={4}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.appearancePreviewTitle")}</Text>
-        <View style={[styles.previewCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
+        {/* GYM-181: the preview uses the live tokens, shades included, so every theme can be judged here. */}
+        <View testID="appearance-preview" style={[styles.previewCard, { backgroundColor: preference === "custom" ? tokens.surface : PROFILE_SUMMARY_CARD_BG }]}>
           <View style={styles.previewTopRow}>
-            <Text style={styles.previewTitle}>{t("profile.appearancePreviewSession")}</Text>
-            <Text style={styles.previewMeta}>{`42 ${t("units.min")}`}</Text>
+            <Text style={[styles.previewTitle, preference === "custom" && { color: tokens.textPrimary }]}>{t("profile.appearancePreviewSession")}</Text>
+            <Text style={[styles.previewMeta, preference === "custom" && { color: tokens.textSecondary }]}>{`42 ${t("units.min")}`}</Text>
           </View>
-          <View style={styles.previewInnerCard}>
+          <View style={[styles.previewInnerCard, preference === "custom" && { backgroundColor: tokens.surfaceRaised }]}>
             <View style={[styles.previewIndicator, { backgroundColor: tokens.accent }]} />
             <View style={styles.previewTextColumn}>
-              <Text style={styles.previewInnerTitle}>{t("profile.appearancePreviewWorkout")}</Text>
-              <Text style={styles.previewInnerMeta}>{t("profile.appearancePreviewMeta")}</Text>
+              <Text style={[styles.previewInnerTitle, preference === "custom" && { color: tokens.textPrimary }]}>{t("profile.appearancePreviewWorkout")}</Text>
+              <Text style={[styles.previewInnerMeta, preference === "custom" && { color: tokens.textSecondary }]}>{t("profile.appearancePreviewMeta")}</Text>
             </View>
+          </View>
+          <View style={styles.previewShades}>
+            {[tokens.accentSubtle, tokens.accentMuted, tokens.accent, tokens.accentStrong].map((color, index) => (
+              <View key={index} style={[styles.previewShade, { backgroundColor: color }]} />
+            ))}
           </View>
         </View>
       </FadeSlideIn>
     </ScrollView>
+  );
+}
+
+/** GYM-181: a row of swatches plus a field for any hex code. */
+function ColorPicker({
+  title,
+  swatches,
+  value,
+  onChange,
+  testID,
+}: {
+  title: string;
+  swatches: string[];
+  value: string;
+  onChange: (color: string) => void;
+  testID: string;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const draftValid = parseHex(draft) != null;
+
+  const submitDraft = () => {
+    const normalized = draft.trim().startsWith("#") ? draft.trim() : `#${draft.trim()}`;
+    if (parseHex(normalized)) onChange(normalized.toUpperCase());
+  };
+
+  return (
+    <View style={{ marginBottom: spacing.lg }}>
+      <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{title}</Text>
+      <View style={[styles.card, styles.pickerCard, { backgroundColor: tokens.surface }]}>
+        <View style={styles.swatchRow}>
+          {swatches.map((color) => {
+            const selected = color.toUpperCase() === value.toUpperCase();
+            return (
+              <Pressable
+                key={color}
+                testID={`${testID}-${color}`}
+                onPress={() => onChange(color)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={t("profile.appearanceSwatch", { color })}
+                style={[styles.swatch, { backgroundColor: color, borderColor: selected ? tokens.textPrimary : tokens.separator, borderWidth: selected ? 3 : 1 }]}
+              />
+            );
+          })}
+        </View>
+        <View style={styles.hexRow}>
+          <View style={[styles.hexPreview, { backgroundColor: draftValid ? draft : "transparent", borderColor: tokens.separator }]} />
+          <TextInput
+            testID={`${testID}-hex`}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={submitDraft}
+            onBlur={submitDraft}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={7}
+            placeholder={t("profile.appearanceHexPlaceholder")}
+            placeholderTextColor={tokens.textTertiary}
+            accessibilityLabel={t("profile.appearanceHexLabel")}
+            style={[styles.hexInput, { color: tokens.textPrimary, borderColor: tokens.separator }]}
+          />
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -120,4 +222,12 @@ const styles = StyleSheet.create({
   previewTextColumn: { gap: 6, flex: 1 },
   previewInnerTitle: { color: "#ffffff", fontSize: 15 },
   previewInnerMeta: { color: "#AEAEB2", fontSize: 12 },
+  previewShades: { flexDirection: "row", gap: spacing.xs },
+  previewShade: { flex: 1, height: 10, borderRadius: radius.pill },
+  pickerCard: { padding: PROFILE_CARD_PADDING, gap: spacing.md },
+  swatchRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  swatch: { width: 34, height: 34, borderRadius: radius.pill },
+  hexRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  hexPreview: { width: 28, height: 28, borderRadius: radius.sm, borderWidth: 1 },
+  hexInput: { flex: 1, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15 },
 });
