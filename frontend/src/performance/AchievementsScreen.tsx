@@ -18,6 +18,7 @@ import {
   AchievementCategory,
   achievementService,
 } from "@/services/achievementService";
+import { formatDecimal } from "@/utils/format";
 
 const CATEGORY_ORDER: AchievementCategory[] = [
   "WORKOUT_COUNT",
@@ -113,13 +114,13 @@ function CategorySection({ category, achievements }: { category: AchievementCate
                         color: achievement.unlocked || isNextGoal ? tokens.textPrimary : tokens.textSecondary,
                         flex: 1,
                       }}>
-                      {achievement.threshold} {unit} · {t(`achievements.tier${achievement.tier}`)}
+                      {formatDecimal(achievement.threshold)} {unit} · {t(`achievements.tier${achievement.tier}`)}
                     </Text>
                     {achievement.unlocked ? (
                       <Ionicons name="checkmark" size={18} color={categoryColor} />
                     ) : isNextGoal ? (
                       <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                        {achievement.currentValue}/{achievement.threshold}
+                        {formatDecimal(achievement.currentValue)}/{formatDecimal(achievement.threshold)}
                       </Text>
                     ) : null}
                   </View>

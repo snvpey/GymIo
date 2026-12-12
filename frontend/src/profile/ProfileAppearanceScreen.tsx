@@ -84,7 +84,7 @@ export function AppearanceSettings() {
         <View style={[styles.previewCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
           <View style={styles.previewTopRow}>
             <Text style={styles.previewTitle}>{t("profile.appearancePreviewSession")}</Text>
-            <Text style={styles.previewMeta}>42 min</Text>
+            <Text style={styles.previewMeta}>{`42 ${t("units.min")}`}</Text>
           </View>
           <View style={styles.previewInnerCard}>
             <View style={[styles.previewIndicator, { backgroundColor: tokens.accent }]} />

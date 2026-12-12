@@ -26,6 +26,8 @@ import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
+import i18n from "@/i18n";
+import { formatDecimal } from "@/utils/format";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
 function formatElapsed(totalSeconds: number): string {
@@ -504,8 +506,8 @@ function formatPreviousSet(set: LastPerformanceSet | undefined, column: "reps" |
   if (!set) return "-";
   const value = column === "reps" ? set.repetitions : set.durationSeconds;
   if (value == null && set.externalLoadKg == null) return "-";
-  const main = value == null ? "-" : column === "reps" ? String(value) : `${value} s`;
-  return set.externalLoadKg ? `${main} × ${set.externalLoadKg} kg` : main;
+  const main = value == null ? "-" : column === "reps" ? String(value) : `${value} ${i18n.t("units.second")}`;
+  return set.externalLoadKg ? `${main} × ${formatDecimal(set.externalLoadKg)} ${i18n.t("units.kg")}` : main;
 }
 
 function SessionExerciseCard({

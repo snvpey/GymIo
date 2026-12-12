@@ -1,5 +1,6 @@
 import { FeedItem, PublicProfile, SessionComment, ViewerRelation } from "@/services/socialService";
 import { formatDecimal } from "@/utils/format";
+import i18n from "@/i18n";
 
 export interface PublicProfileSections {
   sessions: boolean;
@@ -26,7 +27,7 @@ export function publicProfileSections(profile: PublicProfile): PublicProfileSect
 
 /** Estimated 1RM, French format, at most one decimal: "102,5 kg". */
 export function formatOneRepMax(kg: number): string {
-  return `${formatDecimal(Math.round(kg * 10) / 10)} kg`;
+  return `${formatDecimal(Math.round(kg * 10) / 10)} ${i18n.t("units.kg")}`;
 }
 
 export type FollowAction = "follow" | "cancelRequest" | "unfollow";
@@ -51,7 +52,7 @@ export function formatSessionDuration(totalSeconds: number): string {
   if (minutes < 1) return "< 1 min";
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return hours > 0 ? `${hours} h ${String(rest).padStart(2, "0")}` : `${minutes} min`;
+  return hours > 0 ? `${hours} ${i18n.t("units.hour")} ${String(rest).padStart(2, "0")}` : `${minutes} ${i18n.t("units.min")}`;
 }
 
 export interface FeedStat {
@@ -71,7 +72,7 @@ export function feedStats(item: FeedItem): FeedStat[] {
   }
   stats.push({ key: "sets", labelKey: "social.feedSets", value: String(item.setsCount) });
   if (item.externalVolumeKg !== null && item.externalVolumeKg !== undefined) {
-    stats.push({ key: "volume", labelKey: "social.feedVolume", value: `${formatDecimal(Math.round(item.externalVolumeKg))} kg` });
+    stats.push({ key: "volume", labelKey: "social.feedVolume", value: `${formatDecimal(Math.round(item.externalVolumeKg))} ${i18n.t("units.kg")}` });
   }
   return stats;
 }

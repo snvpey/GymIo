@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
+import { useTranslation } from "react-i18next";
 
 // Field-row label: semibold, sentence case (GYM-135 dropped the tracked ALL CAPS of the Figma
 // mockup). Only used by the Profile tabs (IdentityTab and friends).
@@ -30,6 +31,7 @@ export function EditableField({
   children?: React.ReactNode;
 }) {
   const { tokens } = useTheme();
+  const { t } = useTranslation();
 
   if (!isEditing) {
     return (
@@ -50,10 +52,10 @@ export function EditableField({
       <Text style={[styles.label, { color: tokens.textSecondary, marginBottom: spacing.sm }]}>{label}</Text>
       {children}
       <View style={styles.confirmRow}>
-        <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="Annuler" style={styles.actionTarget}>
+        <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel={t("common.cancel")} style={styles.actionTarget}>
           <Text style={{ color: tokens.error, fontSize: 17, fontWeight: "600" }}>✕</Text>
         </Pressable>
-        <Pressable onPress={onConfirm} accessibilityRole="button" accessibilityLabel="Valider" style={styles.actionTarget}>
+        <Pressable onPress={onConfirm} accessibilityRole="button" accessibilityLabel={t("common.validate")} style={styles.actionTarget}>
           <Ionicons name="checkmark-circle" size={28} color={tokens.success} />
         </Pressable>
       </View>

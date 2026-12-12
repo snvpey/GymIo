@@ -297,7 +297,7 @@ export function OnboardingScreen() {
                       min={30}
                       max={200}
                       step={1}
-                      unit="kg"
+                      unit={t("units.kg")}
                     />
                   </View>
                   <View style={styles.wheelColumn}>
@@ -310,7 +310,7 @@ export function OnboardingScreen() {
                       min={100}
                       max={230}
                       step={1}
-                      unit="cm"
+                      unit={t("units.cm")}
                     />
                   </View>
                 </View>

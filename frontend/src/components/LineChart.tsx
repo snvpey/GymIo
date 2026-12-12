@@ -3,7 +3,7 @@ import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from "react-nativ
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
-import { formatDecimal } from "@/utils/format";
+import { formatDate, formatDecimal } from "@/utils/format";
 
 // GYM-141: svg <text> has no inherited font, so the browser fell back to Times New Roman for the
 // axis ticks. Give every label the app's system stack explicitly.
@@ -29,9 +29,10 @@ export interface ChartPoint {
 const NICE_STEP_FRACTIONS = [1, 2, 2.5, 5, 10];
 const TARGET_TICKS = 4;
 
-const FRENCH_MONTHS_SHORT = [
-  "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
-];
+/** Short month name in the active language ("févr.", "Feb"), GYM-182. */
+function shortMonth(monthIndex: number): string {
+  return formatDate(new Date(2000, monthIndex, 1), { month: "short" });
+}
 
 // react-native-svg (like web SVG's default `pointer-events: visiblePainted`) doesn't dispatch
 // onPress to a shape filled with the literal "transparent" - same gotcha documented in
@@ -52,8 +53,7 @@ function formatValue(value: number): string {
 }
 
 function formatBubbleDate(date: Date, includeYear: boolean): string {
-  const base = `${date.getDate()} ${FRENCH_MONTHS_SHORT[date.getMonth()]}`;
-  return includeYear ? `${base} ${date.getFullYear()}` : base;
+  return formatDate(date, includeYear ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
 }
 
 /** Catmull-Rom-style cubic Bezier smoothing (tension 1/6) - avoids sharp linear segments between points. */
@@ -139,7 +139,7 @@ export function LineChart({ points, unit }: { points: ChartPoint[]; unit?: strin
     const cursor = new Date(sorted[0].date.getFullYear(), sorted[0].date.getMonth(), 1);
     if (cursor.getTime() < firstTime) cursor.setMonth(cursor.getMonth() + 1);
     while (cursor.getTime() <= lastTime) {
-      monthTicks.push({ x: xForTime(cursor.getTime()), label: FRENCH_MONTHS_SHORT[cursor.getMonth()] });
+      monthTicks.push({ x: xForTime(cursor.getTime()), label: shortMonth(cursor.getMonth()) });
       cursor.setMonth(cursor.getMonth() + 1);
     }
   }

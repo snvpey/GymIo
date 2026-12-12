@@ -1,0 +1,54 @@
+import frFR from "./fr-FR";
+
+/**
+ * GYM-182: the one place where a language is registered. Adding a language (GYM-183 to 187) means
+ * adding its translation file and one entry here: the first-launch picker, the "Langue" setting,
+ * the number and date formats and the key parity test all read this list.
+ */
+export interface AppLanguage {
+  /** BCP 47 tag, also used for dates (toLocaleDateString) and as the i18next language. */
+  code: string;
+  /** The language's name written in itself ("Deutsch", "Ελληνικά"), so anyone can find theirs. */
+  nativeName: string;
+  translation: Record<string, unknown>;
+  /** Grouping and decimal separators, applied by hand in formatDecimal (same result on Hermes and in Jest). */
+  thousandsSeparator: string;
+  decimalSeparator: string;
+}
+
+export const LANGUAGES: AppLanguage[] = [
+  // Narrow no-break space, the French thousands separator ("250 000").
+  { code: "fr-FR", nativeName: "Français", translation: frFR, thousandsSeparator: " ", decimalSeparator: "," },
+];
+
+/** The reference language: every other translation must have exactly its keys. */
+export const DEFAULT_LANGUAGE = "fr-FR";
+
+export function findLanguage(code: string | null | undefined): AppLanguage | undefined {
+  return code ? LANGUAGES.find((language) => language.code === code) : undefined;
+}
+
+/**
+ * First registered language matching one of the device's tags: exact tag first ("de-DE"), then the
+ * same primary language ("de-AT" -> "de-DE", "en" -> "en-US"). Null when none matches.
+ */
+export function matchLanguage(deviceTags: string[], languages: AppLanguage[] = LANGUAGES): string | null {
+  for (const tag of deviceTags) {
+    const exact = languages.find((language) => language.code.toLowerCase() === tag.toLowerCase());
+    if (exact) return exact.code;
+    const primary = tag.split(/[-_]/)[0].toLowerCase();
+    const sameLanguage = languages.find((language) => language.code.split("-")[0].toLowerCase() === primary);
+    if (sameLanguage) return sameLanguage.code;
+  }
+  return null;
+}
+
+/** The device's preferred language tag, read through Intl (no native module needed). */
+export function deviceLanguageTags(): string[] {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+    return locale ? [locale] : [];
+  } catch {
+    return [];
+  }
+}
