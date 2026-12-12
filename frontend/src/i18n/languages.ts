@@ -1,5 +1,6 @@
 import frFR from "./fr-FR";
 import en from "./en";
+import de from "./de";
 
 /**
  * GYM-182: the one place where a language is registered. Adding a language (GYM-183 to 187) means
@@ -22,6 +23,7 @@ export const LANGUAGES: AppLanguage[] = [
   { code: "fr-FR", nativeName: "Français", translation: frFR, thousandsSeparator: "\u202F", decimalSeparator: "," },
   // GYM-183: British English for day-month dates and the 24-hour clock, like the rest of Europe.
   { code: "en-GB", nativeName: "English", translation: en, thousandsSeparator: ",", decimalSeparator: "." },
+  { code: "de-DE", nativeName: "Deutsch", translation: de, thousandsSeparator: ".", decimalSeparator: "," },
 ];
 
 /** The reference language: every other translation must have exactly its keys. */

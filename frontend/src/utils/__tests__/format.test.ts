@@ -32,13 +32,13 @@ describe("formatCalendarDate", () => {
 });
 
 describe("format helpers follow the active language (GYM-182)", () => {
-  // A second language registered for the test only, with German separators.
-  const german = { ...LANGUAGES[0], code: "de-DE", nativeName: "Deutsch", thousandsSeparator: ".", decimalSeparator: "," };
+  // A language registered for the test only, with German separators.
+  const german = { ...LANGUAGES[0], code: "de-AT", nativeName: "Deutsch (Österreich)", thousandsSeparator: ".", decimalSeparator: "," };
 
   beforeAll(async () => {
     LANGUAGES.push(german);
-    i18n.addResourceBundle("de-DE", "translation", LANGUAGES[0].translation);
-    await i18n.changeLanguage("de-DE");
+    i18n.addResourceBundle("de-AT", "translation", LANGUAGES[0].translation);
+    await i18n.changeLanguage("de-AT");
   });
 
   afterAll(async () => {
@@ -47,7 +47,7 @@ describe("format helpers follow the active language (GYM-182)", () => {
   });
 
   it("uses the separators and month names of the active language", () => {
-    expect(appLocale()).toBe("de-DE");
+    expect(appLocale()).toBe("de-AT");
     expect(formatDecimal(250000.5)).toBe("250.000,5");
     expect(formatCalendarDate("2005-04-18")).toBe("18. April 2005");
   });

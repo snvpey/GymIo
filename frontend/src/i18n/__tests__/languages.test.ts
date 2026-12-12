@@ -72,3 +72,18 @@ describe("English (GYM-183)", () => {
     }
   });
 });
+
+describe("German (GYM-184)", () => {
+  it("translates and formats in German", async () => {
+    await i18n.changeLanguage("de-DE");
+    try {
+      expect(i18n.t("tabs.exercises")).toBe("Übungen");
+      expect(i18n.t("workouts.metaSets", { count: 1 })).toBe("1 Satz");
+      expect(i18n.t("workouts.metaSets", { count: 3 })).toBe("3 Sätze");
+      expect(formatDecimal(250000.5)).toBe("250.000,5");
+      expect(formatCalendarDate("2005-04-18")).toBe("18. April 2005");
+    } finally {
+      await i18n.changeLanguage("fr-FR");
+    }
+  });
+});
