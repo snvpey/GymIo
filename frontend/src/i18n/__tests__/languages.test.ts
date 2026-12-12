@@ -116,3 +116,22 @@ describe("Greek (GYM-186)", () => {
     }
   });
 });
+
+describe("Bulgarian (GYM-187)", () => {
+  it("translates and formats in Bulgarian", async () => {
+    await i18n.changeLanguage("bg-BG");
+    try {
+      expect(i18n.t("tabs.exercises")).toBe("Упражнения");
+      expect(i18n.t("workouts.metaSets", { count: 1 })).toBe("1 серия");
+      expect(i18n.t("workouts.metaSets", { count: 3 })).toBe("3 серии");
+      expect(formatDecimal(250000.5)).toBe("250\u00A0000,5");
+      expect(formatCalendarDate("2005-04-18")).toBe("18 април 2005 г.");
+    } finally {
+      await i18n.changeLanguage("fr-FR");
+    }
+  });
+
+  it("lists every language under its own name, in the order of the picker", () => {
+    expect(LANGUAGES.map((l) => l.nativeName)).toEqual(["Français", "English", "Deutsch", "Türkçe", "Ελληνικά", "Български"]);
+  });
+});
