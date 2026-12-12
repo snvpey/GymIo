@@ -5,17 +5,21 @@
 import "intl-pluralrules";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import frFR from "./fr-FR";
+import { DEFAULT_LANGUAGE, LANGUAGES, findLanguage } from "./languages";
 
-// Only fr-FR is registered in V1. Adding en-US later means adding a resource
-// file here — no changes to components, which only ever reference keys.
+// GYM-182: every language of the registry (languages.ts) is loaded; components only reference keys.
+// The app starts in the default language, then languagePreference.ts applies the saved choice
+// (or the device's language) as soon as it is read.
 i18n.use(initReactI18next).init({
-  resources: {
-    "fr-FR": { translation: frFR },
-  },
-  lng: "fr-FR",
-  fallbackLng: "fr-FR",
+  resources: Object.fromEntries(LANGUAGES.map((language) => [language.code, { translation: language.translation }])),
+  lng: DEFAULT_LANGUAGE,
+  fallbackLng: DEFAULT_LANGUAGE,
   interpolation: { escapeValue: false },
 });
+
+/** The active language tag, for dates and numbers ("fr-FR", "de-DE"...). */
+export function appLocale(): string {
+  return findLanguage(i18n.language)?.code ?? DEFAULT_LANGUAGE;
+}
 
 export default i18n;

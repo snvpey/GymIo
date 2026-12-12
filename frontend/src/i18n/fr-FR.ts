@@ -1,7 +1,6 @@
 /**
- * V1 exposes fr-FR only. Keys are business-neutral identifiers (never a
- * French string used as a business identifier) so en-US can be added later
- * without touching call sites — see src/i18n/index.ts.
+ * Reference language (GYM-182). Keys are business-neutral identifiers (never a French string used
+ * as a business identifier): every other language in src/i18n/languages.ts has exactly these keys.
  */
 export default {
   tabs: {
@@ -28,6 +27,21 @@ export default {
     retry: "Réessayer",
     close: "Fermer",
     openDetail: "Ouvre le détail",
+    validate: "Valider",
+    datePlaceholder: "jj/mm/aaaa",
+  },
+  units: {
+    kg: "kg",
+    cm: "cm",
+    min: "min",
+    hour: "h",
+    second: "s",
+  },
+  language: {
+    title: "Langue",
+    pickerTitle: "Choisis ta langue",
+    pickerIntro: "Tu pourras la changer quand tu veux dans Réglages.",
+    continue: "Continuer",
   },
   auth: {
     email: "E-mail",

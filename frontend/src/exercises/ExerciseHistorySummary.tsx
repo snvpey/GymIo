@@ -6,11 +6,12 @@ import { RowDivider, Section } from "@/components/Section";
 import { performanceService, type LastPerformance, type PersonalRecords } from "@/services/performanceService";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
-import { formatDecimal } from "@/utils/format";
+import { formatDate, formatDecimal } from "@/utils/format";
+import i18n from "@/i18n";
 
 /** "1:05" for 65 s, "45 s" under a minute. */
 export function formatSeconds(seconds: number): string {
-  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 60) return `${seconds} ${i18n.t("units.second")}`;
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   return `${minutes}:${String(rest).padStart(2, "0")}`;
@@ -18,7 +19,7 @@ export function formatSeconds(seconds: number): string {
 
 /** One set as read on a gym logbook: "60 kg × 8", "12 reps", "45 s", "20 kg × 45 s". */
 export function formatSet(set: LastPerformance["sets"][number], repsLabel: string): string | null {
-  const load = set.externalLoadKg != null && set.externalLoadKg > 0 ? `${formatDecimal(set.externalLoadKg)} kg` : null;
+  const load = set.externalLoadKg != null && set.externalLoadKg > 0 ? `${formatDecimal(set.externalLoadKg)} ${i18n.t("units.kg")}` : null;
   const effort =
     set.repetitions != null
       ? load
@@ -38,10 +39,10 @@ export function recordLines(
 ): { label: string; value: string }[] {
   const lines: { label: string; value: string }[] = [];
   if (records.maxExternalLoadKg != null && records.maxExternalLoadKg > 0) {
-    lines.push({ label: labels.maxLoad, value: `${formatDecimal(records.maxExternalLoadKg)} kg` });
+    lines.push({ label: labels.maxLoad, value: `${formatDecimal(records.maxExternalLoadKg)} ${i18n.t("units.kg")}` });
   }
   if (records.maxEstimatedOneRepMaxKg != null && records.maxEstimatedOneRepMaxKg > 0) {
-    lines.push({ label: labels.oneRepMax, value: `${formatDecimal(records.maxEstimatedOneRepMaxKg)} kg` });
+    lines.push({ label: labels.oneRepMax, value: `${formatDecimal(records.maxEstimatedOneRepMaxKg)} ${i18n.t("units.kg")}` });
   }
   if (records.maxRepetitions != null && records.maxRepetitions > 0) {
     lines.push({ label: labels.maxReps, value: `${records.maxRepetitions} ${labels.reps}` });
@@ -88,7 +89,7 @@ export function ExerciseHistorySummary({ exerciseId }: { exerciseId: string }) {
   if (lastSets.length === 0 && records.length === 0) return null;
 
   const lastDate = last
-    ? new Date(last.sessionStartedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
+    ? formatDate(last.sessionStartedAt, { day: "numeric", month: "short" })
     : null;
 
   return (

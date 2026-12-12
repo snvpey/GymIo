@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@/utils/format";
 import { useNavigation } from "@react-navigation/native";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -129,7 +130,7 @@ function FeedCard({
     setKudos((current) => ({ kudosCount: Math.max(0, current.kudosCount + (give ? 1 : -1)), viewerGaveKudos: give }));
     kudosMutation.mutate(give);
   };
-  const date = new Date(item.endedAt ?? item.startedAt).toLocaleDateString("fr-FR", {
+  const date = formatDate(item.endedAt ?? item.startedAt, {
     weekday: "short",
     day: "numeric",
     month: "short",

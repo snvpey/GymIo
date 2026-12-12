@@ -35,15 +35,16 @@ import { heatmapColors } from "@/components/body3d/bodyModel";
 import { MuscleStatistics } from "@/services/statisticsService";
 import { muscleService } from "@/services/muscleService";
 import { navigateToWorkouts } from "@/navigation/navigationRef";
-import { formatDecimal } from "@/utils/format";
+import { formatDate, formatDecimal, formatTime } from "@/utils/format";
+import i18n from "@/i18n";
 
-const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unit: string }[] = [
-  { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unit: " kg" },
-  { value: "MAX_REPETITIONS", labelKey: "performance.metricMaxReps", descriptionKey: "performance.metricMaxRepsDescription", unit: "" },
-  { value: "MAX_DURATION_SECONDS", labelKey: "performance.metricMaxDuration", descriptionKey: "performance.metricMaxDurationDescription", unit: " s" },
-  { value: "VOLUME_EXTERNAL_LOAD_KG", labelKey: "performance.metricVolumeExternal", descriptionKey: "performance.metricVolumeExternalDescription", unit: " kg" },
-  { value: "VOLUME_TOTAL_ESTIMATED_KG", labelKey: "performance.metricVolumeTotal", descriptionKey: "performance.metricVolumeTotalDescription", unit: " kg" },
-  { value: "ESTIMATED_ONE_REP_MAX_KG", labelKey: "performance.metricOneRepMax", descriptionKey: "performance.metricOneRepMaxDescription", unit: " kg" },
+const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unitKey: string | null }[] = [
+  { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unitKey: "units.kg" },
+  { value: "MAX_REPETITIONS", labelKey: "performance.metricMaxReps", descriptionKey: "performance.metricMaxRepsDescription", unitKey: null },
+  { value: "MAX_DURATION_SECONDS", labelKey: "performance.metricMaxDuration", descriptionKey: "performance.metricMaxDurationDescription", unitKey: "units.second" },
+  { value: "VOLUME_EXTERNAL_LOAD_KG", labelKey: "performance.metricVolumeExternal", descriptionKey: "performance.metricVolumeExternalDescription", unitKey: "units.kg" },
+  { value: "VOLUME_TOTAL_ESTIMATED_KG", labelKey: "performance.metricVolumeTotal", descriptionKey: "performance.metricVolumeTotalDescription", unitKey: "units.kg" },
+  { value: "ESTIMATED_ONE_REP_MAX_KG", labelKey: "performance.metricOneRepMax", descriptionKey: "performance.metricOneRepMaxDescription", unitKey: "units.kg" },
 ];
 
 // Explicit, real-colored feedback the user asked for: a weight increase reads as a warning
@@ -180,7 +181,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
                     {t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[achievement.category])}
                   </Text>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                    {achievement.threshold} {t(ACHIEVEMENT_UNIT_KEYS[achievement.category])} · {t(`achievements.tier${achievement.tier}`)}
+                    {formatDecimal(achievement.threshold)} {t(ACHIEVEMENT_UNIT_KEYS[achievement.category])} · {t(`achievements.tier${achievement.tier}`)}
                   </Text>
                 </View>
               </Card>
@@ -202,7 +203,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
           <View style={[styles.metricCard, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataWeight")}</Text>
             <Text style={{ color: tokens.textPrimary, ...typography.title, marginTop: 4 }}>
-              {weightKg != null ? formatDecimal(weightKg) : "—"} kg
+              {weightKg != null ? formatDecimal(weightKg) : "—"} {t("units.kg")}
             </Text>
             {weightDeltaKg != null && (
               <Text
@@ -212,7 +213,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
                   marginTop: 4,
                 }}>
                 {weightDeltaKg > 0 ? "+" : weightDeltaKg < 0 ? "−" : ""}
-                {formatDecimal(Math.abs(weightDeltaKg))} kg {t("performance.myDataWeightDeltaMonth")}
+                {formatDecimal(Math.abs(weightDeltaKg))} {t("units.kg")} {t("performance.myDataWeightDeltaMonth")}
               </Text>
             )}
           </View>
@@ -231,6 +232,11 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
   );
 }
 
+/** " kg" for the chart's value labels, "" for a count. */
+function chartUnit(unitKey: string | null, t: (key: string) => string): string {
+  return unitKey ? ` ${t(unitKey)}` : "";
+}
+
 const WEEKDAY_LABEL_KEYS = [
   "home.weekdayMon",
   "home.weekdayTue",
@@ -244,8 +250,8 @@ const WEEKDAY_LABEL_KEYS = [
 function formatDuration(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes} min`;
-  return `${hours} h ${String(minutes).padStart(2, "0")}`;
+  if (hours === 0) return `${minutes} ${i18n.t("units.min")}`;
+  return `${hours} ${i18n.t("units.hour")} ${String(minutes).padStart(2, "0")}`;
 }
 
 function todayKey(): string {
@@ -289,7 +295,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     enabled: !!selectedDate,
   });
   const selectedDateLabel = selectedDate
-    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
+    ? formatDate(`${selectedDate}T00:00:00`, { day: "numeric", month: "long" })
     : "";
   // Item 15: from the day-detail list, view a session's full detail, permanently delete it, or
   // exclude it from the calendar/frequency/stats without deleting it (reuses the CANCELLED
@@ -419,7 +425,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{session.workoutName}</Text>
                     <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                      {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                      {formatTime(session.startedAt, { hour: "2-digit", minute: "2-digit" })}
                       {durationMinutes != null ? ` · ${formatDuration(durationMinutes)}` : ""}
                     </Text>
                   </View>
@@ -503,9 +509,9 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
 
           {session && (
             <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.sm }}>
-              {new Date(session.startedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+              {formatDate(session.startedAt, { day: "numeric", month: "long", year: "numeric" })}
               {" · "}
-              {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              {formatTime(session.startedAt, { hour: "2-digit", minute: "2-digit" })}
               {formatEstimatedCalories(session.estimatedCalories) != null
                 ? ` · ${t("performance.sessionEstimatedCalories", { value: formatEstimatedCalories(session.estimatedCalories) })}`
                 : ""}
@@ -534,7 +540,7 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
 
 function formatSetSummary(set: SessionDetail["exercises"][number]["sets"][number], t: (key: string, options?: Record<string, unknown>) => string): string {
   const parts: string[] = [];
-  if (set.externalLoadKg != null) parts.push(`${formatSetNumber(set.externalLoadKg)} kg`);
+  if (set.externalLoadKg != null) parts.push(`${formatSetNumber(set.externalLoadKg)} ${i18n.t("units.kg")}`);
   if (set.repetitions != null) parts.push(t("performance.activityDaySetReps", { count: set.repetitions }));
   else if (set.durationSeconds != null) parts.push(t("performance.activityDaySetDuration", { seconds: set.durationSeconds }));
   return parts.length > 0 ? parts.join(" · ") : t("performance.activityDaySetEmpty");
@@ -568,7 +574,7 @@ function CalendarGrid({
   const firstWeekday = (new Date(year, month - 1, 1).getDay() + 6) % 7; // Monday = 0
   const cells: (number | null)[] = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
 
-  const monthLabel = new Date(year, month - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const monthLabel = formatDate(new Date(year, month - 1, 1), { month: "long", year: "numeric" });
   const today = todayKey();
 
   return (
@@ -828,7 +834,7 @@ function EvolutionTab({
             )}
           </View>
           {chartPoints.length >= 2 ? (
-            <LineChart points={chartPoints} unit={selectedExerciseId ? selectedMetricOption.unit : " kg"} />
+            <LineChart points={chartPoints} unit={chartUnit(selectedExerciseId ? selectedMetricOption.unitKey : "units.kg", t)} />
           ) : (
             <Text style={{ color: tokens.textSecondary, marginTop: spacing.sm }}>{t("performance.evolutionNoData")}</Text>
           )}

@@ -3,6 +3,7 @@ import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { AppSwitch } from "@/components/AppSwitch";
 import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@/utils/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -50,8 +51,8 @@ const FREE_BENEFIT_KEYS = [
   "privacy.subscriptionBenefitExport",
 ];
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+function formatConsentDate(iso: string): string {
+  return formatDate(iso, { day: "numeric", month: "long", year: "numeric" });
 }
 
 /**
@@ -211,9 +212,9 @@ export function PrivacyTab({ profile }: { profile: UserProfile }) {
                   </Text>
                   <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
                     {consent.granted && consent.grantedAt
-                      ? `${t("privacy.historyGranted")} ${formatDate(consent.grantedAt)}`
+                      ? `${t("privacy.historyGranted")} ${formatConsentDate(consent.grantedAt)}`
                       : !consent.granted && consent.revokedAt
-                        ? `${t("privacy.historyRevoked")} ${formatDate(consent.revokedAt)}`
+                        ? `${t("privacy.historyRevoked")} ${formatConsentDate(consent.revokedAt)}`
                         : t("privacy.historyNeverSet")}
                   </Text>
                 </View>

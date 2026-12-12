@@ -24,6 +24,8 @@ import { AttractButton } from "@/components/motion/AttractButton";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { DetailRow, DetailText } from "@/components/motion/SharedLayoutModal";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
+import i18n from "@/i18n";
+import { formatDecimal } from "@/utils/format";
 
 /**
  * Entry point for the previously-inert "Lier Apple Santé" stat tile on ProfileHomeScreen.
@@ -149,7 +151,7 @@ export function HealthSettings() {
               <View style={styles.dataRow}>
                 <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("health.weightLabel")}</Text>
                 <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>
-                  {weightQuery.data ? `${weightQuery.data.weightKg} kg` : t("health.noData")}
+                  {weightQuery.data ? `${formatDecimal(weightQuery.data.weightKg)} ${i18n.t("units.kg")}` : t("health.noData")}
                 </Text>
               </View>
               {weightQuery.data && (

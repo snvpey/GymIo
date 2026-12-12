@@ -14,7 +14,7 @@ import { BodyMeasurement, Sex, UserProfile, userService } from "@/services/userS
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { showAlert } from "@/utils/alert";
-import { formatDecimal } from "@/utils/format";
+import { formatDate, formatDecimal, formatTime } from "@/utils/format";
 import {
   PROFILE_CARD_PADDING,
   PROFILE_CARD_RADIUS,
@@ -22,6 +22,7 @@ import {
   PROFILE_CARD_SHADOW,
   PROFILE_SUMMARY_CARD_BG,
 } from "../profileDesign";
+import i18n from "@/i18n";
 
 // Fallback (GYM-154): "Je préfère ne pas préciser" and an unanswered question both start the
 // wheels on the neutral average, between the two others.
@@ -196,11 +197,11 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
       <View style={styles.wheelRow}>
         <View style={styles.wheelColumn}>
           <Text style={[styles.wheelLabel, { color: tokens.textSecondary }]}>{t("profile.weightKg")}</Text>
-          <WheelPicker value={weightKg ?? defaultWeightKg} onChange={setWeightKg} min={30} max={200} step={0.5} unit="kg" />
+          <WheelPicker value={weightKg ?? defaultWeightKg} onChange={setWeightKg} min={30} max={200} step={0.5} unit={t("units.kg")} />
         </View>
         <View style={styles.wheelColumn}>
           <Text style={[styles.wheelLabel, { color: tokens.textSecondary }]}>{t("profile.heightCm")}</Text>
-          <WheelPicker value={heightCm ?? defaultHeightCm} onChange={setHeightCm} min={100} max={220} step={1} unit="cm" />
+          <WheelPicker value={heightCm ?? defaultHeightCm} onChange={setHeightCm} min={100} max={220} step={1} unit={t("units.cm")} />
         </View>
       </View>
       <Button
@@ -238,28 +239,28 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
             {latest ? (
               <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
                 <Text style={styles.summaryDate}>
-                  {new Date(latest.measuredAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })},{" "}
-                  {new Date(latest.measuredAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {formatDate(latest.measuredAt, { day: "numeric", month: "long" })},{" "}
+                  {formatTime(latest.measuredAt, { hour: "2-digit", minute: "2-digit" })}
                 </Text>
                 <View style={styles.summaryRow}>
                   <View style={styles.summaryStat}>
                     <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} kg` : "—"}</Text>
-                    {formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg") && (
-                      <Text style={styles.summaryStatDelta}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg")}</Text>
+                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} ${i18n.t("units.kg")}` : "—"}</Text>
+                    {formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg")) && (
+                      <Text style={styles.summaryStatDelta}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg"))}</Text>
                     )}
                   </View>
                   <View style={styles.summaryStat}>
                     <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryHeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} cm` : "—"}</Text>
+                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} ${i18n.t("units.cm")}` : "—"}</Text>
                   </View>
                   {latest.waistCircumferenceCm != null && (
                     <View style={styles.summaryStat}>
                       <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWaist")}</Text>
-                      <Text style={styles.summaryStatValue}>{formatDecimal(latest.waistCircumferenceCm)} cm</Text>
-                      {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm") && (
+                      <Text style={styles.summaryStatValue}>{formatDecimal(latest.waistCircumferenceCm)} {t("units.cm")}</Text>
+                      {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, t("units.cm")) && (
                         <Text style={styles.summaryStatDelta}>
-                          {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm")}
+                          {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, t("units.cm"))}
                         </Text>
                       )}
                     </View>
@@ -292,10 +293,10 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                       </View>
                       <View style={{ flex: 1, gap: PROFILE_LABEL_GAP }}>
                         <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                          {m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : "—"}
+                          {m.weightKg != null ? `${formatDecimal(m.weightKg)} ${i18n.t("units.kg")}` : "—"}
                         </Text>
                         <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
-                          {new Date(m.measuredAt).toLocaleDateString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
+                          {formatDate(m.measuredAt, { weekday: "long", hour: "2-digit", minute: "2-digit" })}
                         </Text>
                       </View>
                     </View>
@@ -338,12 +339,12 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                   </View>
                   <View style={{ flex: 1, gap: PROFILE_LABEL_GAP }}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                      {[m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : null, m.heightCm != null ? `${formatDecimal(m.heightCm)} cm` : null]
+                      {[m.weightKg != null ? `${formatDecimal(m.weightKg)} ${i18n.t("units.kg")}` : null, m.heightCm != null ? `${formatDecimal(m.heightCm)} ${i18n.t("units.cm")}` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>
                     <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
-                      {new Date(m.measuredAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+                      {formatDate(m.measuredAt, { day: "numeric", month: "long", year: "numeric" })}
                     </Text>
                   </View>
                 </View>

@@ -17,13 +17,16 @@ import { userService } from "@/services/userService";
 import { AccountSettings } from "../ProfileAccountScreen";
 import { AppearanceSettings, THEME_PREFERENCE_LABEL_KEYS } from "../ProfileAppearanceScreen";
 import { HealthSettings } from "../ProfileHealthScreen";
+import { LanguageSettings } from "../ProfileLanguageScreen";
+import { appLocale } from "@/i18n";
+import { findLanguage } from "@/i18n/languages";
 import { PROFILE_CARD_RADIUS, profileScreenBackground } from "../profileDesign";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 /**
  * Réglages (GYM-131 structure, kokonutui stack-panel motion): one grouped list - Compte,
- * Apparence (with the light/dark switch inline), Apple Santé on iOS - where each row drills into
+ * Apparence (with the light/dark switch inline), Langue (GYM-182), Apple Santé on iOS - where each row drills into
  * its page inside the same panel. Replaces the three separate icons the profile hero used to have.
  */
 export function ProfileSettingsScreen() {
@@ -36,6 +39,7 @@ export function ProfileSettingsScreen() {
   const pages: Record<string, StackPanelPage> = {
     account: { title: t("profile.menuAccount"), render: () => <AccountSettings /> },
     appearance: { title: t("profile.menuAppearance"), render: () => <AppearanceSettings /> },
+    language: { title: t("language.title"), render: () => <LanguageSettings /> },
     ...(isHealthKitPlatform ? { health: { title: t("health.title"), render: () => <HealthSettings /> } } : {}),
   };
 
@@ -97,6 +101,14 @@ export function ProfileSettingsScreen() {
                   label={t("profile.menuAppearance")}
                   value={t(THEME_PREFERENCE_LABEL_KEYS[preference])}
                   pageKey="appearance"
+                  open={open}
+                />
+                <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+                <SettingsRow
+                  icon="language-outline"
+                  label={t("language.title")}
+                  value={findLanguage(appLocale())?.nativeName}
+                  pageKey="language"
                   open={open}
                 />
               </View>

@@ -1,3 +1,5 @@
+import i18n, { appLocale } from "@/i18n";
+import { LANGUAGES } from "@/i18n/languages";
 import { formatCalendarDate, formatDecimal } from "../format";
 
 const NNBSP = " ";
@@ -26,5 +28,27 @@ describe("formatDecimal", () => {
 describe("formatCalendarDate", () => {
   it("returns unparseable input unchanged", () => {
     expect(formatCalendarDate("hier")).toBe("hier");
+  });
+});
+
+describe("format helpers follow the active language (GYM-182)", () => {
+  // A second language registered for the test only, with German separators.
+  const german = { ...LANGUAGES[0], code: "de-DE", nativeName: "Deutsch", thousandsSeparator: ".", decimalSeparator: "," };
+
+  beforeAll(async () => {
+    LANGUAGES.push(german);
+    i18n.addResourceBundle("de-DE", "translation", LANGUAGES[0].translation);
+    await i18n.changeLanguage("de-DE");
+  });
+
+  afterAll(async () => {
+    LANGUAGES.splice(LANGUAGES.indexOf(german), 1);
+    await i18n.changeLanguage("fr-FR");
+  });
+
+  it("uses the separators and month names of the active language", () => {
+    expect(appLocale()).toBe("de-DE");
+    expect(formatDecimal(250000.5)).toBe("250.000,5");
+    expect(formatCalendarDate("2005-04-18")).toBe("18. April 2005");
   });
 });

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { formatDate, formatDecimal } from "@/utils/format";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -126,7 +127,7 @@ export function HomeScreen() {
         }}>
         <FadeSlideIn index={0}>
           <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>
-            {now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" })}
+            {formatDate(now, { weekday: "long", day: "numeric", month: "short" })}
           </Text>
           <TypewriterText
             text={`${t("home.greeting")}${profileQuery.data?.displayName ? `, ${profileQuery.data.displayName}` : ""}`}
@@ -253,14 +254,14 @@ export function HomeScreen() {
                     <View style={styles.recordExercise}>
                       <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{record.exerciseName}</Text>
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>
-                        {new Date(record.achievedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                        {formatDate(record.achievedAt, { day: "numeric", month: "short", year: "numeric" })}
                       </Text>
                     </View>
                     <View style={styles.recordValueColumn}>
                       <CountUpNumber
                         value={record.estimatedOneRepMaxKg}
-                        format={(n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
-                        suffix=" kg"
+                        format={(n) => formatDecimal(Math.round(n * 10) / 10)}
+                        suffix={` ${t("units.kg")}`}
                         style={[styles.recordValue, { color: tokens.textPrimary }]}
                       />
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>{t("home.vaultMetric")}</Text>

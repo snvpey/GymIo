@@ -1,4 +1,6 @@
 import type { WorkoutExerciseInput } from "@/services/workoutService";
+import i18n from "@/i18n";
+import { formatDecimal } from "@/utils/format";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -13,11 +15,11 @@ export function exerciseTargetSummary(
   const parts: string[] = [];
   const sets = exercise.targetSets;
   if (exercise.targetDurationSeconds) {
-    parts.push(sets ? `${sets} × ${exercise.targetDurationSeconds} s` : `${exercise.targetDurationSeconds} s`);
+    parts.push(sets ? `${sets} × ${exercise.targetDurationSeconds} ${i18n.t("units.second")}` : `${exercise.targetDurationSeconds} ${i18n.t("units.second")}`);
   } else if (sets || exercise.targetReps) {
     parts.push(`${sets ?? "?"} × ${exercise.targetReps ?? "?"}`);
   }
-  if (exercise.targetLoadKg) parts.push(`${exercise.targetLoadKg} kg`);
+  if (exercise.targetLoadKg) parts.push(`${formatDecimal(exercise.targetLoadKg)} ${i18n.t("units.kg")}`);
   return parts.length > 0 ? parts.join(" · ") : t("workouts.noTargets");
 }
 

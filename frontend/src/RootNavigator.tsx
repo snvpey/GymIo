@@ -12,6 +12,7 @@ import { ProfileNavigator } from "@/profile/ProfileNavigator";
 import { AuthGate } from "@/auth/AuthGate";
 import { OnboardingScreen } from "@/auth/OnboardingScreen";
 import { TermsGate } from "@/auth/TermsGate";
+import { LanguageGate } from "@/auth/LanguageGate";
 import { PermissionsIntroGate } from "@/permissions/PermissionsIntroGate";
 import { needsOnboarding, useAuthStore } from "@/auth/useAuthStore";
 import { BrandLoader } from "@/splash/BrandLoader";
@@ -113,21 +114,26 @@ export function RootNavigator() {
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       {/* Same screen as the splash (wordmark + loader), so a longer restore never shows a second screen. */}
       {status === "restoring" && <BrandLoader />}
-      {status === "unauthenticated" && <AuthGate />}
-      {status === "authenticated" && (
-        <TermsGate>
-          {/* GYM-161: an account just created by Apple or Google sees only the onboarding. */}
-          {onboarding ? (
-            <OnboardingScreen />
-          ) : (
-            // GYM-160: the permissions intro, once per device, before the first screen of the app.
-            <PermissionsIntroGate>
-              <TopBanners>
-                <MainTabs />
-              </TopBanners>
-            </PermissionsIntroGate>
+      {status !== "restoring" && (
+        // GYM-182: the language is picked on first launch, before the sign-in.
+        <LanguageGate>
+          {status === "unauthenticated" && <AuthGate />}
+          {status === "authenticated" && (
+            <TermsGate>
+              {/* GYM-161: an account just created by Apple or Google sees only the onboarding. */}
+              {onboarding ? (
+                <OnboardingScreen />
+              ) : (
+                // GYM-160: the permissions intro, once per device, before the first screen of the app.
+                <PermissionsIntroGate>
+                  <TopBanners>
+                    <MainTabs />
+                  </TopBanners>
+                </PermissionsIntroGate>
+              )}
+            </TermsGate>
           )}
-        </TermsGate>
+        </LanguageGate>
       )}
     </NavigationContainer>
   );
