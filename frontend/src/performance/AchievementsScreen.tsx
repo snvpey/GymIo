@@ -19,6 +19,7 @@ import {
   achievementService,
 } from "@/services/achievementService";
 import { formatDecimal } from "@/utils/format";
+import { AchievementIcon } from "@/components/AchievementIcon";
 
 const CATEGORY_ORDER: AchievementCategory[] = [
   "WORKOUT_COUNT",
@@ -96,17 +97,8 @@ function CategorySection({ category, achievements }: { category: AchievementCate
             <View key={achievement.code}>
               {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
               <View style={styles.row}>
-                <View
-                  style={[
-                    styles.medalBadge,
-                    { backgroundColor: achievement.unlocked ? `${categoryColor}33` : tokens.surfaceSecondary },
-                  ]}>
-                  <Ionicons
-                    name={achievement.unlocked ? "medal" : "medal-outline"}
-                    size={20}
-                    color={achievement.unlocked || isNextGoal ? categoryColor : tokens.textTertiary}
-                  />
-                </View>
+                {/* GYM-180: the category's own badge, switched off until the tier is unlocked. */}
+                <AchievementIcon category={achievement.category} tier={achievement.tier} unlocked={achievement.unlocked} size={36} />
                 <View style={styles.rowBody}>
                   <View style={styles.rowLine}>
                     <Text
@@ -171,5 +163,4 @@ const styles = StyleSheet.create({
   progressTrack: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
   progressFill: { height: "100%", borderRadius: radius.md },
   toggle: { flexDirection: "row", alignItems: "center", minHeight: 44 },
-  medalBadge: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

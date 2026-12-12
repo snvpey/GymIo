@@ -24,8 +24,10 @@ import {
   ACHIEVEMENT_CATEGORY_COLORS,
   ACHIEVEMENT_CATEGORY_LABEL_KEYS,
   ACHIEVEMENT_UNIT_KEYS,
+  Achievement,
   achievementService,
 } from "@/services/achievementService";
+import { AchievementIcon } from "@/components/AchievementIcon";
 import { SessionDetail, SessionSummary, sessionService } from "@/services/sessionService";
 import { formatEstimatedCalories, monthBounds } from "@/utils/calories";
 import { AchievementsScreen } from "./AchievementsScreen";
@@ -138,6 +140,8 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
   const { tokens } = useTheme();
   const navigation = useNavigation<any>();
   const summaryQuery = useQuery({ queryKey: ["achievements-summary"], queryFn: achievementService.getSummary });
+  // GYM-180: every tier, to show how far the next one is on each card (same query as the Succès screen).
+  const achievementsQuery = useQuery({ queryKey: ["achievements"], queryFn: achievementService.getAll });
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const bodyHistoryQuery = useQuery({ queryKey: ["body-history-mydata"], queryFn: userService.getBodyMeasurementHistory });
 
@@ -171,17 +175,28 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
         {summaryQuery.data && summaryQuery.data.highestUnlockedPerCategory.length > 0 ? (
           summaryQuery.data.highestUnlockedPerCategory.map((achievement) => {
             const categoryColor = ACHIEVEMENT_CATEGORY_COLORS[achievement.category];
+            const nextTier = nextTierOf(achievement, achievementsQuery.data);
+            const progress = nextTier ? Math.min(1, nextTier.currentValue / nextTier.threshold) : 1;
             return (
               <Card key={achievement.code} style={styles.achievementCard}>
-                <View style={[styles.achievementBadge, { backgroundColor: `${categoryColor}33` }]}>
-                  <Ionicons name="ribbon" size={20} color={categoryColor} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
-                    {t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[achievement.category])}
-                  </Text>
+                <AchievementIcon category={achievement.category} tier={achievement.tier} unlocked size={44} />
+                <View style={styles.achievementBody}>
+                  <View style={styles.achievementTitleRow}>
+                    <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600", flex: 1 }} numberOfLines={1}>
+                      {t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[achievement.category])}
+                    </Text>
+                    <Text style={{ color: categoryColor, ...typography.caption, fontWeight: "600" }}>
+                      {t(`achievements.tier${achievement.tier}`)}
+                    </Text>
+                  </View>
+                  {/* Progress toward the next tier; a category already at its last tier shows a full bar. */}
+                  <View style={[styles.achievementTrack, { backgroundColor: tokens.surfaceSecondary }]}>
+                    <View style={[styles.achievementFill, { backgroundColor: categoryColor, width: `${progress * 100}%` }]} />
+                  </View>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                    {formatDecimal(achievement.threshold)} {t(ACHIEVEMENT_UNIT_KEYS[achievement.category])} · {t(`achievements.tier${achievement.tier}`)}
+                    {nextTier
+                      ? `${formatDecimal(nextTier.currentValue)} / ${formatDecimal(nextTier.threshold)} ${t(ACHIEVEMENT_UNIT_KEYS[achievement.category])}`
+                      : `${formatDecimal(achievement.currentValue)} ${t(ACHIEVEMENT_UNIT_KEYS[achievement.category])}`}
                   </Text>
                 </View>
               </Card>
@@ -229,6 +244,16 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
         </View>
       </FadeSlideIn>
     </>
+  );
+}
+
+/** GYM-180: the first locked tier of the same category, or null when every tier is unlocked or not loaded yet. */
+function nextTierOf(unlocked: Achievement, all: Achievement[] | undefined): Achievement | null {
+  if (!all) return null;
+  return (
+    all
+      .filter((a) => a.category === unlocked.category && !a.unlocked)
+      .sort((a, b) => a.threshold - b.threshold)[0] ?? null
   );
 }
 
@@ -1027,6 +1052,10 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: typography.body.fontSize },
   filterRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
   achievementCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  achievementBody: { flex: 1, gap: 6 },
+  achievementTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  achievementTrack: { height: 4, borderRadius: radius.pill, overflow: "hidden" },
+  achievementFill: { height: "100%", borderRadius: radius.pill },
   achievementBadge: {
     width: 40,
     height: 40,
