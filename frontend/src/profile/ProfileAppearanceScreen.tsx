@@ -7,7 +7,7 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { parseHex, radius, spacing } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ThemeSwitch } from "@/components/motion/ThemeSwitch";
-import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS } from "./profileDesign";
 
 const THEME_OPTIONS: { value: ThemePreference; icon: keyof typeof Ionicons.glyphMap; labelKey: string; descriptionKey: string }[] = [
   { value: "automatic", icon: "phone-portrait-outline", labelKey: "profile.appearanceAutomatic", descriptionKey: "profile.appearanceSystemDescription" },
@@ -111,16 +111,16 @@ export function AppearanceSettings() {
       <FadeSlideIn index={4}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("profile.appearancePreviewTitle")}</Text>
         {/* GYM-181: the preview uses the live tokens, shades included, so every theme can be judged here. */}
-        <View testID="appearance-preview" style={[styles.previewCard, { backgroundColor: preference === "custom" ? tokens.surface : PROFILE_SUMMARY_CARD_BG }]}>
+        <View testID="appearance-preview" style={[styles.previewCard, { backgroundColor: tokens.surface }]}>
           <View style={styles.previewTopRow}>
-            <Text style={[styles.previewTitle, preference === "custom" && { color: tokens.textPrimary }]}>{t("profile.appearancePreviewSession")}</Text>
-            <Text style={[styles.previewMeta, preference === "custom" && { color: tokens.textSecondary }]}>{`42 ${t("units.min")}`}</Text>
+            <Text style={[styles.previewTitle, { color: tokens.textPrimary }]}>{t("profile.appearancePreviewSession")}</Text>
+            <Text style={[styles.previewMeta, { color: tokens.textSecondary }]}>{`42 ${t("units.min")}`}</Text>
           </View>
-          <View style={[styles.previewInnerCard, preference === "custom" && { backgroundColor: tokens.surfaceRaised }]}>
+          <View style={[styles.previewInnerCard, { backgroundColor: tokens.surfaceRaised }]}>
             <View style={[styles.previewIndicator, { backgroundColor: tokens.accent }]} />
             <View style={styles.previewTextColumn}>
-              <Text style={[styles.previewInnerTitle, preference === "custom" && { color: tokens.textPrimary }]}>{t("profile.appearancePreviewWorkout")}</Text>
-              <Text style={[styles.previewInnerMeta, preference === "custom" && { color: tokens.textSecondary }]}>{t("profile.appearancePreviewMeta")}</Text>
+              <Text style={[styles.previewInnerTitle, { color: tokens.textPrimary }]}>{t("profile.appearancePreviewWorkout")}</Text>
+              <Text style={[styles.previewInnerMeta, { color: tokens.textSecondary }]}>{t("profile.appearancePreviewMeta")}</Text>
             </View>
           </View>
           <View style={styles.previewShades}>
@@ -215,13 +215,13 @@ const styles = StyleSheet.create({
   radioInner: { width: 8, height: 8, borderRadius: radius.pill },
   previewCard: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   previewTopRow: { flexDirection: "row", justifyContent: "space-between" },
-  previewTitle: { color: "#ffffff", fontSize: 13 },
-  previewMeta: { color: "#AEAEB2", fontSize: 12 },
-  previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#292a2e", borderRadius: radius.md, padding: spacing.md },
+  previewTitle: { fontSize: 13 },
+  previewMeta: { fontSize: 12 },
+  previewInnerCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.md, padding: spacing.md },
   previewIndicator: { width: 42, height: 64, borderRadius: radius.md },
   previewTextColumn: { gap: 6, flex: 1 },
-  previewInnerTitle: { color: "#ffffff", fontSize: 15 },
-  previewInnerMeta: { color: "#AEAEB2", fontSize: 12 },
+  previewInnerTitle: { fontSize: 15 },
+  previewInnerMeta: { fontSize: 12 },
   previewShades: { flexDirection: "row", gap: spacing.xs },
   previewShade: { flex: 1, height: 10, borderRadius: radius.pill },
   pickerCard: { padding: PROFILE_CARD_PADDING, gap: spacing.md },

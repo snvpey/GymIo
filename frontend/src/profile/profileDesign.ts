@@ -16,18 +16,13 @@ export const PROFILE_CARD_RADIUS = 20; // GYM-137: same as radius.lg (cards)
 export const PROFILE_CARD_PADDING = spacing.lg;
 export const PROFILE_ROW_PADDING_VERTICAL = spacing.md;
 export const PROFILE_LABEL_GAP = spacing.xs;
-export const PROFILE_SUMMARY_CARD_BG = "#1d1d1f";
 
-// The dark "Hero" card (avatar/name/stats, shared by the Confidentialité/Mensurations/Identité
-// tabs screen) and Compte's dark option cards use lighter tints than the rest of the app's
-// error/success tokens so they stay legible on a near-black background - same idea as
-// PROFILE_SUMMARY_CARD_BG's own "#79a9ff" link color already used in MeasurementsTab.
-export const PROFILE_POSITIVE_DELTA_ON_DARK = "#5dd39e";
-export const PROFILE_SURFACE_ON_DARK = "#2c2c2e";
+// GYM-189: the Hero card and the summary cards (Profil, Mensurations, Santé) used to stay dark in
+// every theme; they now use the theme tokens (surface, textPrimary, accent) like the other cards.
 
 // Figma's "Analyse musculaire" gauge colors (Performance > Évolution) - the top-ranked muscle
-// gets the warm red/orange, the next two get amber. Not tied to light/dark mode since the card
-// itself is always the dark PROFILE_SUMMARY_CARD_BG-style surface in both themes.
+// gets the warm red/orange, the next two get amber. A color scale (more or less worked), so it
+// stays the same in every theme.
 export const MUSCLE_GAUGE_COLORS = ["#ff6b57", "#f5b84b", "#f5b84b"] as const;
 
 // RN has no CSS box-shadow - this is the iOS (shadow*) + Android (elevation) translation of the

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, ViewStyle } from "react-native";
 import { SwitchLoader } from "./motion/SwitchLoader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
+import { ON_DANGER } from "@/theme/fixedColors";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive" | "plain";
 
@@ -42,7 +43,7 @@ export function Button({
     variant === "primary"
       ? tokens.onAccent
       : variant === "destructive"
-        ? "#FFFFFF" // error stays red in both themes, so its text stays white regardless of onAccent
+        ? ON_DANGER // error stays red in both themes, so its text stays white regardless of onAccent
         : variant === "secondary"
           ? tokens.textPrimary
           : tokens.accent;

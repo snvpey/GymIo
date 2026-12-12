@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, StyleSheet } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { isReducedMotion } from "@/hooks/useReducedMotion";
+import { SHADOW_COLOR, SWITCH_THUMB_OFF } from "@/theme/fixedColors";
+import { mix } from "@/theme/tokens";
 
 const TRACK_WIDTH = 51;
 const TRACK_HEIGHT = 31;
@@ -29,7 +31,7 @@ export function AppSwitch({
   testID?: string;
   accessibilityLabel?: string;
 }) {
-  const { tokens, mode } = useTheme();
+  const { tokens } = useTheme();
   const progress = useRef(new Animated.Value(value ? 1 : 0)).current;
 
   useEffect(() => {
@@ -40,7 +42,8 @@ export function AppSwitch({
     Animated.timing(progress, { toValue: value ? 1 : 0, duration: 220, easing: EASE_OUT, useNativeDriver: true }).start();
   }, [value, progress]);
 
-  const offTrack = mode === "dark" ? "#39393D" : "#E9E9EA";
+  // GYM-189: a grey step between the card and the text, like the iOS off track, in every theme.
+  const offTrack = mix(tokens.surface, tokens.textPrimary, 0.12);
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [0, THUMB_TRAVEL] });
 
   return (
@@ -57,7 +60,7 @@ export function AppSwitch({
       <Animated.View
         style={[
           styles.thumb,
-          { backgroundColor: value ? tokens.onAccent : "#FFFFFF", transform: [{ translateX }] },
+          { backgroundColor: value ? tokens.onAccent : SWITCH_THUMB_OFF, transform: [{ translateX }] },
         ]}
       />
     </Pressable>
@@ -80,7 +83,7 @@ const styles = StyleSheet.create({
     width: THUMB_SIZE,
     height: THUMB_SIZE,
     borderRadius: THUMB_SIZE / 2,
-    shadowColor: "#000000",
+    shadowColor: SHADOW_COLOR,
     shadowOpacity: 0.2,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },

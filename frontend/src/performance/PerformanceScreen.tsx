@@ -40,6 +40,7 @@ import { navigateToWorkouts } from "@/navigation/navigationRef";
 import { formatDate, formatDecimal, formatTime } from "@/utils/format";
 import i18n from "@/i18n";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
+import { scrim } from "@/theme/fixedColors";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unitKey: string | null }[] = [
   { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unitKey: "units.kg" },
@@ -59,6 +60,9 @@ const WEIGHT_LOSS_COLOR = "#34C759";
 // couleur sur la maquette, ajoute-les"), so it's kept distinct from WEIGHT_LOSS_COLOR even
 // though both read as "good news green" for the same reason.
 const TRAINED_DAY_COLOR = "#5dd39e";
+// GYM-189: low end of the muscle heatmap (least worked muscle), a muted warm brown that leads to
+// MUSCLE_GAUGE_COLORS[0]; part of the color scale, like the gauges.
+const MUSCLE_HEAT_LOW_COLOR = "#5b4a46";
 
 type PerformanceTab = "myData" | "activity" | "evolution";
 
@@ -983,7 +987,7 @@ function Muscle3DModal({
     () =>
       heatmapColors(
         Object.fromEntries(stats.map((stat) => [stat.muscleCode, stat.weightedVolumeKg])),
-        "#5b4a46",
+        MUSCLE_HEAT_LOW_COLOR,
         MUSCLE_GAUGE_COLORS[0],
       ),
     [stats],
@@ -1069,7 +1073,7 @@ const styles = StyleSheet.create({
   achievementsAccessCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   dayCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   dayCardMenuButton: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center" },
+  modalOverlay: { flex: 1, backgroundColor: scrim(0.5), justifyContent: "center", alignItems: "center" },
   modalCard: { width: "88%", maxHeight: "75%", borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
   modalHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs },
   closeButton: { width: 30, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },

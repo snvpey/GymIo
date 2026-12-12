@@ -5,6 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { radius, spacing } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { APPLE_HEALTH_PINK } from "@/theme/fixedColors";
+import { useTheme } from "@/theme/ThemeProvider";
 
 const PARTICLES = 16;
 
@@ -21,9 +23,9 @@ export function AttractButton({
   icon = "heart",
   loading,
   disabled,
-  particleColor = "#FF375F",
-  background = "#FFFFFF",
-  foreground = "#000000",
+  particleColor = APPLE_HEALTH_PINK,
+  background,
+  foreground,
 }: {
   label: string;
   onPress: () => void;
@@ -34,6 +36,10 @@ export function AttractButton({
   background?: string;
   foreground?: string;
 }) {
+  // GYM-189: by default the button follows the theme (accent background, its readable text color).
+  const { tokens } = useTheme();
+  const buttonBackground = background ?? tokens.accent;
+  const buttonForeground = foreground ?? tokens.onAccent;
   const reducedMotion = useReducedMotion();
   const attract = useRef(new Animated.Value(0)).current;
   const drift = useRef(new Animated.Value(0)).current;
@@ -133,13 +139,13 @@ export function AttractButton({
           disabled={disabled || loading}
           accessibilityRole="button"
           accessibilityState={{ disabled: !!disabled, busy: !!loading }}
-          style={[styles.button, { backgroundColor: background }, disabled && styles.disabled]}>
+          style={[styles.button, { backgroundColor: buttonBackground }, disabled && styles.disabled]}>
           {loading ? (
-            <SwitchLoader color={foreground} background={background} size={18} />
+            <SwitchLoader color={buttonForeground} background={buttonBackground} size={18} />
           ) : (
             <Ionicons name={icon} size={18} color={particleColor} />
           )}
-          <Text style={[styles.label, { color: foreground }]} numberOfLines={1}>
+          <Text style={[styles.label, { color: buttonForeground }]} numberOfLines={1}>
             {label}
           </Text>
         </Pressable>

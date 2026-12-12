@@ -17,6 +17,7 @@ import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
 import { GeneratedAvatarFace, UserAvatar } from "./UserAvatar";
 import { decodeGeneratedAvatar, encodeGeneratedAvatar } from "./generatedAvatar";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 const COIN = 168;
 const STRIP = 5;
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
     borderRadius: COIN / 2,
     overflow: "hidden",
     borderWidth: 3,
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.2,
     shadowRadius: 18,

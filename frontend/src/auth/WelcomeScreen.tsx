@@ -14,6 +14,7 @@ import { GoogleSignInButton } from "./google/GoogleSignInButton";
 import { AppleSignInButton } from "./apple/AppleSignInButton";
 import type { AppleCredentialInput } from "@/services/authService";
 import { accountErrorMessage } from "./accountErrors";
+import { ON_MEDIA, VIDEO_BACKDROP, scrim } from "@/theme/fixedColors";
 
 // The brand reel - a dark and a light cut, picked per theme mode (see `themeMode` below).
 const BACKGROUND_VIDEO_DARK = require("../../assets/videos/welcome-dark.mp4");
@@ -22,6 +23,12 @@ const BACKGROUND_VIDEO_LIGHT = require("../../assets/videos/welcome-light.mp4");
 // On top of the 0.35 full-screen scrim: keeps the white labels >= 4.5:1 on the brightest frame of
 // the light reel (measured 3.25:1 without it, ~8:1 with it).
 const ACTIONS_SCRIM_OPACITY = 0.45;
+// GYM-189: the welcome screen sits on a video before any theme is chosen: white sign-in pills
+// (the Apple "white" button style) with black text, a black gradient behind the actions.
+const PILL_BACKGROUND = "#FFFFFF";
+const PILL_TEXT = "#000000";
+const SCRIM_COLOR = "#000000";
+const DEV_LABEL_COLOR = "rgba(255,255,255,0.6)";
 
 // admin@gymio.app seed account (012-demo-account-seed.yaml) — ~6 months of realistic history,
 // only ever present in the dev Liquibase context. Button itself is __DEV__-gated below.
@@ -83,7 +90,7 @@ export function WelcomeScreen() {
       testID={testID}
       onPress={onPress}
       style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={19} color="#000000" />
+      <Ionicons name={icon} size={19} color={PILL_TEXT} />
       <Text numberOfLines={1} style={styles.pillButtonLabel}>
         {label}
       </Text>
@@ -110,9 +117,9 @@ export function WelcomeScreen() {
       <Svg pointerEvents="none" style={styles.actionsScrim} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="welcomeActionsScrim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="0.45" stopColor="#000000" stopOpacity={ACTIONS_SCRIM_OPACITY} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={ACTIONS_SCRIM_OPACITY} />
+            <Stop offset="0" stopColor={SCRIM_COLOR} stopOpacity={0} />
+            <Stop offset="0.45" stopColor={SCRIM_COLOR} stopOpacity={ACTIONS_SCRIM_OPACITY} />
+            <Stop offset="1" stopColor={SCRIM_COLOR} stopOpacity={ACTIONS_SCRIM_OPACITY} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#welcomeActionsScrim)" />
@@ -156,10 +163,10 @@ export function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000000" },
+  container: { flex: 1, backgroundColor: VIDEO_BACKDROP },
   // Buttons/text sit on a video, not app chrome, so they intentionally use fixed white/black
   // rather than theme tokens — matches the reference regardless of light/dark preference.
-  scrim: { backgroundColor: "rgba(0,0,0,0.35)" },
+  scrim: { backgroundColor: scrim(0.35) },
   actionsScrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: "45%" },
   content: {
     flex: 1,
@@ -168,19 +175,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   hero: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xxl },
-  wordmark: { color: "#FFFFFF", ...typography.largeTitle, fontSize: 44, fontWeight: "800", letterSpacing: 0.5 },
-  tagline: { color: "#FFFFFF", ...typography.headline, textAlign: "center" },
+  wordmark: { color: ON_MEDIA, ...typography.largeTitle, fontSize: 44, fontWeight: "800", letterSpacing: 0.5 },
+  tagline: { color: ON_MEDIA, ...typography.headline, textAlign: "center" },
   pillButton: {
     width: "100%",
     height: 56,
     borderRadius: radius.pill,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: PILL_BACKGROUND,
     alignItems: "center",
     justifyContent: "center",
   },
   socialButton: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg },
-  pillButtonLabel: { color: "#000000", fontSize: 15, fontWeight: "700", flexShrink: 1 },
+  pillButtonLabel: { color: PILL_TEXT, fontSize: 15, fontWeight: "700", flexShrink: 1 },
   pressed: { opacity: 0.85 },
   devRow: { width: "100%", alignItems: "center", paddingTop: spacing.md },
-  devLabel: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "600" },
+  devLabel: { color: DEV_LABEL_COLOR, fontSize: 12, fontWeight: "600" },
 });

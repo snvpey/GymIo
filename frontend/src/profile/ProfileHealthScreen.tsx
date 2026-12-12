@@ -23,9 +23,10 @@ import {
 import { AttractButton } from "@/components/motion/AttractButton";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { DetailRow, DetailText } from "@/components/motion/SharedLayoutModal";
-import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "./profileDesign";
 import i18n from "@/i18n";
 import { formatDecimal } from "@/utils/format";
+import { APPLE_HEALTH_PINK } from "@/theme/fixedColors";
 
 /**
  * Entry point for the previously-inert "Lier Apple Santé" stat tile on ProfileHomeScreen.
@@ -119,20 +120,20 @@ export function HealthSettings() {
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
         <FadeSlideIn index={0}>
-          <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
+          <View style={[styles.summaryCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
             <View style={styles.summaryIconRow}>
-              <Ionicons name="logo-apple" size={20} color="#ffffff" />
-              <Text style={styles.summaryTitle}>{t("health.title")}</Text>
+              <Ionicons name="logo-apple" size={20} color={tokens.textPrimary} />
+              <Text style={[styles.summaryTitle, { color: tokens.textPrimary }]}>{t("health.title")}</Text>
             </View>
-            <Text style={styles.summaryIntro}>{t("health.introShort")}</Text>
+            <Text style={[styles.summaryIntro, { color: tokens.textSecondary }]}>{t("health.introShort")}</Text>
             {/* Particles drawn into the button while pressed / while the permission sheet is up. */}
             <AttractButton
               label={authRequested ? t("health.reconnectAction") : t("health.connectAction")}
               onPress={() => authorizeMutation.mutate()}
               loading={authorizeMutation.isPending}
-              particleColor="#FF375F"
-              background="#FFFFFF"
-              foreground="#000000"
+              particleColor={APPLE_HEALTH_PINK}
+              background={tokens.accent}
+              foreground={tokens.onAccent}
             />
           </View>
         </FadeSlideIn>
@@ -227,8 +228,8 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   summaryIconRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  summaryTitle: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
-  summaryIntro: { color: "#AEAEB2", fontSize: 13, lineHeight: 18 },
+  summaryTitle: { fontSize: 15, fontWeight: "700" },
+  summaryIntro: { fontSize: 13, lineHeight: 18 },
   connectButton: { marginTop: spacing.sm },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },

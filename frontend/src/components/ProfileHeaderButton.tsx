@@ -13,6 +13,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { UserAvatar } from "./avatar/UserAvatar";
 import { ThemeSwitch } from "./motion/ThemeSwitch";
 import { useDeviceInsets } from "./TopBanners";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 const ICON_SIZE = 32;
 const TOP_OFFSET = spacing.sm;
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.sm,
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.18,
     shadowRadius: 24,

@@ -6,6 +6,7 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { AvailabilityStatus } from "@/hooks/useAvailabilityCheck";
 import { useTranslation } from "react-i18next";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 /**
  * Shared building blocks for the Login/Register screens (Figma "login page" canvas, node 73:22 -
@@ -21,7 +22,7 @@ import { useTranslation } from "react-i18next";
 const CONTRAST_GRAY = "#8E8E93";
 
 const PILL_SHADOW = {
-  shadowColor: "#000",
+  shadowColor: SHADOW_COLOR,
   shadowOffset: { width: 0, height: 12 },
   shadowOpacity: 0.4,
   shadowRadius: 28,

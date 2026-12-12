@@ -55,6 +55,7 @@ import { pickImageFromLibrary, pickVideoOrGifFromLibrary } from "@/services/medi
 import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
+import { MEDIA_BACKDROP, TIER_BADGE_COLOR } from "@/theme/fixedColors";
 
 const TIER_LABEL_KEYS: Record<number, string> = {
   1: "exercises.matchTier1",
@@ -66,7 +67,6 @@ const TIER_LABEL_KEYS: Record<number, string> = {
 
 // Same amber Figma uses for every match-quality badge in the name-search panel (19:404),
 // regardless of tier — a single fixed accent, not a per-tier color scale.
-const TIER_BADGE_COLOR = "#F5B84B";
 
 /** Stable empty body map selection for the name-only search modal. */
 const NO_SELECTION: Record<string, MuscleSelectionState> = {};
@@ -872,7 +872,7 @@ export function CreateExerciseForm({
 const styles = StyleSheet.create({
   detailScroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
   detailName: { fontSize: 34, fontWeight: "700", lineHeight: 41 },
-  mediaFrame: { backgroundColor: "#FFFFFF", borderRadius: radius.lg, overflow: "hidden", height: 260, alignItems: "center", justifyContent: "center" },
+  mediaFrame: { backgroundColor: MEDIA_BACKDROP, borderRadius: radius.lg, overflow: "hidden", height: 260, alignItems: "center", justifyContent: "center" },
   mediaImage: { width: "100%", height: "100%" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
   tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
