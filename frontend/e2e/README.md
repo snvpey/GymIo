@@ -34,6 +34,24 @@ Variables utiles :
 - `E2E_BASE_URL` (défaut `http://localhost:8081`) : URL du build web.
 - `E2E_SKIP_DEMO_LOGIN=1` : saute le test du compte démo (base sans seed dev).
 
+## Captures sur toutes les tailles d'iPhone (GYM-194)
+
+`screens.spec.ts` ouvre chaque écran principal sur 7 tailles d'iPhone (SE, 13 mini, 14, 16, 17 Pro,
+16 Plus, 17 Pro Max), en thème clair et sombre, et enregistre une capture par écran dans
+`test-results/screens/<iPhone>-<thème>/`. Il vérifie aussi que rien ne dépasse en largeur et que
+l'API simulée répond à tous les appels.
+
+Pas besoin du backend : `support/mockApi.ts` répond à la place de l'API (compte neuf, profil rempli,
+aucune séance).
+
+```bash
+cd frontend
+npx playwright test --project=iphone-screens
+```
+
+Limite : c'est le rendu web (Chromium), pas iOS. Les polices, `adjustsFontSizeToFit` (ignoré sur le
+web) et le clavier diffèrent un peu : un doute se vérifie sur le simulateur iOS ou un iPhone.
+
 ## Points techniques
 
 - **CORS** : le build web (:8081) appelle l'API sur une autre origine (:8080) et le backend n'a pas
