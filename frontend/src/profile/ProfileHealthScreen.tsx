@@ -9,7 +9,6 @@ import { radius, spacing } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { SettingsLink } from "@/components/SettingsLink";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { userService } from "@/services/userService";
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
@@ -51,7 +50,6 @@ export function HealthSettings() {
   const queryClient = useQueryClient();
 
   const [authRequested, setAuthRequested] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
   const [importSubmittedAt, setImportSubmittedAt] = useState(0);
 
   const stepsQuery = useQuery({
@@ -90,7 +88,6 @@ export function HealthSettings() {
       setPendingWeight(null);
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile", "bodyMeasurementHistory"] });
-      setShowSuccess(true);
     },
     onError: (error, input) => {
       if (error instanceof ApiError && error.problem.errorCode === BODY_DATA_CONSENT_REQUIRED_ERROR) {
@@ -219,7 +216,6 @@ export function HealthSettings() {
         </FadeSlideIn>
       </ScrollView>
 
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }

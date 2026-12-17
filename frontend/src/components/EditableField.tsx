@@ -4,14 +4,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
 import { useTranslation } from "react-i18next";
+import { Button } from "./Button";
+import { ProcessStatus, StatusButton } from "./motion/StatusButton";
 
 // Field-row label: semibold, sentence case (GYM-135 dropped the tracked ALL CAPS of the Figma
 // mockup). Only used by the Profile tabs (IdentityTab and friends).
 
 /**
- * Shows a field as read-only (label + value + pencil) until the user asks to edit it;
- * editing then shows `children` (the field-specific editor) with a confirm/cancel pair.
- * Data is always shown in consultation mode first — never straight into an editable input.
+ * Shows a field as read-only (label + value + chevron) until the user asks to edit it;
+ * editing then shows `children` (the field-specific editor) with "Annuler" and "Enregistrer".
+ * Data is always shown in consultation mode first, never straight into an editable input.
+ *
+ * GYM-193: the save button is the app's one StatusButton (loading, then "Enregistré" with the
+ * check), so saving a field looks like every other update in the app. The parent closes the field
+ * once `status` has shown "success".
  */
 export function EditableField({
   label,
@@ -20,6 +26,7 @@ export function EditableField({
   onStartEdit,
   onConfirm,
   onCancel,
+  status = "idle",
   children,
 }: {
   label: string;
@@ -28,6 +35,8 @@ export function EditableField({
   onStartEdit: () => void;
   onConfirm: () => void;
   onCancel: () => void;
+  /** State of the save request, shown in the save button. */
+  status?: ProcessStatus;
   children?: React.ReactNode;
 }) {
   const { tokens } = useTheme();
@@ -51,13 +60,28 @@ export function EditableField({
     <View style={styles.editingBlock}>
       <Text style={[styles.label, { color: tokens.textSecondary, marginBottom: spacing.sm }]}>{label}</Text>
       {children}
-      <View style={styles.confirmRow}>
-        <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel={t("common.cancel")} style={styles.actionTarget}>
-          <Text style={{ color: tokens.error, fontSize: 17, fontWeight: "600" }}>✕</Text>
-        </Pressable>
-        <Pressable onPress={onConfirm} accessibilityRole="button" accessibilityLabel={t("common.validate")} style={styles.actionTarget}>
-          <Ionicons name="checkmark-circle" size={28} color={tokens.success} />
-        </Pressable>
+      <View style={styles.actionsRow}>
+        <View style={styles.action}>
+          <Button
+            testID="editable-field-cancel"
+            label={t("common.cancel")}
+            variant="secondary"
+            onPress={onCancel}
+            disabled={status === "loading" || status === "success"}
+          />
+        </View>
+        <View style={styles.action}>
+          <StatusButton
+            testID="editable-field-save"
+            fullWidth
+            status={status}
+            onPress={onConfirm}
+            label={t("common.save")}
+            loadingLabel={t("common.saving")}
+            successLabel={t("common.saved")}
+            errorLabel={t("common.retry")}
+          />
+        </View>
       </View>
     </View>
   );
@@ -76,7 +100,6 @@ const styles = StyleSheet.create({
   editingBlock: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   // Same label style in read and edit mode, so a row doesn't change look when it opens (GYM-144).
   label: { fontSize: 13, fontWeight: "600" },
-  confirmRow: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
-  // 44x44 minimum touch target around the small cancel/confirm glyphs (GYM-144).
-  actionTarget: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  actionsRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  action: { flex: 1 },
 });

@@ -3,14 +3,12 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing } from "@/theme/tokens";
-import { Button } from "@/components/Button";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { Chip } from "@/components/Chip";
 import { EditableField } from "@/components/EditableField";
 import { AuthChoiceRow } from "@/auth/AuthUI";
 import { DateInput } from "@/components/DateInput";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
-import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
+import { useProcessStatus } from "@/components/motion/StatusButton";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { ExperienceLevel, Sex, UpdateProfileInput, UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_ROW_PADDING_VERTICAL } from "../profileDesign";
@@ -22,6 +20,9 @@ import { appLocale } from "@/i18n";
 import { findLanguage } from "@/i18n/languages";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
+
+/** How long "Enregistré" stays in the save button before the field closes. */
+const SUCCESS_VISIBLE_MS = 900;
 
 // GYM-154: the body, not a gender. A never answered question shows "Non précisé".
 const SEX_OPTIONS: { value: Sex; labelKey: string }[] = [
@@ -69,7 +70,6 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
     declaredLevel: profile.declaredLevel,
   });
   const [editingField, setEditingField] = useState<FieldKey | null>(null);
-  const [showSuccess, setShowSuccess] = useState(false);
   const snapshot = useRef<UpdateProfileInput | null>(null);
 
   const lastProfileId = useRef<string | null>(null);
@@ -91,13 +91,15 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
     mutationFn: (input: UpdateProfileInput) => userService.updateProfile(input),
     onSuccess: (updated) => {
       queryClient.setQueryData(["profile"], updated);
-      setEditingField(null);
-      setShowSuccess(true);
     },
   });
 
+  // The field whose save is in flight or just finished: its button alone shows the save state.
+  const [savingField, setSavingField] = useState<FieldKey | null>(null);
+
   const startEdit = (field: FieldKey) => {
     snapshot.current = { ...values };
+    setSavingField(null);
     setEditingField(field);
   };
 
@@ -109,9 +111,29 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
   const [savedAt, setSavedAt] = useState(0);
   const saveStatus = useProcessStatus({ ...updateMutation, submittedAt: savedAt });
   const save = () => {
+    setSavingField(editingField);
     setSavedAt(Date.now());
     updateMutation.mutate(values);
   };
+
+  // GYM-193: the field stays open long enough to show "Enregistré" in its save button, then closes.
+  useEffect(() => {
+    if (saveStatus !== "success" || !savingField) return undefined;
+    const timer = setTimeout(
+      () => setEditingField((current) => (current === savingField ? null : current)),
+      SUCCESS_VISIBLE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [saveStatus, savingField]);
+
+  // Each field shows the save state only while it is the one being edited.
+  const fieldProps = (field: FieldKey) => ({
+    isEditing: editingField === field,
+    onStartEdit: () => startEdit(field),
+    onConfirm: save,
+    onCancel: cancelEdit,
+    status: editingField === field && savingField === field ? saveStatus : ("idle" as const),
+  });
 
   return (
     <View style={styles.container}>
@@ -125,10 +147,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <EditableField
             label={t("profile.firstName")}
             displayValue={values.firstName || t("profile.notSpecified")}
-            isEditing={editingField === "firstName"}
-            onStartEdit={() => startEdit("firstName")}
-            onConfirm={save}
-            onCancel={cancelEdit}>
+            {...fieldProps("firstName")}>
             <TextInput
               style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
               value={values.firstName ?? ""}
@@ -140,10 +159,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <EditableField
             label={t("profile.lastName")}
             displayValue={values.lastName || t("profile.notSpecified")}
-            isEditing={editingField === "lastName"}
-            onStartEdit={() => startEdit("lastName")}
-            onConfirm={save}
-            onCancel={cancelEdit}>
+            {...fieldProps("lastName")}>
             <TextInput
               style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
               value={values.lastName ?? ""}
@@ -155,20 +171,14 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <EditableField
             label={t("profile.birthDate")}
             displayValue={values.birthDate ? formatCalendarDate(values.birthDate) : t("profile.notSpecified")}
-            isEditing={editingField === "birthDate"}
-            onStartEdit={() => startEdit("birthDate")}
-            onConfirm={save}
-            onCancel={cancelEdit}>
+            {...fieldProps("birthDate")}>
             <DateInput style={styles.input} value={values.birthDate} onChange={(isoDate) => setValues((c) => ({ ...c, birthDate: isoDate }))} />
           </EditableField>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
             label={t("profile.sex")}
             displayValue={t(SEX_OPTIONS.find((o) => o.value === values.sex)?.labelKey ?? "profile.sexUnspecified")}
-            isEditing={editingField === "sex"}
-            onStartEdit={() => startEdit("sex")}
-            onConfirm={save}
-            onCancel={cancelEdit}>
+            {...fieldProps("sex")}>
             {/* Rows rather than a segmented control: "Je préfère ne pas préciser" does not fit a
                 third of the width, and nothing is pre-selected when the question was never answered. */}
             <View style={{ gap: spacing.sm }}>
@@ -204,10 +214,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <EditableField
             label={t("profile.displayName")}
             displayValue={values.displayName || t("profile.notSpecified")}
-            isEditing={editingField === "displayName"}
-            onStartEdit={() => startEdit("displayName")}
-            onConfirm={save}
-            onCancel={cancelEdit}>
+            {...fieldProps("displayName")}>
             <TextInput
               style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
               value={values.displayName}
@@ -239,10 +246,7 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           <EditableField
             label={t("profile.declaredLevel")}
             displayValue={t(LEVEL_OPTIONS.find((o) => o.value === values.declaredLevel)?.labelKey ?? "profile.levelUnspecified")}
-            isEditing={editingField === "declaredLevel"}
-            onStartEdit={() => startEdit("declaredLevel")}
-            onConfirm={save}
-            onCancel={cancelEdit}>
+            {...fieldProps("declaredLevel")}>
             <View style={styles.chipRow}>
               {LEVEL_OPTIONS.map((option) => (
                 <Chip
@@ -256,23 +260,24 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
           </EditableField>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           {/* KAN-39 : niveau calculé par le backend, lecture seule, distinct du niveau déclaré. */}
-          <View style={styles.staticRow} testID="profile-calculated-level">
-            <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>{t("profile.calculatedLevel")}</Text>
-            <Text style={{ color: tokens.textSecondary, fontSize: 15 }}>
+          {/* GYM-193: label above the value, like the "Niveau déclaré" row just above, so a long value
+              ("Pas encore assez de séances") never runs into the label. */}
+          <View style={styles.stackedRow} testID="profile-calculated-level">
+            <Text style={[styles.rowLabel, { color: tokens.textSecondary }]}>{t("profile.calculatedLevel")}</Text>
+            <Text
+              style={[
+                styles.rowValue,
+                { color: profile.calculatedLevel ? tokens.textPrimary : tokens.textSecondary },
+              ]}>
               {profile.calculatedLevel
                 ? t(LEVEL_OPTIONS.find((o) => o.value === profile.calculatedLevel)?.labelKey ?? "profile.levelUnspecified")
                 : t("profile.calculatedLevelPending")}
             </Text>
+            <Text style={[styles.hint, { color: tokens.textSecondary }]}>{t("profile.calculatedLevelHint")}</Text>
           </View>
-          <Text style={[styles.hint, { color: tokens.textSecondary }]}>{t("profile.calculatedLevelHint")}</Text>
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn index={4}>
-        <StatusButton fullWidth status={saveStatus} onPress={save} icon="checkmark" label={t("profile.identityUpdateAction")} loadingLabel={t("common.saving")} successLabel={t("common.saved")} errorLabel={t("common.retry")} style={styles.saveButton} />
-      </FadeSlideIn>
-
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }
@@ -288,6 +293,9 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   choiceRow: { gap: spacing.sm, paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
-  hint: { fontSize: 12, lineHeight: 16, paddingHorizontal: PROFILE_CARD_PADDING, paddingBottom: PROFILE_ROW_PADDING_VERTICAL },
-  saveButton: {},
+  // Same paddings and label style as EditableField's read mode.
+  stackedRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  rowLabel: { fontSize: 13, fontWeight: "600" },
+  rowValue: { fontSize: typography.body.fontSize, marginTop: spacing.xs },
+  hint: { fontSize: 12, lineHeight: 16, marginTop: spacing.sm },
 });

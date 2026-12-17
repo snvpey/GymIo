@@ -100,7 +100,12 @@ export function ProfileHomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: background }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}>
+      {/* GYM-193: with the keyboard up, the field being edited and its Annuler / Enregistrer stay
+          reachable, and the first tap on a button presses it instead of only closing the keyboard. */}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled">
         <View style={[styles.hero, { backgroundColor: tokens.surface, paddingTop: insets.top + spacing.sm }]}>
           <View style={styles.heroHeader}>
             <Text style={[styles.heroTitle, { color: tokens.textPrimary }]}>{t("tabs.profile")}</Text>

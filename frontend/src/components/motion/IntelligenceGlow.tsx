@@ -18,6 +18,7 @@ export function IntelligenceGlow({
   borderRadius = 16,
   thickness = 2,
   innerBackground,
+  fill = false,
   style,
 }: {
   children: React.ReactNode;
@@ -25,6 +26,8 @@ export function IntelligenceGlow({
   borderRadius?: number;
   thickness?: number;
   innerBackground: string;
+  /** Makes the content fill the wrapper's height, for a glowing button next to a taller sibling. */
+  fill?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const reducedMotion = useReducedMotion();
@@ -100,9 +103,9 @@ export function IntelligenceGlow({
         style={[StyleSheet.absoluteFill, styles.halo, { borderRadius: borderRadius + 6, opacity: haloOpacity }]}>
         <View style={[StyleSheet.absoluteFill, { borderRadius: borderRadius + 6, overflow: "hidden" }]}>{rotatingLayer(HALO)}</View>
       </Animated.View>
-      <View onLayout={onLayout} style={{ borderRadius, padding: thickness, overflow: "hidden" }}>
+      <View onLayout={onLayout} style={[{ borderRadius, padding: thickness, overflow: "hidden" }, fill && styles.fill]}>
         {rotatingLayer(0)}
-        <View style={{ borderRadius: Math.max(0, borderRadius - thickness), backgroundColor: innerBackground, overflow: "hidden" }}>
+        <View style={[{ borderRadius: Math.max(0, borderRadius - thickness), backgroundColor: innerBackground, overflow: "hidden" }, fill && styles.fill]}>
           {children}
         </View>
       </View>
@@ -114,4 +117,5 @@ const HALO = 5;
 
 const styles = StyleSheet.create({
   halo: { top: -HALO, left: -HALO, right: -HALO, bottom: -HALO },
+  fill: { flexGrow: 1 },
 });
