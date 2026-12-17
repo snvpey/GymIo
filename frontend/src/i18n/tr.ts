@@ -218,6 +218,7 @@ export default {
     menuPrivacy: "Gizlilik",
     menuPrivacySubtitle: "İzinler, dışa aktarma, hesabı silme",
     identityIntroTitle: "Bilgilerin",
+    autoSaveHint: "Değişikliklerin otomatik olarak kaydedilir.",
     identityIntroDescription: "Hedeflerini ve önerilerini kişiselleştirmek için kullanılır.",
     sectionPersonalInfo: "Kişisel bilgiler",
     sectionPreferences: "Tercihler",

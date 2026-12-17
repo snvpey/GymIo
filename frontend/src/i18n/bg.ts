@@ -218,6 +218,7 @@ export default {
     menuPrivacy: "Поверителност",
     menuPrivacySubtitle: "Съгласия, експорт, изтриване на профила",
     identityIntroTitle: "Твоите данни",
+    autoSaveHint: "Промените ти се запазват автоматично.",
     identityIntroDescription: "Служат за персонализиране на целите и препоръките ти.",
     sectionPersonalInfo: "Лични данни",
     sectionPreferences: "Предпочитания",

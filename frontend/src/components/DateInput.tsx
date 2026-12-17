@@ -34,10 +34,14 @@ function isoToDigits(iso: string | null): string {
 export function DateInput({
   value,
   onChange,
+  onBlur,
+  autoFocus,
   style,
 }: {
   value: string | null;
   onChange: (isoDate: string | null) => void;
+  onBlur?: () => void;
+  autoFocus?: boolean;
   style?: StyleProp<TextStyle>;
 }) {
   const { tokens } = useTheme();
@@ -62,6 +66,8 @@ export function DateInput({
       placeholderTextColor={tokens.textTertiary}
       keyboardType="number-pad"
       maxLength={10}
+      autoFocus={autoFocus}
+      onBlur={onBlur}
       value={digitsToDisplay(digits)}
       onChangeText={(text) => {
         const nextDigits = text.replace(/\D/g, "").slice(0, 8);

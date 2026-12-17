@@ -79,13 +79,14 @@ for (const iphone of IPHONES) {
         await openProfileTab(page, fr.profile.menuIdentity);
         await capture(page, folder, "07-profil-identite");
 
-        // GYM-193: editing a field shows "Annuler" and "Enregistrer".
-        await page.getByText(fr.profile.displayName, { exact: true }).click();
-        // Centred, so the buttons are above the floating tab bar in the capture.
-        await page.getByTestId("editable-field-save").evaluate((el) => el.scrollIntoView({ block: "center" }));
-        await expect(page.getByTestId("editable-field-save")).toBeVisible();
+        // GYM-195: a field opens on tap and saves by itself (no button), the state shows by its label.
+        await page.getByTestId("profile-field-displayName").click();
+        const editing = page.getByTestId("profile-field-displayName-editing");
+        await editing.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await editing.locator("input").fill("snvpey2");
+        await expect(page.getByTestId("save-indicator-success")).toBeVisible();
         await capture(page, folder, "08-profil-identite-edition");
-        await page.getByTestId("editable-field-cancel").click();
+        await editing.locator("input").blur();
 
         // Bottom of the identity tab: "Niveau calculé".
         await page.getByTestId("profile-calculated-level").evaluate((el) => el.scrollIntoView({ block: "center" }));
