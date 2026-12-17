@@ -28,6 +28,14 @@ export default defineConfig({
       name: "mobile-chromium",
       // Chromium with a phone-sized viewport: the app is designed for mobile.
       use: { ...devices["Pixel 7"], browserName: "chromium" },
+      testIgnore: /screens\.spec\.ts/,
+    },
+    {
+      // GYM-194: captures of every main screen on every iPhone size, with a fake backend
+      // (e2e/support/mockApi.ts), so it runs without Spring Boot: npx playwright test --project=iphone-screens
+      name: "iphone-screens",
+      testMatch: /screens\.spec\.ts/,
+      use: { browserName: "chromium" },
     },
   ],
   webServer: {
