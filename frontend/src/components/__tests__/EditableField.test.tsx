@@ -1,5 +1,5 @@
-// GYM-193: editing a field ends with the same "Annuler" / "Enregistrer" buttons as the rest of the
-// app, and the save state (loading, saved, retry) shows in the save button itself.
+// GYM-195: a field opens on tap and saves by itself. No Annuler / Enregistrer: the save state
+// shows next to the label (saving, saved, or an error to tap to retry).
 import React from "react";
 import { Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
@@ -15,10 +15,10 @@ jest.mock("@/utils/secureStorage", () => ({
 }));
 
 function renderField(isEditing: boolean, status: ProcessStatus = "idle") {
-  const handlers = { onStartEdit: jest.fn(), onConfirm: jest.fn(), onCancel: jest.fn() };
+  const handlers = { onStartEdit: jest.fn(), onRetry: jest.fn() };
   const utils = render(
     <ThemeProvider>
-      <EditableField label="Nom d'utilisateur" displayValue="snvpey" isEditing={isEditing} status={status} {...handlers}>
+      <EditableField label="Pseudonyme" displayValue="snvpey" isEditing={isEditing} status={status} {...handlers}>
         <Text>éditeur</Text>
       </EditableField>
     </ThemeProvider>,
@@ -28,32 +28,28 @@ function renderField(isEditing: boolean, status: ProcessStatus = "idle") {
 
 describe("EditableField", () => {
   it("shows the value and opens the editor on tap", () => {
-    const { getByText, queryByText, onStartEdit } = renderField(false);
+    const { getByText, onStartEdit } = renderField(false);
     expect(getByText("snvpey")).toBeTruthy();
-    expect(queryByText("Enregistrer")).toBeNull();
     fireEvent.press(getByText("snvpey"));
     expect(onStartEdit).toHaveBeenCalledTimes(1);
   });
 
-  it("edits with Annuler and Enregistrer buttons instead of a cross and a check", () => {
-    const { getByText, queryByText, onConfirm, onCancel } = renderField(true);
+  it("edits without any Annuler or Enregistrer button", () => {
+    const { getByText, queryByText } = renderField(true);
     expect(getByText("éditeur")).toBeTruthy();
-    expect(queryByText("✕")).toBeNull();
-    fireEvent.press(getByText("Enregistrer"));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-    fireEvent.press(getByText("Annuler"));
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(queryByText("Enregistrer")).toBeNull();
+    expect(queryByText("Annuler")).toBeNull();
   });
 
-  it("shows the save in progress in the save button and locks cancel meanwhile", () => {
-    const { getByText, onCancel } = renderField(true, "loading");
-    expect(getByText("Enregistrement…")).toBeTruthy();
-    fireEvent.press(getByText("Annuler"));
-    expect(onCancel).not.toHaveBeenCalled();
+  it("shows the save state next to the label, and nothing while idle", () => {
+    expect(renderField(false).queryByText("Enregistré")).toBeNull();
+    expect(renderField(true, "loading").getByText("Enregistrement…")).toBeTruthy();
+    expect(renderField(false, "success").getByText("Enregistré")).toBeTruthy();
   });
 
-  it("confirms the save in the button, and offers to retry after an error", () => {
-    expect(renderField(true, "success").getByText("Enregistré")).toBeTruthy();
-    expect(renderField(true, "error").getByText("Réessayer")).toBeTruthy();
+  it("offers to retry a failed save", () => {
+    const { getByText, onRetry } = renderField(false, "error");
+    fireEvent.press(getByText("Réessayer"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

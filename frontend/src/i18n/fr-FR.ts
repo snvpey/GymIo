@@ -218,6 +218,7 @@ export default {
     menuPrivacy: "Confidentialité",
     menuPrivacySubtitle: "Consentements, export, suppression du compte",
     identityIntroTitle: "Tes informations",
+    autoSaveHint: "Tes modifications sont enregistrées automatiquement.",
     identityIntroDescription: "Elles servent à personnaliser tes objectifs et tes recommandations.",
     sectionPersonalInfo: "Informations personnelles",
     sectionPreferences: "Préférences",

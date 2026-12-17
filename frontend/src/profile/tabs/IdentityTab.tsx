@@ -21,8 +21,30 @@ import { findLanguage } from "@/i18n/languages";
 
 type FieldKey = "displayName" | "firstName" | "lastName" | "birthDate" | "sex" | "declaredLevel";
 
-/** How long "Enregistré" stays in the save button before the field closes. */
-const SUCCESS_VISIBLE_MS = 900;
+/** GYM-195: a text is saved once the user stops typing for this long (and when the field closes). */
+const TYPING_PAUSE_MS = 800;
+
+const EDITABLE_FIELDS: FieldKey[] = ["displayName", "firstName", "lastName", "birthDate", "sex", "declaredLevel"];
+
+function profileValues(profile: UserProfile): UpdateProfileInput {
+  return {
+    displayName: profile.displayName,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    birthDate: profile.birthDate,
+    sex: profile.sex,
+    declaredLevel: profile.declaredLevel,
+  };
+}
+
+/** The username is required: an empty one is never sent. */
+function isSavable(values: UpdateProfileInput): boolean {
+  return values.displayName.trim().length > 0;
+}
+
+function differs(a: UpdateProfileInput, b: UpdateProfileInput): boolean {
+  return EDITABLE_FIELDS.some((field) => a[field] !== b[field]);
+}
 
 // GYM-154: the body, not a gender. A never answered question shows "Non précisé".
 const SEX_OPTIONS: { value: Sex; labelKey: string }[] = [
@@ -61,84 +83,101 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
   // GYM-155: with "non précisé" (or no answer) the person picks the mannequin themselves.
   const showBodyChoice = profile.sex !== "MALE" && profile.sex !== "FEMALE";
 
-  const [values, setValues] = useState<UpdateProfileInput>({
-    displayName: profile.displayName,
-    firstName: profile.firstName,
-    lastName: profile.lastName,
-    birthDate: profile.birthDate,
-    sex: profile.sex,
-    declaredLevel: profile.declaredLevel,
-  });
+  const [values, setValues] = useState<UpdateProfileInput>(() => profileValues(profile));
+  // The latest values, readable from timers and blur handlers without waiting for a render.
+  const valuesRef = useRef<UpdateProfileInput>(values);
+  // What the backend holds: nothing is sent when a field ends up unchanged.
+  const lastSaved = useRef<UpdateProfileInput>(values);
   const [editingField, setEditingField] = useState<FieldKey | null>(null);
-  const snapshot = useRef<UpdateProfileInput | null>(null);
 
   const lastProfileId = useRef<string | null>(null);
   useEffect(() => {
     if (profile.id !== lastProfileId.current) {
-      setValues({
-        displayName: profile.displayName,
-        firstName: profile.firstName,
-        lastName: profile.lastName,
-        birthDate: profile.birthDate,
-        sex: profile.sex,
-        declaredLevel: profile.declaredLevel,
-      });
+      const fresh = profileValues(profile);
+      valuesRef.current = fresh;
+      lastSaved.current = fresh;
+      setValues(fresh);
       lastProfileId.current = profile.id;
     }
   }, [profile]);
 
   const updateMutation = useMutation({
     mutationFn: (input: UpdateProfileInput) => userService.updateProfile(input),
-    onSuccess: (updated) => {
+    onSuccess: (updated, input) => {
+      lastSaved.current = input;
       queryClient.setQueryData(["profile"], updated);
     },
   });
 
-  // The field whose save is in flight or just finished: its button alone shows the save state.
+  // GYM-195: every change saves by itself, there is no Enregistrer button. The field that sent
+  // the last save shows its state next to its label.
   const [savingField, setSavingField] = useState<FieldKey | null>(null);
+  const [savedAt, setSavedAt] = useState(0);
+  const saveStatus = useProcessStatus({ ...updateMutation, submittedAt: savedAt });
+  const pendingText = useRef<{ field: FieldKey; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  const send = (field: FieldKey, next: UpdateProfileInput, force = false) => {
+    if (!isSavable(next)) return;
+    if (!force && !differs(next, lastSaved.current)) return;
+    setSavingField(field);
+    setSavedAt(Date.now());
+    updateMutation.mutate(next);
+  };
+
+  const flushPendingText = () => {
+    const pending = pendingText.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingText.current = null;
+    send(pending.field, valuesRef.current);
+  };
+
+  /** A choice (sex, level) saves right away; a text or a date after a short pause in typing. */
+  const change = (field: FieldKey, patch: Partial<UpdateProfileInput>, when: "now" | "afterTyping") => {
+    const next = { ...valuesRef.current, ...patch };
+    valuesRef.current = next;
+    setValues(next);
+    if (pendingText.current) clearTimeout(pendingText.current.timer);
+    pendingText.current = null;
+    if (when === "now") {
+      send(field, next);
+      return;
+    }
+    pendingText.current = { field, timer: setTimeout(flushPendingText, TYPING_PAUSE_MS) };
+  };
+
+  /** Leaving a field saves what is pending; an empty username goes back to the saved one. */
+  const closeField = (field: FieldKey) => {
+    flushPendingText();
+    if (!isSavable(valuesRef.current)) {
+      const restored = { ...valuesRef.current, displayName: lastSaved.current.displayName };
+      valuesRef.current = restored;
+      setValues(restored);
+    }
+    setEditingField((current) => (current === field ? null : current));
+  };
 
   const startEdit = (field: FieldKey) => {
-    snapshot.current = { ...values };
-    setSavingField(null);
+    flushPendingText();
     setEditingField(field);
   };
 
-  const cancelEdit = () => {
-    if (snapshot.current) setValues(snapshot.current);
-    setEditingField(null);
-  };
+  // A change typed just before leaving the tab is still sent.
+  useEffect(() => () => flushPendingText(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [savedAt, setSavedAt] = useState(0);
-  const saveStatus = useProcessStatus({ ...updateMutation, submittedAt: savedAt });
-  const save = () => {
-    setSavingField(editingField);
-    setSavedAt(Date.now());
-    updateMutation.mutate(values);
-  };
-
-  // GYM-193: the field stays open long enough to show "Enregistré" in its save button, then closes.
-  useEffect(() => {
-    if (saveStatus !== "success" || !savingField) return undefined;
-    const timer = setTimeout(
-      () => setEditingField((current) => (current === savingField ? null : current)),
-      SUCCESS_VISIBLE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [saveStatus, savingField]);
-
-  // Each field shows the save state only while it is the one being edited.
   const fieldProps = (field: FieldKey) => ({
+    testID: `profile-field-${field}`,
     isEditing: editingField === field,
     onStartEdit: () => startEdit(field),
-    onConfirm: save,
-    onCancel: cancelEdit,
-    status: editingField === field && savingField === field ? saveStatus : ("idle" as const),
+    status: savingField === field ? saveStatus : ("idle" as const),
+    onRetry: () => send(field, valuesRef.current, true),
   });
 
   return (
     <View style={styles.container}>
       <FadeSlideIn index={0}>
         <Text style={[styles.introTitle, { color: tokens.textPrimary }]}>{t("profile.identityIntroTitle")}</Text>
+        <Text style={[styles.introDescription, { color: tokens.textSecondary }]}>{t("profile.autoSaveHint")}</Text>
       </FadeSlideIn>
 
       <FadeSlideIn index={1}>
@@ -151,7 +190,9 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             <TextInput
               style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
               value={values.firstName ?? ""}
-              onChangeText={(v) => setValues((c) => ({ ...c, firstName: v.trim() === "" ? null : v }))}
+              onChangeText={(v) => change("firstName", { firstName: v.trim() === "" ? null : v }, "afterTyping")}
+              onBlur={() => closeField("firstName")}
+              returnKeyType="done"
               autoFocus
             />
           </EditableField>
@@ -163,7 +204,9 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             <TextInput
               style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
               value={values.lastName ?? ""}
-              onChangeText={(v) => setValues((c) => ({ ...c, lastName: v.trim() === "" ? null : v }))}
+              onChangeText={(v) => change("lastName", { lastName: v.trim() === "" ? null : v }, "afterTyping")}
+              onBlur={() => closeField("lastName")}
+              returnKeyType="done"
               autoFocus
             />
           </EditableField>
@@ -172,7 +215,14 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             label={t("profile.birthDate")}
             displayValue={values.birthDate ? formatCalendarDate(values.birthDate) : t("profile.notSpecified")}
             {...fieldProps("birthDate")}>
-            <DateInput style={styles.input} value={values.birthDate} onChange={(isoDate) => setValues((c) => ({ ...c, birthDate: isoDate }))} />
+            {/* Only a complete date is saved; a half-typed one keeps the saved date. */}
+            <DateInput
+              style={styles.input}
+              value={values.birthDate}
+              onChange={(isoDate) => isoDate && change("birthDate", { birthDate: isoDate }, "afterTyping")}
+              onBlur={() => closeField("birthDate")}
+              autoFocus
+            />
           </EditableField>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <EditableField
@@ -188,7 +238,10 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
                   key={o.value}
                   label={t(o.labelKey)}
                   selected={values.sex === o.value}
-                  onPress={() => setValues((c) => ({ ...c, sex: o.value }))}
+                  onPress={() => {
+                    change("sex", { sex: o.value }, "now");
+                    setEditingField(null);
+                  }}
                 />
               ))}
             </View>
@@ -218,7 +271,11 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             <TextInput
               style={[styles.input, { color: tokens.textPrimary, borderColor: tokens.separator }]}
               value={values.displayName}
-              onChangeText={(v) => setValues((c) => ({ ...c, displayName: v }))}
+              onChangeText={(v) => change("displayName", { displayName: v }, "afterTyping")}
+              onBlur={() => closeField("displayName")}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
               autoFocus
             />
           </EditableField>
@@ -253,7 +310,10 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
                   key={String(option.value)}
                   label={t(option.labelKey)}
                   selected={values.declaredLevel === option.value}
-                  onPress={() => setValues((c) => ({ ...c, declaredLevel: option.value }))}
+                  onPress={() => {
+                    change("declaredLevel", { declaredLevel: option.value }, "now");
+                    setEditingField(null);
+                  }}
                 />
               ))}
             </View>

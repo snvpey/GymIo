@@ -218,6 +218,7 @@ export default {
     menuPrivacy: "Απόρρητο",
     menuPrivacySubtitle: "Συγκαταθέσεις, εξαγωγή, διαγραφή λογαριασμού",
     identityIntroTitle: "Τα στοιχεία σου",
+    autoSaveHint: "Οι αλλαγές σου αποθηκεύονται αυτόματα.",
     identityIntroDescription: "Χρησιμεύουν για να προσαρμόσουμε τους στόχους και τις προτάσεις σου.",
     sectionPersonalInfo: "Προσωπικά στοιχεία",
     sectionPreferences: "Προτιμήσεις",
