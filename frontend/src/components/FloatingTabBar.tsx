@@ -45,7 +45,8 @@ export const FLOATING_TAB_BAR_CLEARANCE = FLOATING_TAB_BAR_HEIGHT + spacing.md +
  * WorkoutsScreen/ExercisesScreen for the pattern.
  */
 export function FloatingTabBar({ state, descriptors, navigation, position }: MaterialTopTabBarProps) {
-  const { tokens } = useTheme();
+  const { tokens, previewColors } = useTheme();
+  const previewing = previewColors !== null;
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   // As wide as the phone allows (16 pt margins), capped so it stays a floating pill on big screens.
@@ -53,7 +54,8 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
   const tabWidth = (barWidth - BAR_PADDING * 2) / state.routes.length;
 
   const focusedOptions = descriptors[state.routes[state.index].key].options as { tabBarStyle?: { display?: string } };
-  if (focusedOptions.tabBarStyle?.display === "none") {
+  // GYM-193: the theme preview panel takes the tab bar's place while it is open.
+  if (focusedOptions.tabBarStyle?.display === "none" || previewing) {
     return null;
   }
 

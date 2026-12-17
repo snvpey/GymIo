@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { Ionicons } from "@expo/vector-icons";
 import { WheelPicker } from "@/components/WheelPicker";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { BodyMeasurement, Sex, UserProfile, userService } from "@/services/userService";
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
@@ -69,7 +69,6 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   const [heightCm, setHeightCm] = useState<number | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showConsentPrompt, setShowConsentPrompt] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   // Same query key as PrivacyTab, so granting here and toggling there stay in sync.
   const consentsQuery = useQuery({ queryKey: ["privacy-consents"], queryFn: privacyService.getConsents });
@@ -91,8 +90,6 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile", "bodyMeasurementHistory"] });
-      setShowSuccess(true);
-      setShowAddForm(false);
     },
     onError: (error: unknown) => {
       // Backend is the source of truth: if the consent was revoked elsewhere, ask again.
@@ -105,6 +102,16 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
       }
     },
   });
+
+  // GYM-193: same save feedback as every other update (StatusButton); the form closes once
+  // "Enregistré" has been seen.
+  const [recordedAt, setRecordedAt] = useState(0);
+  const recordStatus = useProcessStatus({ ...recordMutation, submittedAt: recordedAt });
+  useEffect(() => {
+    if (recordStatus !== "success") return undefined;
+    const timer = setTimeout(() => setShowAddForm(false), 900);
+    return () => clearTimeout(timer);
+  }, [recordStatus]);
 
   const openAddForm = () => {
     if (bodyDataGranted) {
@@ -203,10 +210,19 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
           <WheelPicker value={heightCm ?? defaultHeightCm} onChange={setHeightCm} min={100} max={220} step={1} unit={t("units.cm")} />
         </View>
       </View>
-      <Button
+      <StatusButton
+        testID="record-measurement"
+        fullWidth
+        status={recordStatus}
+        icon="add"
         label={t("profile.recordMeasurement")}
-        onPress={() => recordMutation.mutate({ weightKg: weightKg ?? defaultWeightKg, heightCm: heightCm ?? defaultHeightCm })}
-        disabled={recordMutation.isPending}
+        loadingLabel={t("common.saving")}
+        successLabel={t("common.saved")}
+        errorLabel={t("common.retry")}
+        onPress={() => {
+          setRecordedAt(Date.now());
+          recordMutation.mutate({ weightKg: weightKg ?? defaultWeightKg, heightCm: heightCm ?? defaultHeightCm });
+        }}
         style={styles.addButton}
       />
     </View>
@@ -355,7 +371,6 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
         </FadeSlideIn>
       )}
 
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }
@@ -378,7 +393,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, borderRadius: radius.md, minWidth: 4 },
   recentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   recentIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  addButton: {},
+  addButton: { marginTop: spacing.md },
   consentCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   consentActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
   consentButton: { flex: 1 },

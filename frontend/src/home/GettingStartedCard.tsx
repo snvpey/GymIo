@@ -129,16 +129,21 @@ export function GettingStartedCard() {
                       onPress={() => openWorkouts("create")}
                       accessibilityRole="button"
                       style={({ pressed }) => [styles.secondary, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
-                      <Ionicons name="create-outline" size={16} color={tokens.textPrimary} />
-                      <Text style={{ color: tokens.textPrimary, ...typography.caption, fontWeight: "600" }}>{t("home.startCreateOwn")}</Text>
+                      <Ionicons name="create-outline" size={18} color={tokens.textPrimary} />
+                      <Text style={[styles.secondaryLabel, { color: tokens.textPrimary }]} numberOfLines={2}>
+                        {t("home.startCreateOwn")}
+                      </Text>
                     </Pressable>
-                    <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.grow}>
+                    <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.grow} fill>
                       <Pressable
+                        testID="getting-started-generate"
                         onPress={() => openWorkouts("builder")}
                         accessibilityRole="button"
                         style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-                        <Ionicons name="sparkles" size={15} color={tokens.textPrimary} />
-                        <Text style={{ color: tokens.textPrimary, ...typography.caption, fontWeight: "600" }}>{t("home.startGenerate")}</Text>
+                        <Ionicons name="sparkles" size={18} color={tokens.textPrimary} />
+                        <Text style={[styles.secondaryLabel, { color: tokens.textPrimary }]} numberOfLines={2}>
+                          {t("home.startGenerate")}
+                        </Text>
                       </Pressable>
                     </IntelligenceGlow>
                   </View>
@@ -191,7 +196,10 @@ const styles = StyleSheet.create({
   stepAction: { marginLeft: 22 + spacing.md },
   primary: { flexDirection: "row", gap: spacing.sm, minHeight: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   secondaryRow: { flexDirection: "row", gap: spacing.sm },
-  secondary: { flex: 1, flexDirection: "row", gap: 6, minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  // GYM-193: icon above a centred label, so a label on two lines (long languages, small iPhones)
+  // stays centred and the icon is never pushed out of the button.
+  secondary: { flex: 1, gap: spacing.xs, minHeight: 64, borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  secondaryLabel: { ...typography.caption, fontWeight: "600", textAlign: "center" },
   grow: { flex: 1 },
   hide: { alignSelf: "center", minHeight: 32, justifyContent: "center" },
   pressed: { opacity: 0.7 },

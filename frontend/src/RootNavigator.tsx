@@ -17,6 +17,7 @@ import { PermissionsIntroGate } from "@/permissions/PermissionsIntroGate";
 import { needsOnboarding, useAuthStore } from "@/auth/useAuthStore";
 import { BrandLoader } from "@/splash/BrandLoader";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
+import { ThemePreviewPanel } from "@/components/ThemePreviewPanel";
 import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
 import { sessionService } from "@/services/sessionService";
@@ -39,19 +40,25 @@ const TAB_VIEW_WEB_STYLE = Platform.OS === "web" ? ({ overflow: "clip" } as unkn
 /** The five tabs required by the spec: Accueil, Workouts, Exercices, Performance, Profil. */
 function MainTabs() {
   const { t } = useTranslation();
+  // GYM-193: while a theme is tried on Home, the preview panel replaces the tab bar and the
+  // pages can't be swiped away, so the preview always ends with "Appliquer" or "Annuler".
+  const previewing = useTheme().previewColors !== null;
 
   return (
-    <Tab.Navigator
-      screenOptions={{ swipeEnabled: true, animationEnabled: true }}
-      tabBarPosition="bottom"
-      style={TAB_VIEW_WEB_STYLE}
-      tabBar={(props) => <FloatingTabBar {...props} />}>
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
-      <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
-      <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
-      <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
-      <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
-    </Tab.Navigator>
+    <>
+      <Tab.Navigator
+        screenOptions={{ swipeEnabled: !previewing, animationEnabled: true }}
+        tabBarPosition="bottom"
+        style={TAB_VIEW_WEB_STYLE}
+        tabBar={(props) => <FloatingTabBar {...props} />}>
+        <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
+        <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
+        <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
+        <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
+        <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
+      </Tab.Navigator>
+      <ThemePreviewPanel />
+    </>
   );
 }
 

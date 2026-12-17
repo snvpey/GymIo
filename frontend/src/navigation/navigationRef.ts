@@ -31,3 +31,10 @@ export function navigateToExercisePerformance(exerciseId: string, exerciseName: 
     );
   }
 }
+
+/** GYM-193: the theme preview opens Home, then goes back to the Profile tab (still on Réglages). */
+export function navigateToTab(name: "Home" | "Profile"): void {
+  if (navigationRef.isReady()) {
+    navigationRef.dispatch(CommonActions.navigate({ name }));
+  }
+}

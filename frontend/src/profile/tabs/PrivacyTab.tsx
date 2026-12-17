@@ -11,7 +11,6 @@ import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { DetailRow, DetailText, OriginFrame, SharedLayoutModal, measureOrigin } from "@/components/motion/SharedLayoutModal";
 import { useAuthStore } from "@/auth/useAuthStore";
@@ -67,15 +66,14 @@ export function PrivacyTab({ profile }: { profile: UserProfile }) {
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const consentsQuery = useQuery({ queryKey: ["privacy-consents"], queryFn: privacyService.getConsents });
 
   const updateConsentMutation = useMutation({
     mutationFn: ({ type, granted }: { type: string; granted: boolean }) => privacyService.updateConsent(type, granted),
     onSuccess: (_consent, { type, granted }) => {
+      // GYM-193: the row itself shows "Enregistrement…" then the new state, no extra overlay.
       queryClient.invalidateQueries({ queryKey: ["privacy-consents"] });
-      setShowSuccess(true);
       if (type === BODY_DATA_CONSENT && !granted) {
         askAboutExistingBodyData();
       }
@@ -86,7 +84,8 @@ export function PrivacyTab({ profile }: { profile: UserProfile }) {
     mutationFn: userService.deleteAllBodyMeasurements,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      setShowSuccess(true);
+      // Started from an alert, so it is confirmed the same way.
+      showAlert(t("privacy.bodyDataDeleted"));
     },
     onError: () => showAlert(t("privacy.bodyDataDeleteError")),
   });
@@ -230,7 +229,6 @@ export function PrivacyTab({ profile }: { profile: UserProfile }) {
         <Button testID="profile-logout" label={t("auth.logout")} onPress={logout} variant="secondary" />
       </FadeSlideIn>
 
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }

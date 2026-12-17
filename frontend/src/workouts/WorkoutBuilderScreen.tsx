@@ -369,7 +369,8 @@ function ProgramProposal({
             <Button
               label={t("builder.accept")}
               onPress={save}
-              disabled={empty || saveMutation.isPending}
+              disabled={empty}
+              loading={saveMutation.isPending}
               style={styles.actionButton}
             />
             <Button
@@ -385,7 +386,8 @@ function ProgramProposal({
             <Button
               label={t("builder.save")}
               onPress={save}
-              disabled={empty || saveMutation.isPending}
+              disabled={empty}
+              loading={saveMutation.isPending}
               style={styles.actionButton}
             />
             <Button

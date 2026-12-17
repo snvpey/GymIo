@@ -34,6 +34,14 @@ interface ThemeContextValue {
   customColors: CustomThemeColors;
   /** Saves new custom colors and switches to the custom theme. */
   setCustomColors: (colors: CustomThemeColors) => void;
+  /**
+   * GYM-193: colors tried out on the Home screen before being applied. While set, the whole app
+   * is drawn with them, but nothing is saved until applyPreview().
+   */
+  previewColors: CustomThemeColors | null;
+  setPreviewColors: (colors: CustomThemeColors | null) => void;
+  /** Saves the colors being previewed as the custom theme and ends the preview. */
+  applyPreview: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -46,6 +54,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>("automatic");
   const [customColors, setCustomColorsState] = useState<CustomThemeColors>(DEFAULT_CUSTOM_COLORS);
+  const [previewColors, setPreviewColors] = useState<CustomThemeColors | null>(null);
 
   useEffect(() => {
     secureStorage.getItem(PREFERENCE_STORAGE_KEY).then((stored) => {
@@ -68,10 +77,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     secureStorage.setItem(PREFERENCE_STORAGE_KEY, next);
   };
 
+  const applyPreview = () => {
+    if (previewColors) setCustomColors(previewColors);
+    setPreviewColors(null);
+  };
+
   // GYM-156: "beginner" is a dark palette, so everything that follows the color scheme sees "dark".
   // GYM-181: a custom theme is light or dark depending on the background picked.
-  const mode: ThemeMode =
-    preference === "automatic"
+  const mode: ThemeMode = previewColors
+    ? isLightColor(previewColors.background)
+      ? "light"
+      : "dark"
+    : preference === "automatic"
       ? systemScheme === "dark"
         ? "dark"
         : "light"
@@ -84,15 +101,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           : preference;
   const tokens = useMemo(
     () =>
-      preference === "custom"
-        ? resolveTheme("custom", customColors)
-        : resolveTheme(preference === "beginner" ? "beginner" : mode),
-    [preference, mode, customColors],
+      previewColors
+        ? resolveTheme("custom", previewColors)
+        : preference === "custom"
+          ? resolveTheme("custom", customColors)
+          : resolveTheme(preference === "beginner" ? "beginner" : mode),
+    [preference, mode, customColors, previewColors],
   );
 
   const value = useMemo(
-    () => ({ tokens, mode, preference, setPreference, customColors, setCustomColors }),
-    [tokens, mode, preference, customColors],
+    () => ({ tokens, mode, preference, setPreference, customColors, setCustomColors, previewColors, setPreviewColors, applyPreview }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tokens, mode, preference, customColors, previewColors],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
