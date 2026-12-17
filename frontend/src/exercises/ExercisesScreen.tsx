@@ -55,6 +55,7 @@ import { pickImageFromLibrary, pickVideoOrGifFromLibrary } from "@/services/medi
 import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
+import { exerciseInstructionsText } from "@/i18n/exerciseInstructions";
 import { MEDIA_BACKDROP, TIER_BADGE_COLOR } from "@/theme/fixedColors";
 
 const TIER_LABEL_KEYS: Record<number, string> = {
@@ -463,7 +464,7 @@ function ExerciseDetailView({
   muscleName: (code: string) => string;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { tokens } = useTheme();
   // Hook must run unconditionally (before the `detail &&` early branch below), Rules of Hooks.
   const [muscleView, setMuscleView] = useState<BodyMapView>("front");
@@ -482,7 +483,13 @@ function ExerciseDetailView({
     () => [...(detail?.muscles ?? [])].sort((x, y) => (x.role === y.role ? 0 : x.role === "PRIMARY" ? -1 : 1)),
     [detail],
   );
-  const steps = useMemo(() => splitInstructions(detail?.instructions ?? null), [detail]);
+  // GYM-191: instructions in the app's language for catalog exercises, French from the backend otherwise.
+  // i18n.language in the dependencies: switching the language swaps the text at once.
+  const steps = useMemo(
+    () => splitInstructions(exerciseInstructionsText(detail?.code, detail?.instructions ?? null)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [detail, i18n.language],
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
