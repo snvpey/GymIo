@@ -1,0 +1,50 @@
+databaseChangeLog:
+  - changeSet:
+      id: 047-user-public-profile
+      author: gymio
+      comment: >
+        Profil public par username (GYM-165, épique Social). Tout est privé par défaut : un profil
+        privé n'expose que le username et l'avatar. public_profile passe à true seulement sur une
+        action explicite de l'utilisateur, et chaque élément visible (nombre de séances, records,
+        muscles travaillés sur 30 jours) se coche à part. Le poids et les mensurations ne sont
+        jamais exposés, il n'y a donc aucune colonne pour eux.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: public_profile
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: public_show_sessions
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: public_show_records
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: public_show_muscles
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: public_profile
+              - column:
+                  name: public_show_sessions
+              - column:
+                  name: public_show_records
+              - column:
+                  name: public_show_muscles

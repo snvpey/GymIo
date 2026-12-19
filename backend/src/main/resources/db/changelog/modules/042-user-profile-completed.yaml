@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 042-user-profile-completed
+      author: gymio
+      comment: >
+        Inscription en deux temps (GYM-161) : connexion Apple ou Google d'abord, puis onboarding du
+        profil. profile_completed_at = date de fin de l'onboarding, null tant que le profil d'un
+        compte créé par Apple ou Google n'est pas rempli. Les comptes existants sont considérés
+        comme complets (date de création), ils ne repassent jamais par l'onboarding.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: profile_completed_at
+                  type: timestamp with time zone
+        - sql:
+            sql: UPDATE users SET profile_completed_at = created_at WHERE profile_completed_at IS NULL
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: profile_completed_at

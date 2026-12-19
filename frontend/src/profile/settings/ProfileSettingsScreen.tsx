@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { OpenStackPage, StackPanel, StackPanelPage } from "@/components/motion/StackPanel";
@@ -14,17 +14,22 @@ import { ThemeSwitch } from "@/components/motion/ThemeSwitch";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { isHealthKitPlatform } from "@/services/healthKitService";
 import { userService } from "@/services/userService";
+import { buildLabel, readBuildInfo } from "@/utils/buildInfo";
 import { AccountSettings } from "../ProfileAccountScreen";
 import { AppearanceSettings, THEME_PREFERENCE_LABEL_KEYS } from "../ProfileAppearanceScreen";
 import { HealthSettings } from "../ProfileHealthScreen";
+import { LanguageSettings } from "../ProfileLanguageScreen";
+import { appLocale } from "@/i18n";
+import { findLanguage } from "@/i18n/languages";
 import { PROFILE_CARD_RADIUS, profileScreenBackground } from "../profileDesign";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 /**
  * Réglages (GYM-131 structure, kokonutui stack-panel motion): one grouped list - Compte,
- * Apparence (with the light/dark switch inline), Apple Santé on iOS - where each row drills into
+ * Apparence (with the light/dark switch inline), Langue (GYM-182), Apple Santé on iOS - where each row drills into
  * its page inside the same panel. Replaces the three separate icons the profile hero used to have.
+ * À propos (GYM-192) ends the list: the git branch in dev and preview, the version in production.
  */
 export function ProfileSettingsScreen() {
   const { t } = useTranslation();
@@ -32,10 +37,12 @@ export function ProfileSettingsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
+  const buildInfo = readBuildInfo();
 
   const pages: Record<string, StackPanelPage> = {
     account: { title: t("profile.menuAccount"), render: () => <AccountSettings /> },
     appearance: { title: t("profile.menuAppearance"), render: () => <AppearanceSettings /> },
+    language: { title: t("language.title"), render: () => <LanguageSettings /> },
     ...(isHealthKitPlatform ? { health: { title: t("health.title"), render: () => <HealthSettings /> } } : {}),
   };
 
@@ -99,6 +106,14 @@ export function ProfileSettingsScreen() {
                   pageKey="appearance"
                   open={open}
                 />
+                <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+                <SettingsRow
+                  icon="language-outline"
+                  label={t("language.title")}
+                  value={findLanguage(appLocale())?.nativeName}
+                  pageKey="language"
+                  open={open}
+                />
               </View>
             </FadeSlideIn>
 
@@ -110,6 +125,21 @@ export function ProfileSettingsScreen() {
                 </View>
               </FadeSlideIn>
             )}
+
+            <FadeSlideIn index={isHealthKitPlatform ? 4 : 3}>
+              <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupAbout")}</Text>
+              <View style={[styles.group, { backgroundColor: tokens.surface }]}>
+                <View style={styles.row} accessible accessibilityLabel={`${buildInfo.release ? t("profile.settingsVersion") : t("profile.settingsBranch")} ${buildLabel(buildInfo)}`}>
+                  <RowIcon icon={buildInfo.release ? "information-circle-outline" : "git-branch-outline"} />
+                  <Text style={[styles.rowLabel, { color: tokens.textPrimary }]}>
+                    {buildInfo.release ? t("profile.settingsVersion") : t("profile.settingsBranch")}
+                  </Text>
+                  <Text testID="settings-build-label" selectable style={[styles.rowValue, { color: tokens.textSecondary }]} numberOfLines={1}>
+                    {buildLabel(buildInfo)}
+                  </Text>
+                </View>
+              </View>
+            </FadeSlideIn>
           </ScrollView>
         )}
       />
@@ -167,8 +197,8 @@ const styles = StyleSheet.create({
   groupLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm, marginLeft: spacing.xs },
   group: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
-  rowIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  rowLabel: { fontSize: 16, fontWeight: "500", flexShrink: 0 },
+  rowIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  rowLabel: { fontSize: 15, fontWeight: "500", flexShrink: 0 },
   rowValue: { flex: 1, fontSize: 15, textAlign: "right" },
   grow: { flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },

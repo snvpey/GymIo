@@ -1,0 +1,113 @@
+databaseChangeLog:
+  - changeSet:
+      id: 048-social-follows-blocks
+      author: gymio
+      comment: >
+        Abonnements et blocages (GYM-166, épique Social). follows : une ligne par abonnement,
+        PENDING tant qu'un compte privé n'a pas accepté la demande, ACCEPTED ensuite. user_blocks :
+        un compte bloqué ne voit plus le profil ni ne le trouve dans la recherche, et les
+        abonnements dans les deux sens sont supprimés. Les deux tables suivent la suppression du
+        compte (ON DELETE CASCADE).
+      changes:
+        - createTable:
+            tableName: follows
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: follower_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_follows_follower
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: followed_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_follows_followed
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: accepted_at
+                  type: timestamp with time zone
+        - addUniqueConstraint:
+            tableName: follows
+            columnNames: follower_id, followed_id
+            constraintName: uq_follows_pair
+        - createIndex:
+            tableName: follows
+            indexName: idx_follows_followed_status
+            columns:
+              - column:
+                  name: followed_id
+              - column:
+                  name: status
+        - createTable:
+            tableName: user_blocks
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: blocker_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_blocks_blocker
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: blocked_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_blocks_blocked
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: user_blocks
+            columnNames: blocker_id, blocked_id
+            constraintName: uq_user_blocks_pair
+        - createIndex:
+            tableName: user_blocks
+            indexName: idx_user_blocks_blocked
+            columns:
+              - column:
+                  name: blocked_id
+        - sql:
+            sql: >
+              ALTER TABLE follows ADD CONSTRAINT ck_follows_not_self CHECK (follower_id <> followed_id);
+              ALTER TABLE follows ADD CONSTRAINT ck_follows_status CHECK (status IN ('PENDING', 'ACCEPTED'));
+              ALTER TABLE user_blocks ADD CONSTRAINT ck_user_blocks_not_self CHECK (blocker_id <> blocked_id);
+      rollback:
+        - dropTable:
+            tableName: user_blocks
+        - dropTable:
+            tableName: follows

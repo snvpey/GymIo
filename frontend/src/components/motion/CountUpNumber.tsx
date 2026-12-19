@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Text, TextStyle } from "react-native";
 import { isReducedMotion } from "@/hooks/useReducedMotion";
+import { formatDecimal } from "@/utils/format";
 
 const DURATION_MS = 650;
 
@@ -9,7 +10,7 @@ function easeOut(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
-const defaultFormat = (n: number) => Math.round(n).toLocaleString("fr-FR");
+const defaultFormat = (n: number) => formatDecimal(Math.round(n));
 
 /**
  * Number counter: when the value changes, the text counts from the old value to the new one

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { spacing, typography } from "@/theme/tokens";
+import { SYSTEM_BANNER_BACKGROUND, SYSTEM_BANNER_TEXT } from "@/theme/fixedColors";
 
 /**
  * Thin banner pinned above everything else (mounted once in App.tsx, outside the navigator, so
@@ -22,7 +23,7 @@ export function OfflineBanner() {
 
   return (
     <View style={[styles.banner, { paddingTop: insets.top + spacing.xs }]} pointerEvents="none">
-      <Ionicons name="cloud-offline-outline" size={14} color="#FFFFFF" />
+      <Ionicons name="cloud-offline-outline" size={14} color={SYSTEM_BANNER_TEXT} />
       <Text style={styles.text}>{t("common.offlineBanner")}</Text>
     </View>
   );
@@ -42,10 +43,10 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingBottom: spacing.xs,
     paddingHorizontal: spacing.md,
-    backgroundColor: "#3C3C43E6",
+    backgroundColor: SYSTEM_BANNER_BACKGROUND,
   },
   text: {
-    color: "#FFFFFF",
+    color: SYSTEM_BANNER_TEXT,
     ...typography.caption,
     fontSize: 12,
     textAlign: "center",

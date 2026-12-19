@@ -50,6 +50,9 @@ export interface ExerciseSearchFilters {
   q?: string | null;
 }
 
+/** Same as MAX_CODES_PER_LOOKUP in the backend's ExerciseService. */
+const BY_CODES_CHUNK = 50;
+
 interface Page<T> {
   content: T[];
   number: number; // current page index (0-based)
@@ -89,10 +92,15 @@ export const exerciseService = {
   },
   getDetail: (id: string) => apiClient.get<ExerciseDetail>(`/exercises/${id}`).then(withResolvedMedia),
   // GYM-150: the ready-made workouts are lists of catalog codes. Order is kept, unknown codes skipped.
-  getByCodes: (codes: string[]) =>
-    apiClient
-      .get<ExerciseSummary[]>(`/exercises/by-codes?codes=${codes.map(encodeURIComponent).join(",")}`)
-      .then((exercises) => exercises.map(withResolvedMedia)),
+  // GYM-157: the backend reads at most 50 codes per call, so longer lists are sent in chunks.
+  getByCodes: async (codes: string[]) => {
+    const chunks: string[][] = [];
+    for (let i = 0; i < codes.length; i += BY_CODES_CHUNK) chunks.push(codes.slice(i, i + BY_CODES_CHUNK));
+    const pages = await Promise.all(
+      chunks.map((chunk) => apiClient.get<ExerciseSummary[]>(`/exercises/by-codes?codes=${chunk.map(encodeURIComponent).join(",")}`)),
+    );
+    return pages.flat().map(withResolvedMedia);
+  },
   create: (input: CreateExerciseInput) => apiClient.post<ExerciseDetail>("/exercises", input).then(withResolvedMedia),
   searchByMuscles: (main: string[], sub: string[]) => {
     const params = new URLSearchParams();

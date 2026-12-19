@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { authService } from "@/services/authService";
 import { accountErrorMessage } from "@/auth/accountErrors";
@@ -12,17 +12,19 @@ import { useAuthStore } from "@/auth/useAuthStore";
 type PhoneStep = "idle" | "editing" | "code";
 
 function StatusChip({ ok, label }: { ok: boolean; label: string }) {
+  const { tokens } = useTheme();
+  const color = ok ? tokens.positive : tokens.warning;
   return (
-    <View style={[styles.chip, { backgroundColor: ok ? "#23845b22" : "#f5a52422" }]}>
-      <Ionicons name={ok ? "checkmark-circle" : "alert-circle"} size={13} color={ok ? "#23845b" : "#b7791f"} />
-      <Text style={{ color: ok ? "#23845b" : "#b7791f", fontSize: 11, fontWeight: "700" }}>{label}</Text>
+    <View style={[styles.chip, { backgroundColor: `${color}22` }]}>
+      <Ionicons name={ok ? "checkmark-circle" : "alert-circle"} size={13} color={color} />
+      <Text style={{ color, fontSize: 12, fontWeight: "700" }}>{label}</Text>
     </View>
   );
 }
 
 /**
- * E-mail confirmation status (with "renvoyer le lien") and the optional phone check by SMS code,
- * inside the "Connexion et sécurité" card of the Compte screen.
+ * The account e-mail (already verified by Apple or Google, GYM-163) and the optional phone check
+ * by SMS code, inside the "Connexion et sécurité" card of the Compte screen.
  */
 export function AccountVerificationRows({ email }: { email: string }) {
   const { t } = useTranslation();
@@ -30,9 +32,6 @@ export function AccountVerificationRows({ email }: { email: string }) {
   const user = useAuthStore((state) => state.user);
   const refreshUser = useAuthStore((state) => state.refreshUser);
   const setUser = useAuthStore((state) => state.setUser);
-
-  const [emailMessage, setEmailMessage] = useState<string | null>(null);
-  const [emailSending, setEmailSending] = useState(false);
 
   const [phoneStep, setPhoneStep] = useState<PhoneStep>("idle");
   const [phoneInput, setPhoneInput] = useState("");
@@ -44,21 +43,8 @@ export function AccountVerificationRows({ email }: { email: string }) {
     refreshUser();
   }, [refreshUser]);
 
-  const emailVerified = user?.emailVerified === true;
   const phoneNumber = user?.phoneNumber ?? null;
   const phoneVerified = user?.phoneVerified === true;
-
-  const resendEmail = async () => {
-    setEmailSending(true);
-    try {
-      await authService.resendEmailVerification();
-      setEmailMessage(t("account.linkSent"));
-    } catch (e) {
-      setEmailMessage(accountErrorMessage(e, t));
-    } finally {
-      setEmailSending(false);
-    }
-  };
 
   const sendCode = async (number?: string) => {
     setPhoneBusy(true);
@@ -105,26 +91,7 @@ export function AccountVerificationRows({ email }: { email: string }) {
             {email}
           </Text>
         </View>
-        {user?.emailVerified !== undefined && (
-          <StatusChip
-            ok={emailVerified}
-            label={emailVerified ? t("account.emailStatusVerified") : t("account.emailStatusUnverified")}
-          />
-        )}
       </View>
-      {user?.emailVerified === false && (
-        <View style={styles.subBlock}>
-          {emailMessage ? (
-            <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{emailMessage}</Text>
-          ) : (
-            <Pressable onPress={resendEmail} disabled={emailSending} hitSlop={6}>
-              <Text style={{ color: tokens.accent, fontSize: 13, fontWeight: "600" }}>
-                {emailSending ? "…" : t("account.resendLink")}
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      )}
 
       <View style={[styles.separator, { backgroundColor: tokens.separator }]} />
 
@@ -245,17 +212,17 @@ const ROW_ICON_SIZE = 34;
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  rowIcon: { width: ROW_ICON_SIZE, height: ROW_ICON_SIZE, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowIcon: { width: ROW_ICON_SIZE, height: ROW_ICON_SIZE, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   rowTextColumn: { flex: 1, gap: spacing.xs },
   rowLabel: { fontSize: 13, fontWeight: "600" },
-  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
+  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill },
   // Lines the sub-block up with the row text, right after the icon and its gap.
   subBlock: { paddingLeft: ROW_ICON_SIZE + spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
   linkRow: { flexDirection: "row", gap: spacing.lg, flexWrap: "wrap" },
   separator: { height: StyleSheet.hairlineWidth, marginVertical: spacing.md },
   form: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: 15 },
-  codeInput: { letterSpacing: 4, fontSize: 18, fontWeight: "600" },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 15 },
+  codeInput: { letterSpacing: 4, fontSize: 17, fontWeight: "600" },
   actions: { flexDirection: "row", gap: spacing.sm },
   action: { flex: 1 },
 });

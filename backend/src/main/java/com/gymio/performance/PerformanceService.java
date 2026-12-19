@@ -117,6 +117,78 @@ public class PerformanceService {
      */
     @Transactional(readOnly = true)
     public List<TopRecordResponse> getTopRecords(UUID userId, int limit) {
+        return topRecords(userId, limit, this::effectiveLoad);
+    }
+
+    /**
+     * Records shown on a public profile (GYM-165). Same ranking as {@link #getTopRecords}, but
+     * only from the external load of sets that carry no body weight: a 1RM computed with the body
+     * weight would let anyone work the weight back out, and the weight is never public.
+     */
+    @Transactional(readOnly = true)
+    public List<TopRecordResponse> getPublicTopRecords(UUID userId, int limit) {
+        return topRecords(userId, limit, PerformanceService::publicLoad);
+    }
+
+    static BigDecimal publicLoad(Set set) {
+        if (set.getBodyWeightAtSetKg() != null) {
+            return null;
+        }
+        BigDecimal external = set.getExternalLoadKg();
+        return external != null && external.signum() > 0 ? external : null;
+    }
+
+    /**
+     * Exercises of {@code session} whose public record (same rule as {@link #getPublicTopRecords})
+     * beats every earlier session of the user, for the activity feed (GYM-167). A first ever
+     * performance is not counted as a record broken: there was nothing to beat.
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> publicRecordsBrokenIn(UUID userId, UUID sessionId, Instant sessionStartedAt) {
+        List<UUID> broken = new java.util.ArrayList<>();
+        for (SessionExercise sessionExercise : sessionExerciseRepository.findBySessionIdOrderByOrderIndex(sessionId)) {
+            UUID exerciseId = sessionExercise.getExercise().getId();
+            if (broken.contains(exerciseId)) {
+                continue;
+            }
+            BigDecimal best = bestPublicOneRepMax(setRepository.findBySessionExerciseIdOrderByOrderIndex(sessionExercise.getId()));
+            if (best == null) {
+                continue;
+            }
+            BigDecimal previous = null;
+            for (SessionExercise earlier : realizedSessionExercises(userId, exerciseId)) {
+                if (!earlier.getSession().getStartedAt().isBefore(sessionStartedAt)) {
+                    continue;
+                }
+                BigDecimal value =
+                        bestPublicOneRepMax(setRepository.findBySessionExerciseIdOrderByOrderIndex(earlier.getId()));
+                if (value != null && (previous == null || value.compareTo(previous) > 0)) {
+                    previous = value;
+                }
+            }
+            if (previous != null && best.compareTo(previous) > 0) {
+                broken.add(exerciseId);
+            }
+        }
+        return broken;
+    }
+
+    private BigDecimal bestPublicOneRepMax(List<Set> sets) {
+        BigDecimal best = null;
+        for (Set set : sets) {
+            if (set.getRepetitions() == null) {
+                continue;
+            }
+            BigDecimal value = oneRepMaxEstimator.estimate(publicLoad(set), set.getRepetitions());
+            if (value != null && (best == null || value.compareTo(best) > 0)) {
+                best = value;
+            }
+        }
+        return best;
+    }
+
+    private List<TopRecordResponse> topRecords(
+            UUID userId, int limit, java.util.function.Function<Set, BigDecimal> load) {
         Map<String, String> exerciseNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()
                 .collect(java.util.stream.Collectors.toMap(
                         t -> t.getExercise().getCode(), t -> t.getName(), (a, b) -> a));
@@ -134,7 +206,11 @@ public class PerformanceService {
                 if (set.getRepetitions() == null) {
                     continue;
                 }
-                BigDecimal oneRepMax = oneRepMaxEstimator.estimate(effectiveLoad(set), set.getRepetitions());
+                BigDecimal setLoad = load.apply(set);
+                if (setLoad == null) {
+                    continue;
+                }
+                BigDecimal oneRepMax = oneRepMaxEstimator.estimate(setLoad, set.getRepetitions());
                 if (oneRepMax == null) {
                     continue;
                 }

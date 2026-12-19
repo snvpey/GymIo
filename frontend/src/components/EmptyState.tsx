@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "./Button";
 
 /** Shared full-screen empty-state: no fabricated charts/zero-values when there is no data yet.
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -2,6 +2,8 @@ import React, { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
+import { radius } from "@/theme/tokens";
+import { MEDIA_OVERLAY, ON_MEDIA } from "@/theme/fixedColors";
 
 interface Touch {
   pageX: number;
@@ -87,8 +89,8 @@ export function PinchZoomView({
         <Pressable
           onPress={resetZoom}
           hitSlop={8}
-          style={[styles.resetButton, { backgroundColor: "rgba(17,17,19,0.85)", borderColor: tokens.separator }]}>
-          <Ionicons name="contract-outline" size={16} color="#FFFFFF" />
+          style={[styles.resetButton, { backgroundColor: MEDIA_OVERLAY, borderColor: tokens.separator }]}>
+          <Ionicons name="contract-outline" size={16} color={ON_MEDIA} />
         </Pressable>
       )}
     </View>
@@ -102,7 +104,7 @@ const styles = StyleSheet.create({
     top: 10,
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",

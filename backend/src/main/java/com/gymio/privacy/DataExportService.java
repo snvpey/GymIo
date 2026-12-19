@@ -13,6 +13,7 @@ import com.gymio.privacy.dto.ExportedMediaResponse;
 import com.gymio.session.WorkoutSessionService;
 import com.gymio.user.UserService;
 import com.gymio.user.dto.UserProfileResponse;
+import com.gymio.social.SocialDataExportService;
 import com.gymio.workout.WorkoutService;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ public class DataExportService {
     private final ExerciseService exerciseService;
     private final MediaStorageService mediaStorageService;
     private final ConsentRepository consentRepository;
+    private final SocialDataExportService socialDataExportService;
 
     public DataExportService(
             UserService userService,
@@ -51,7 +53,8 @@ public class DataExportService {
             ExerciseRepository exerciseRepository,
             ExerciseService exerciseService,
             MediaStorageService mediaStorageService,
-            ConsentRepository consentRepository) {
+            ConsentRepository consentRepository,
+            SocialDataExportService socialDataExportService) {
         this.userService = userService;
         this.physicalConstraintService = physicalConstraintService;
         this.workoutService = workoutService;
@@ -60,6 +63,7 @@ public class DataExportService {
         this.exerciseService = exerciseService;
         this.mediaStorageService = mediaStorageService;
         this.consentRepository = consentRepository;
+        this.socialDataExportService = socialDataExportService;
     }
 
     /** Media URLs are canonical (unsigned) here; the controller signs them (KAN-107). */
@@ -82,6 +86,7 @@ public class DataExportService {
                 customExercises,
                 media(profile, customExercises),
                 consentRepository.findByUserId(userId).stream().map(ConsentResponse::from).toList(),
+                socialDataExportService.export(userId),
                 Instant.now());
     }
 

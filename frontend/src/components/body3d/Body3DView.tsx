@@ -5,10 +5,12 @@ import * as THREE from "three";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useBodyGestureLock } from "./useBodyGestureLock";
+import { useBodyVariant } from "./useBodyVariant";
 import {
+  BodyVariant,
   BODY_COLOR,
   BODY_MESH_KEY,
   clampPitch,
@@ -21,6 +23,9 @@ import {
   MODEL_MUSCLE_CODES,
   MUSCLE_COLOR,
 } from "./bodyModel";
+
+// GYM-189: three.js emissive color meaning "no glow" (black adds no light), not a theme color.
+const NO_GLOW = "#000000";
 
 // Interactive 3D muscle model (tools/body-model/v2, built in Blender). One finger rotates the
 // body, two fingers pinch to zoom and drag to move the view, a tap selects the whole muscle group
@@ -76,6 +81,7 @@ export function Body3DView({
   neutralColor,
   bodyColor,
   selectionColor,
+  variant: variantProp,
 }: {
   /** Fill color per muscle code; muscles not listed use neutralColor. */
   colors: Record<string, string>;
@@ -97,9 +103,13 @@ export function Body3DView({
   neutralColor?: string;
   bodyColor?: string;
   selectionColor?: string;
+  /** Mannequin to draw. Without it, the one of the signed-in person (sex answer, then choice in Profil). */
+  variant?: BodyVariant;
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const autoVariant = useBodyVariant();
+  const variant = variantProp ?? autoVariant;
   const sceneRef = useRef<SceneState | null>(null);
   const yaw = useRef(facingProp === "back" ? Math.PI : 0);
   const pitch = useRef(0);
@@ -150,7 +160,7 @@ export function Body3DView({
         continue;
       }
       mesh.material.color.set(colors[code] ?? neutral);
-      mesh.material.emissive.set(code === selectedCode ? selection : "#000000");
+      mesh.material.emissive.set(code === selectedCode ? selection : NO_GLOW);
       mesh.material.emissiveIntensity = code === selectedCode ? 0.25 : 0;
     }
   }, [body, colors, neutral, selectedCode, selection]);
@@ -246,7 +256,7 @@ export function Body3DView({
 
       const meshes: SceneState["meshes"] = {};
       for (const code of [BODY_MESH_KEY, ...MODEL_MUSCLE_CODES]) {
-        const decoded = decodeMesh(code);
+        const decoded = decodeMesh(code, variant);
         if (!decoded) continue;
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.BufferAttribute(decoded.positions, 3));
@@ -264,7 +274,7 @@ export function Body3DView({
       applyColors();
       render();
     },
-    [applyColors, render],
+    [applyColors, render, variant],
   );
 
   const pickMuscle = useCallback((x: number, y: number): string | null => {
@@ -405,7 +415,8 @@ export function Body3DView({
         }}
         onTouchCancel={unlockGestures}
         {...panResponder.panHandlers}>
-        <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
+        {/* A new GL context per mannequin: switching rebuilds the scene with the other model. */}
+        <GLView key={variant} style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
         {overlay && (
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             {overlay}
@@ -452,7 +463,7 @@ function createRenderer(canvas: HTMLCanvasElement, gl: ExpoWebGLRenderingContext
 }
 
 const styles = StyleSheet.create({
-  canvas: { borderRadius: 16, overflow: "hidden" },
+  canvas: { borderRadius: radius.md, overflow: "hidden" },
   errorBox: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", padding: spacing.lg },
   hint: { ...typography.caption, textAlign: "center", marginTop: spacing.sm },
   resetButton: {
@@ -461,7 +472,7 @@ const styles = StyleSheet.create({
     right: 10,
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -6,6 +6,7 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { AvailabilityStatus } from "@/hooks/useAvailabilityCheck";
 import { useTranslation } from "react-i18next";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 /**
  * Shared building blocks for the Login/Register screens (Figma "login page" canvas, node 73:22 -
@@ -21,7 +22,7 @@ import { useTranslation } from "react-i18next";
 const CONTRAST_GRAY = "#8E8E93";
 
 const PILL_SHADOW = {
-  shadowColor: "#000",
+  shadowColor: SHADOW_COLOR,
   shadowOffset: { width: 0, height: 12 },
   shadowOpacity: 0.4,
   shadowRadius: 28,
@@ -48,7 +49,7 @@ export function AuthIntro({ title, description }: { title: string; description: 
   const { tokens } = useTheme();
   return (
     <View style={{ gap: spacing.sm, width: "100%" }}>
-      <Text style={{ color: tokens.textPrimary, ...typography.largeTitle, fontSize: 28, lineHeight: 34 }}>{title}</Text>
+      <Text style={{ color: tokens.textPrimary, ...typography.largeTitle, fontSize: 34, lineHeight: 41 }}>{title}</Text>
       <Text style={{ color: tokens.textSecondary, ...typography.callout, lineHeight: 21 }}>{description}</Text>
     </View>
   );
@@ -86,7 +87,7 @@ export function AuthField({
 export function AvailabilityIndicator({ status }: { status: AvailabilityStatus }) {
   const { tokens } = useTheme();
   if (status === "checking") return <ActivityIndicator size="small" color={tokens.textSecondary} />;
-  if (status === "available") return <Ionicons name="checkmark-circle" size={20} color="#23845b" />;
+  if (status === "available") return <Ionicons name="checkmark-circle" size={20} color={tokens.positive} />;
   if (status === "taken") return <Ionicons name="close-circle" size={20} color={tokens.error} />;
   return null;
 }
@@ -250,9 +251,9 @@ const styles = StyleSheet.create({
     padding: 14,
     width: "100%",
   },
-  radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  radioInner: { width: 10, height: 10, borderRadius: 5 },
+  radioOuter: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  radioInner: { width: 10, height: 10, borderRadius: radius.pill },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
-  backCircle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  backCircle: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   segment: { flex: 1, height: 4, borderRadius: radius.pill },
 });

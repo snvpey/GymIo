@@ -11,11 +11,13 @@ import { WarpModal } from "@/components/motion/Warp";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { PickedMedia, pickAvatar } from "@/services/mediaPicker";
+import { SettingsLink } from "@/components/SettingsLink";
 import { mediaService } from "@/services/mediaService";
 import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
 import { GeneratedAvatarFace, UserAvatar } from "./UserAvatar";
 import { decodeGeneratedAvatar, encodeGeneratedAvatar } from "./generatedAvatar";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 const COIN = 168;
 const STRIP = 5;
@@ -56,6 +58,7 @@ export function AvatarPickerSheet({
   const [variant, setVariant] = useState(current?.variant ?? 0);
   const [shownVariant, setShownVariant] = useState(current?.variant ?? 0);
   const [error, setError] = useState<string | null>(null);
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const [submittedAt, setSubmittedAt] = useState(0);
   const flip = useRef(new Animated.Value(0)).current; // rotateY in degrees
   const busyFlip = useRef(false);
@@ -144,10 +147,12 @@ export function AvatarPickerSheet({
   // a refused permission or a file that is too big.
   const fromPhoto = async (source: "library" | "camera") => {
     setError(null);
+    setPermissionDenied(false);
     const picked = await pickAvatar(source);
     if (picked.kind === "cancelled") return;
     if (picked.kind === "denied") {
       setError(t(source === "camera" ? "profile.avatarCameraDenied" : "profile.avatarLibraryDenied"));
+      setPermissionDenied(true);
       return;
     }
     if ((picked.media.fileSize ?? 0) > AVATAR_MAX_BYTES) {
@@ -235,6 +240,7 @@ export function AvatarPickerSheet({
             {error}
           </Text>
         )}
+        {error && permissionDenied && <SettingsLink testID="profile-avatar-settings" />}
 
         <View style={styles.currentRow}>
           <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("profile.avatarCurrent")}</Text>
@@ -285,7 +291,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     gap: spacing.md,
   },
-  grabber: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, marginBottom: spacing.xs },
+  grabber: { alignSelf: "center", width: 40, height: 5, borderRadius: radius.pill, marginBottom: spacing.xs },
   title: { ...typography.title, textAlign: "center" },
   subtitle: { fontSize: 13, textAlign: "center", marginTop: -spacing.sm },
   coinArea: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
@@ -295,7 +301,7 @@ const styles = StyleSheet.create({
     borderRadius: COIN / 2,
     overflow: "hidden",
     borderWidth: 3,
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.2,
     shadowRadius: 18,
@@ -303,9 +309,9 @@ const styles = StyleSheet.create({
   },
   coinCaption: { fontSize: 12, fontVariant: ["tabular-nums"] },
   strip: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.sm },
-  stripItem: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  stripClip: { width: 44, height: 44, borderRadius: 22, overflow: "hidden" },
-  shuffle: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", marginLeft: spacing.xs },
+  stripItem: { width: 50, height: 50, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  stripClip: { width: 44, height: 44, borderRadius: radius.pill, overflow: "hidden" },
+  shuffle: { width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", marginLeft: spacing.xs },
   photoRow: { flexDirection: "row", gap: spacing.sm },
   photoAction: {
     flex: 1,

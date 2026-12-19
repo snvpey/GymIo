@@ -84,6 +84,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   button: { height: 34, paddingHorizontal: spacing.md, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.7 },
-  track: { height: 4, borderRadius: 2, overflow: "hidden" },
-  value: { height: 4, borderRadius: 2 },
+  track: { height: 4, borderRadius: radius.pill, overflow: "hidden" },
+  value: { height: 4, borderRadius: radius.pill },
 });

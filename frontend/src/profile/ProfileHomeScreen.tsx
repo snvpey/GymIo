@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingFallback } from "@/components/LoadingFallback";
 import { ProfileSkeleton } from "@/components/ScreenSkeletons";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -18,7 +18,7 @@ import { AvatarPickerSheet } from "@/components/avatar/AvatarPickerSheet";
 import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { performanceService } from "@/services/performanceService";
-import { PROFILE_SUMMARY_CARD_BG, PROFILE_SURFACE_ON_DARK, profileScreenBackground } from "./profileDesign";
+import { profileScreenBackground } from "./profileDesign";
 import { PrivacyTab } from "./tabs/PrivacyTab";
 import { MeasurementsTab } from "./tabs/MeasurementsTab";
 import { IdentityTab } from "./tabs/IdentityTab";
@@ -82,9 +82,9 @@ export function ProfileHomeScreen() {
   if (!profile) {
     return (
       <ScrollView style={{ flex: 1, backgroundColor: background }}>
-        <View style={{ height: insets.top, backgroundColor: PROFILE_SUMMARY_CARD_BG }} />
+        <View style={{ height: insets.top, backgroundColor: tokens.surface }} />
         <LoadingFallback
-          skeleton={<ProfileSkeleton heroColor={PROFILE_SUMMARY_CARD_BG} heroBlockColor={PROFILE_SURFACE_ON_DARK} />}
+          skeleton={<ProfileSkeleton heroColor={tokens.surface} heroBlockColor={tokens.surfaceSecondary} />}
           isError={profileQuery.isError}
           onRetry={() => profileQuery.refetch()}
         />
@@ -100,10 +100,15 @@ export function ProfileHomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: background }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}>
-        <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
+      {/* GYM-193: with the keyboard up, the field being edited and its Annuler / Enregistrer stay
+          reachable, and the first tap on a button presses it instead of only closing the keyboard. */}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled">
+        <View style={[styles.hero, { backgroundColor: tokens.surface, paddingTop: insets.top + spacing.sm }]}>
           <View style={styles.heroHeader}>
-            <Text style={styles.heroTitle}>{t("tabs.profile")}</Text>
+            <Text style={[styles.heroTitle, { color: tokens.textPrimary }]}>{t("tabs.profile")}</Text>
             <Pressable
               testID="profile-settings-button"
               accessibilityLabel={t("profile.menuSettings")}
@@ -111,7 +116,7 @@ export function ProfileHomeScreen() {
               onPress={() => navigation.navigate("ProfileSettings" as never)}
               hitSlop={10}
               style={styles.heroIconButton}>
-              <Ionicons name="settings-outline" size={22} color="#FFFFFF" />
+              <Ionicons name="settings-outline" size={22} color={tokens.textPrimary} />
             </Pressable>
           </View>
 
@@ -121,38 +126,38 @@ export function ProfileHomeScreen() {
               onPress={() => setPickerOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t("profile.avatarChangeLabel")}
-              style={styles.avatarRing}>
+              style={[styles.avatarRing, { borderColor: tokens.accent }]}>
               <UserAvatar
                 avatarUrl={profile.avatarUrl}
                 firstName={profile.firstName}
                 lastName={profile.lastName}
                 displayName={profile.displayName}
                 size={AVATAR_SIZE - 8}
-                backgroundColor={PROFILE_SURFACE_ON_DARK}
-                textColor="#F2F2F2"
+                backgroundColor={tokens.surfaceSecondary}
+                textColor={tokens.textPrimary}
               />
-              <View style={styles.avatarBadge}>
-                <Ionicons name="camera" size={13} color="#000000" />
+              <View style={[styles.avatarBadge, { backgroundColor: tokens.accent, borderColor: tokens.surface }]}>
+                <Ionicons name="camera" size={13} color={tokens.onAccent} />
               </View>
             </Pressable>
 
-            <Text style={styles.heroName} numberOfLines={1}>
+            <Text style={[styles.heroName, { color: tokens.textPrimary }]} numberOfLines={1}>
               {profile.displayName}
             </Text>
-            <View style={styles.levelBadge}>
-              <Ionicons name="flash" size={12} color="#000000" />
-              <Text style={styles.levelBadgeText}>{t(levelLabelKey)}</Text>
+            <View style={[styles.levelBadge, { backgroundColor: tokens.accent }]}>
+              <Ionicons name="flash" size={12} color={tokens.onAccent} />
+              <Text style={[styles.levelBadgeText, { color: tokens.onAccent }]}>{t(levelLabelKey)}</Text>
             </View>
           </View>
         </View>
 
-        <View style={styles.statsBar}>
+        <View style={[styles.statsBar, { backgroundColor: tokens.surface, borderBottomColor: tokens.separator }]}>
           {stats.map((stat, index) => (
             <React.Fragment key={stat.label}>
-              {index > 0 && <View style={styles.statDivider} />}
+              {index > 0 && <View style={[styles.statDivider, { backgroundColor: tokens.separator }]} />}
               <View style={styles.statItem}>
-                <CountUpNumber value={stat.value} style={styles.statValue} />
-                <Text style={styles.statLabel}>{stat.label}</Text>
+                <CountUpNumber value={stat.value} style={[styles.statValue, { color: tokens.textPrimary }]} />
+                <Text style={[styles.statLabel, { color: tokens.textSecondary }]}>{stat.label}</Text>
               </View>
             </React.Fragment>
           ))}
@@ -179,9 +184,9 @@ export function ProfileHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: PROFILE_SUMMARY_CARD_BG, paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
+  hero: { paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
   heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 44 },
-  heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "700" },
+  heroTitle: { fontSize: 34, fontWeight: "700" },
   heroIconButton: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
   heroIdentity: { alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   avatarRing: {
@@ -189,7 +194,6 @@ const styles = StyleSheet.create({
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
     borderWidth: 2,
-    borderColor: "#F2F2F2",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -199,35 +203,30 @@ const styles = StyleSheet.create({
     bottom: -2,
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: "#F2F2F2",
+    borderRadius: radius.pill,
     borderWidth: 2,
-    borderColor: PROFILE_SUMMARY_CARD_BG,
     alignItems: "center",
     justifyContent: "center",
   },
-  heroName: { color: "#FFFFFF", fontSize: 22, fontWeight: "700", marginTop: spacing.xs },
+  heroName: { fontSize: 22, fontWeight: "700", marginTop: spacing.xs },
   levelBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    backgroundColor: "#F2F2F2",
-    borderRadius: 999,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  levelBadgeText: { color: "#000000", fontSize: 12, fontWeight: "600" },
+  levelBadgeText: { fontSize: 12, fontWeight: "600" },
   statsBar: {
     flexDirection: "row",
-    backgroundColor: PROFILE_SUMMARY_CARD_BG,
     borderBottomWidth: 1,
-    borderBottomColor: "#2C2C2E",
     paddingVertical: spacing.md,
   },
   statItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs },
-  statDivider: { width: 1, height: 36, backgroundColor: "#2C2C2E", alignSelf: "center" },
-  statValue: { color: "#FFFFFF", fontSize: 17, fontWeight: "600" },
-  statLabel: { color: "#98989D", fontSize: 12 },
+  statDivider: { width: 1, height: 36, alignSelf: "center" },
+  statValue: { fontSize: 17, fontWeight: "600" },
+  statLabel: { fontSize: 12 },
   corps: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   tabContent: { marginTop: spacing.lg },
 });

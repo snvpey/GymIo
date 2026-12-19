@@ -27,14 +27,13 @@ public class SecurityConfig {
         "/api/auth/register",
         "/api/auth/login",
         "/api/auth/availability/**",
-        "/api/auth/email/verify",
-        "/api/auth/password/forgot",
-        "/api/auth/password/reset",
         "/api/auth/google",
         "/api/auth/google/config",
         "/api/auth/apple",
         "/api/media/files/**",
         "/api/privacy/policy-version",
+        // GYM-112: public legal pages (App Store and Google consent screen link to them).
+        "/legal/**",
         "/docs/**",
         "/v3/api-docs/**",
         "/swagger-ui/**"

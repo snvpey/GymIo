@@ -3,14 +3,14 @@ import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { AppSwitch } from "@/components/AppSwitch";
 import { showAlert } from "@/utils/alert";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@/utils/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { DetailRow, DetailText, OriginFrame, SharedLayoutModal, measureOrigin } from "@/components/motion/SharedLayoutModal";
 import { useAuthStore } from "@/auth/useAuthStore";
@@ -18,6 +18,7 @@ import { BODY_DATA_CONSENT, privacyService } from "@/services/privacyService";
 import { UserProfile, userService } from "@/services/userService";
 import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 import { PhysicalConstraintsCard } from "./PhysicalConstraintsCard";
+import { PublicProfileCard } from "../social/PublicProfileCard";
 
 // BODY_DATA (KAN-106) is enforced server side: body measurement writes are refused without it.
 const CONSENT_TYPES = [
@@ -49,8 +50,8 @@ const FREE_BENEFIT_KEYS = [
   "privacy.subscriptionBenefitExport",
 ];
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+function formatConsentDate(iso: string): string {
+  return formatDate(iso, { day: "numeric", month: "long", year: "numeric" });
 }
 
 /**
@@ -60,20 +61,19 @@ function formatDate(iso: string): string {
  * always shows its explanation first, with an explicit "Activer": a consent is never given from a
  * switch alone. Turning it off stays one tap. Consent, export and deletion logic are unchanged.
  */
-export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
+export function PrivacyTab({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const consentsQuery = useQuery({ queryKey: ["privacy-consents"], queryFn: privacyService.getConsents });
 
   const updateConsentMutation = useMutation({
     mutationFn: ({ type, granted }: { type: string; granted: boolean }) => privacyService.updateConsent(type, granted),
     onSuccess: (_consent, { type, granted }) => {
+      // GYM-193: the row itself shows "Enregistrement…" then the new state, no extra overlay.
       queryClient.invalidateQueries({ queryKey: ["privacy-consents"] });
-      setShowSuccess(true);
       if (type === BODY_DATA_CONSENT && !granted) {
         askAboutExistingBodyData();
       }
@@ -84,7 +84,8 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
     mutationFn: userService.deleteAllBodyMeasurements,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      setShowSuccess(true);
+      // Started from an alert, so it is confirmed the same way.
+      showAlert(t("privacy.bodyDataDeleted"));
     },
     onError: () => showAlert(t("privacy.bodyDataDeleteError")),
   });
@@ -147,7 +148,12 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
         <PhysicalConstraintsCard />
       </FadeSlideIn>
 
+      {/* GYM-165: private by default, made public only through an explicit confirmation. */}
       <FadeSlideIn index={3}>
+        <PublicProfileCard username={profile.displayName} />
+      </FadeSlideIn>
+
+      <FadeSlideIn index={4}>
         <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t("privacy.dataManagementTitle")}</Text>
         <View style={[styles.groupCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
           <DetailRow icon="ribbon-outline" label={t("privacy.subscriptionTitle")} value={t("privacy.subscriptionCurrentPlanName")}>
@@ -155,8 +161,8 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
             <View style={{ gap: spacing.xs }}>
               {FREE_BENEFIT_KEYS.map((key) => (
                 <View key={key} style={styles.benefitRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#23845b" />
-                  <Text style={{ color: tokens.textPrimary, fontSize: 14, flex: 1 }}>{t(key)}</Text>
+                  <Ionicons name="checkmark-circle" size={16} color={tokens.positive} />
+                  <Text style={{ color: tokens.textPrimary, fontSize: 13, flex: 1 }}>{t(key)}</Text>
                 </View>
               ))}
             </View>
@@ -193,10 +199,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                 <Ionicons
                   name={consent.granted ? "checkmark-circle" : "close-circle"}
                   size={16}
-                  color={consent.granted ? "#23845b" : tokens.textTertiary}
+                  color={consent.granted ? tokens.positive : tokens.textTertiary}
                 />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: tokens.textPrimary, fontSize: 14 }}>
+                  <Text style={{ color: tokens.textPrimary, fontSize: 13 }}>
                     {t(
                       CONSENT_TYPES.find((c) => c.type === consent.consentType)?.labelKey ??
                         HISTORY_ONLY_CONSENT_LABELS[consent.consentType] ??
@@ -205,9 +211,9 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
                   </Text>
                   <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
                     {consent.granted && consent.grantedAt
-                      ? `${t("privacy.historyGranted")} ${formatDate(consent.grantedAt)}`
+                      ? `${t("privacy.historyGranted")} ${formatConsentDate(consent.grantedAt)}`
                       : !consent.granted && consent.revokedAt
-                        ? `${t("privacy.historyRevoked")} ${formatDate(consent.revokedAt)}`
+                        ? `${t("privacy.historyRevoked")} ${formatConsentDate(consent.revokedAt)}`
                         : t("privacy.historyNeverSet")}
                   </Text>
                 </View>
@@ -219,11 +225,10 @@ export function PrivacyTab({ profile: _profile }: { profile: UserProfile }) {
 
       {/* Sign-out sits at the bottom of the profile. Deleting the account stays in Profil > Compte
           (with its confirmation), not one tap away on the main profile page. */}
-      <FadeSlideIn index={4}>
+      <FadeSlideIn index={5}>
         <Button testID="profile-logout" label={t("auth.logout")} onPress={logout} variant="secondary" />
       </FadeSlideIn>
 
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }
@@ -302,7 +307,7 @@ function ConsentRow({
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  introTitle: { fontSize: 24, fontWeight: "700" },
+  introTitle: { fontSize: 22, fontWeight: "700" },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   groupCard: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
@@ -319,7 +324,7 @@ const styles = StyleSheet.create({
   historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   dangerCard: { borderWidth: 1 },
   confirmColumn: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 15 },
   confirmActions: { flexDirection: "row", gap: spacing.sm },
   confirmButton: { flex: 1 },
 });

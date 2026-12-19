@@ -1,0 +1,30 @@
+package com.gymio.social.dto;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Social part of the personal data export (GYM-178, RGPD art. 15 and 20): public profile
+ * settings, follows both ways, pending requests, blocks, shared sessions, kudos given, comments
+ * written and reports sent. Other people appear by user name only.
+ */
+public record SocialExportResponse(
+        PublicProfileSettingsResponse settings,
+        List<Relation> following,
+        List<Relation> followers,
+        List<Relation> requestsSent,
+        List<Relation> requestsReceived,
+        List<Relation> blocked,
+        List<UUID> sharedSessionIds,
+        List<UUID> kudosGivenSessionIds,
+        List<Comment> comments,
+        List<Report> commentReports) {
+
+    /** {@code since}: acceptance date for a follow, request or block date otherwise. */
+    public record Relation(String username, Instant since) {}
+
+    public record Comment(UUID id, UUID sessionId, String body, Instant createdAt) {}
+
+    public record Report(UUID commentId, String reason, Instant createdAt) {}
+}

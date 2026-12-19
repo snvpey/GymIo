@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Platform, ViewStyle } from "react-native";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
@@ -9,13 +9,15 @@ import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
 import { ExercisesScreen } from "@/exercises/ExercisesScreen";
 import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
-import { AuthGate, AuthGateMode } from "@/auth/AuthGate";
-import { AccountLinkScreen } from "@/auth/AccountLinkScreen";
-import { AccountLink, clearAccountLink, readAccountLink, subscribeToAccountLinks } from "@/auth/accountLink";
+import { AuthGate } from "@/auth/AuthGate";
+import { OnboardingScreen } from "@/auth/OnboardingScreen";
 import { TermsGate } from "@/auth/TermsGate";
-import { useAuthStore } from "@/auth/useAuthStore";
+import { LanguageGate } from "@/auth/LanguageGate";
+import { PermissionsIntroGate } from "@/permissions/PermissionsIntroGate";
+import { needsOnboarding, useAuthStore } from "@/auth/useAuthStore";
 import { BrandLoader } from "@/splash/BrandLoader";
 import { FloatingTabBar } from "@/components/FloatingTabBar";
+import { ThemePreviewPanel } from "@/components/ThemePreviewPanel";
 import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
 import { sessionService } from "@/services/sessionService";
@@ -38,19 +40,25 @@ const TAB_VIEW_WEB_STYLE = Platform.OS === "web" ? ({ overflow: "clip" } as unkn
 /** The five tabs required by the spec: Accueil, Workouts, Exercices, Performance, Profil. */
 function MainTabs() {
   const { t } = useTranslation();
+  // GYM-193: while a theme is tried on Home, the preview panel replaces the tab bar and the
+  // pages can't be swiped away, so the preview always ends with "Appliquer" or "Annuler".
+  const previewing = useTheme().previewColors !== null;
 
   return (
-    <Tab.Navigator
-      screenOptions={{ swipeEnabled: true, animationEnabled: true }}
-      tabBarPosition="bottom"
-      style={TAB_VIEW_WEB_STYLE}
-      tabBar={(props) => <FloatingTabBar {...props} />}>
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
-      <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
-      <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
-      <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
-      <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
-    </Tab.Navigator>
+    <>
+      <Tab.Navigator
+        screenOptions={{ swipeEnabled: !previewing, animationEnabled: true }}
+        tabBarPosition="bottom"
+        style={TAB_VIEW_WEB_STYLE}
+        tabBar={(props) => <FloatingTabBar {...props} />}>
+        <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
+        <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
+        <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
+        <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
+        <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
+      </Tab.Navigator>
+      <ThemePreviewPanel />
+    </>
   );
 }
 
@@ -58,18 +66,13 @@ export function RootNavigator() {
   const { t } = useTranslation();
   const { tokens, mode } = useTheme();
   const status = useAuthStore((state) => state.status);
+  const onboarding = useAuthStore((state) => needsOnboarding(state.user));
   const restoreSession = useAuthStore((state) => state.restoreSession);
   const queryClient = useQueryClient();
-  // A confirmation / reset link opened from an e-mail: handled before anything else.
-  const [accountLink, setAccountLink] = useState<AccountLink | null>(() => readAccountLink());
-  const [authInitialMode, setAuthInitialMode] = useState<AuthGateMode>("welcome");
 
   useEffect(() => {
     restoreSession();
   }, [restoreSession]);
-
-  // iOS: e-mail links open the app as gymio://app/verify-email?token=... (cold start or running).
-  useEffect(() => subscribeToAccountLinks(setAccountLink), []);
 
   // Rehydrate the "is a workout running" banner state from the server on (re)login/cold start -
   // useActiveSessionStore otherwise only knows about a session THIS app instance started, so a
@@ -118,23 +121,26 @@ export function RootNavigator() {
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       {/* Same screen as the splash (wordmark + loader), so a longer restore never shows a second screen. */}
       {status === "restoring" && <BrandLoader />}
-      {status !== "restoring" && accountLink && (
-        <AccountLinkScreen
-          link={accountLink}
-          onDone={(afterReset) => {
-            clearAccountLink();
-            if (afterReset) setAuthInitialMode("welcome");
-            setAccountLink(null);
-          }}
-        />
-      )}
-      {status === "unauthenticated" && !accountLink && <AuthGate initialMode={authInitialMode} />}
-      {status === "authenticated" && !accountLink && (
-        <TermsGate>
-          <TopBanners>
-            <MainTabs />
-          </TopBanners>
-        </TermsGate>
+      {status !== "restoring" && (
+        // GYM-182: the language is picked on first launch, before the sign-in.
+        <LanguageGate>
+          {status === "unauthenticated" && <AuthGate />}
+          {status === "authenticated" && (
+            <TermsGate>
+              {/* GYM-161: an account just created by Apple or Google sees only the onboarding. */}
+              {onboarding ? (
+                <OnboardingScreen />
+              ) : (
+                // GYM-160: the permissions intro, once per device, before the first screen of the app.
+                <PermissionsIntroGate>
+                  <TopBanners>
+                    <MainTabs />
+                  </TopBanners>
+                </PermissionsIntroGate>
+              )}
+            </TermsGate>
+          )}
+        </LanguageGate>
       )}
     </NavigationContainer>
   );

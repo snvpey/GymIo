@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   dangerCard: { borderWidth: 1 },
   confirmColumn: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 12, padding: spacing.md, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 15 },
   confirmActions: { flexDirection: "row", gap: spacing.sm },
   confirmButton: { flex: 1 },
 });

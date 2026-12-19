@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleProp, TextInput, TextStyle } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useTranslation } from "react-i18next";
 
 function digitsToDisplay(digits: string): string {
   const day = digits.slice(0, 2);
@@ -33,13 +34,18 @@ function isoToDigits(iso: string | null): string {
 export function DateInput({
   value,
   onChange,
+  onBlur,
+  autoFocus,
   style,
 }: {
   value: string | null;
   onChange: (isoDate: string | null) => void;
+  onBlur?: () => void;
+  autoFocus?: boolean;
   style?: StyleProp<TextStyle>;
 }) {
   const { tokens } = useTheme();
+  const { t } = useTranslation();
   const [digits, setDigits] = useState(() => isoToDigits(value));
 
   useEffect(() => {
@@ -56,10 +62,12 @@ export function DateInput({
   return (
     <TextInput
       style={[{ color: tokens.textPrimary, borderColor: tokens.separator }, style]}
-      placeholder="jj/mm/aaaa"
+      placeholder={t("common.datePlaceholder")}
       placeholderTextColor={tokens.textTertiary}
       keyboardType="number-pad"
       maxLength={10}
+      autoFocus={autoFocus}
+      onBlur={onBlur}
       value={digitsToDisplay(digits)}
       onChangeText={(text) => {
         const nextDigits = text.replace(/\D/g, "").slice(0, 8);

@@ -6,6 +6,7 @@ import { SwitchLoader } from "./SwitchLoader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { ON_DANGER } from "@/theme/fixedColors";
 
 export type ProcessStatus = "idle" | "loading" | "success" | "error";
 
@@ -90,7 +91,7 @@ export function StatusButton({
 
   const background =
     status === "error" ? tokens.error : variant === "primary" ? tokens.accent : tokens.surfaceSecondary;
-  const foreground = status === "error" ? "#FFFFFF" : variant === "primary" ? tokens.onAccent : tokens.textPrimary;
+  const foreground = status === "error" ? ON_DANGER : variant === "primary" ? tokens.onAccent : tokens.textPrimary;
 
   const labels: Record<ProcessStatus, string> = {
     idle: label,

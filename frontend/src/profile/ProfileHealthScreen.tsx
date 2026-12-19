@@ -5,10 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { SettingsLink } from "@/components/SettingsLink";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { userService } from "@/services/userService";
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
@@ -22,7 +22,10 @@ import {
 import { AttractButton } from "@/components/motion/AttractButton";
 import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { DetailRow, DetailText } from "@/components/motion/SharedLayoutModal";
-import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW, PROFILE_SUMMARY_CARD_BG } from "./profileDesign";
+import { PROFILE_CARD_PADDING, PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "./profileDesign";
+import i18n from "@/i18n";
+import { formatDecimal } from "@/utils/format";
+import { APPLE_HEALTH_PINK } from "@/theme/fixedColors";
 
 /**
  * Entry point for the previously-inert "Lier Apple Santé" stat tile on ProfileHomeScreen.
@@ -47,7 +50,6 @@ export function HealthSettings() {
   const queryClient = useQueryClient();
 
   const [authRequested, setAuthRequested] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
   const [importSubmittedAt, setImportSubmittedAt] = useState(0);
 
   const stepsQuery = useQuery({
@@ -86,7 +88,6 @@ export function HealthSettings() {
       setPendingWeight(null);
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile", "bodyMeasurementHistory"] });
-      setShowSuccess(true);
     },
     onError: (error, input) => {
       if (error instanceof ApiError && error.problem.errorCode === BODY_DATA_CONSENT_REQUIRED_ERROR) {
@@ -116,20 +117,20 @@ export function HealthSettings() {
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + FLOATING_TAB_BAR_CLEARANCE }]}>
         <FadeSlideIn index={0}>
-          <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
+          <View style={[styles.summaryCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
             <View style={styles.summaryIconRow}>
-              <Ionicons name="logo-apple" size={20} color="#ffffff" />
-              <Text style={styles.summaryTitle}>{t("health.title")}</Text>
+              <Ionicons name="logo-apple" size={20} color={tokens.textPrimary} />
+              <Text style={[styles.summaryTitle, { color: tokens.textPrimary }]}>{t("health.title")}</Text>
             </View>
-            <Text style={styles.summaryIntro}>{t("health.introShort")}</Text>
+            <Text style={[styles.summaryIntro, { color: tokens.textSecondary }]}>{t("health.introShort")}</Text>
             {/* Particles drawn into the button while pressed / while the permission sheet is up. */}
             <AttractButton
               label={authRequested ? t("health.reconnectAction") : t("health.connectAction")}
               onPress={() => authorizeMutation.mutate()}
               loading={authorizeMutation.isPending}
-              particleColor="#FF375F"
-              background="#FFFFFF"
-              foreground="#000000"
+              particleColor={APPLE_HEALTH_PINK}
+              background={tokens.accent}
+              foreground={tokens.onAccent}
             />
           </View>
         </FadeSlideIn>
@@ -140,15 +141,15 @@ export function HealthSettings() {
             <View style={[styles.card, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
               <View style={styles.dataRow}>
                 <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("health.stepsLabel")}</Text>
-                <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>
+                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>
                   {stepsQuery.data ? stepsQuery.data.steps : t("health.noData")}
                 </Text>
               </View>
               <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
               <View style={styles.dataRow}>
                 <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("health.weightLabel")}</Text>
-                <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>
-                  {weightQuery.data ? `${weightQuery.data.weightKg} kg` : t("health.noData")}
+                <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>
+                  {weightQuery.data ? `${formatDecimal(weightQuery.data.weightKg)} ${i18n.t("units.kg")}` : t("health.noData")}
                 </Text>
               </View>
               {weightQuery.data && (
@@ -209,24 +210,24 @@ export function HealthSettings() {
             <DetailRow icon="information-circle-outline" label={t("health.howItWorks")}>
               <DetailText>{t("health.intro")}</DetailText>
               <DetailText muted>{t("health.privacyNote")}</DetailText>
+              <SettingsLink />
             </DetailRow>
           </View>
         </FadeSlideIn>
       </ScrollView>
 
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
-  summaryCard: { borderRadius: 22, padding: spacing.lg, gap: spacing.sm },
+  summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   summaryIconRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  summaryTitle: { color: "#ffffff", fontSize: 16, fontWeight: "700" },
-  summaryIntro: { color: "#b9b7b2", fontSize: 13, lineHeight: 18 },
+  summaryTitle: { fontSize: 15, fontWeight: "700" },
+  summaryIntro: { fontSize: 13, lineHeight: 18 },
   connectButton: { marginTop: spacing.sm },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginBottom: spacing.sm },
+  sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   card: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
   dataRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.xs },
   divider: { height: 1, marginVertical: spacing.xs },

@@ -6,13 +6,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { userService } from "@/services/userService";
 import { useAuthStore } from "@/auth/useAuthStore";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { UserAvatar } from "./avatar/UserAvatar";
 import { ThemeSwitch } from "./motion/ThemeSwitch";
 import { useDeviceInsets } from "./TopBanners";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 const ICON_SIZE = 32;
 const TOP_OFFSET = spacing.sm;
@@ -262,11 +263,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: spacing.lg,
     width: 280,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.sm,
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.18,
     shadowRadius: 24,
@@ -275,5 +276,5 @@ const styles = StyleSheet.create({
   menuHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   menuDivider: { height: StyleSheet.hairlineWidth, marginVertical: spacing.xs },
   menuRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.lg },
-  menuLabel: { flex: 1, fontSize: 16 },
+  menuLabel: { flex: 1, fontSize: 15 },
 });

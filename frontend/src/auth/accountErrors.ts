@@ -1,12 +1,8 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "@/services/apiClient";
 
-// Backend errorCode (AccountVerificationService / PhoneVerificationService) -> i18n key.
+// Backend errorCode (PhoneVerificationService, Google sign-in) -> i18n key.
 const MESSAGE_KEYS: Record<string, string> = {
-  "auth.token-invalid": "account.errors.tokenInvalid",
-  "auth.email-too-soon": "account.errors.emailTooSoon",
-  "auth.email-already-verified": "account.errors.emailAlreadyVerified",
-  "auth.email-send-failed": "account.errors.emailSendFailed",
   "auth.phone-invalid": "account.errors.phoneInvalid",
   "auth.phone-missing": "account.errors.phoneMissing",
   "auth.phone-code-too-soon": "account.errors.phoneCodeTooSoon",

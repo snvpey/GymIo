@@ -1,11 +1,9 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext } from "react";
 import { View } from "react-native";
 import { EdgeInsets, SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/tokens";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
-import { useAuthStore } from "@/auth/useAuthStore";
-import { EmailVerificationBanner } from "@/auth/EmailVerificationBanner";
 import { WorkoutInProgressBanner } from "./WorkoutInProgressBanner";
 
 const DeviceInsetsContext = createContext<EdgeInsets | null>(null);
@@ -21,8 +19,8 @@ export function useDeviceInsets(): EdgeInsets {
 }
 
 /**
- * Stacks the app-wide banners (session in progress, e-mail to confirm) in the layout flow, above
- * the tabs. They used to float with position:absolute exactly where every screen draws its title,
+ * Shows the app-wide banner (session in progress) in the layout flow, above the tabs. Banners
+ * used to float with position:absolute exactly where every screen draws its title,
  * so they covered headers and header buttons. Here they push the screens down instead, and the
  * screens get a top inset of 0 so they don't add the status bar height a second time.
  */
@@ -31,14 +29,8 @@ export function TopBanners({ children }: { children: React.ReactNode }) {
   const { tokens } = useTheme();
   const sessionId = useActiveSessionStore((s) => s.sessionId);
   const viewing = useActiveSessionStore((s) => s.viewing);
-  const emailVerified = useAuthStore((s) => s.user?.emailVerified);
-  const [emailDismissed, setEmailDismissed] = useState(false);
 
-  const showSession = !!sessionId && !viewing;
-  // undefined = user not loaded yet (offline start) or an older backend: show nothing.
-  const showEmail = emailVerified === false && !emailDismissed;
-
-  const hasBanner = showSession || showEmail;
+  const hasBanner = !!sessionId && !viewing;
 
   // The element tree stays the same whether or not a banner is shown (GYM-126). Returning the
   // children bare when there was no banner swapped the root element type, so React unmounted and
@@ -57,8 +49,7 @@ export function TopBanners({ children }: { children: React.ReactNode }) {
               gap: spacing.sm,
               zIndex: 10,
             }}>
-            {showSession && <WorkoutInProgressBanner />}
-            {showEmail && <EmailVerificationBanner onDismiss={() => setEmailDismissed(true)} />}
+            <WorkoutInProgressBanner />
           </View>
         )}
         <SafeAreaInsetsContext.Provider value={hasBanner ? { ...insets, top: 0 } : insets}>

@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, typography } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 export interface StackPanelPage {
   title: string;
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   title: { textAlign: "center" },
   body: { flex: 1 },
   pageShadow: {
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: -6, height: 0 },
     shadowOpacity: 0.12,
     shadowRadius: 12,

@@ -1,0 +1,42 @@
+databaseChangeLog:
+  - changeSet:
+      id: 049-session-sharing
+      author: gymio
+      comment: >
+        Fil d'activité (GYM-167, épique Social). workout_sessions.shared : la séance terminée
+        apparaît dans le fil des abonnés acceptés. Elle prend à la fin de la séance la valeur de
+        users.share_sessions_by_default (réglage dans Profil), puis l'écran de fin permet de
+        changer ce choix. Tout est à false par défaut : rien n'est partagé sans action de
+        l'utilisateur, et les séances existantes ne le sont pas.
+      changes:
+        - addColumn:
+            tableName: workout_sessions
+            columns:
+              - column:
+                  name: shared
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: share_sessions_by_default
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              CREATE INDEX idx_workout_sessions_feed ON workout_sessions (user_id, ended_at DESC)
+              WHERE shared = true AND status = 'COMPLETED';
+      rollback:
+        - sql:
+            sql: DROP INDEX IF EXISTS idx_workout_sessions_feed;
+        - dropColumn:
+            tableName: users
+            columnName: share_sessions_by_default
+        - dropColumn:
+            tableName: workout_sessions
+            columnName: shared

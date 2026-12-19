@@ -24,8 +24,10 @@ import {
   ACHIEVEMENT_CATEGORY_COLORS,
   ACHIEVEMENT_CATEGORY_LABEL_KEYS,
   ACHIEVEMENT_UNIT_KEYS,
+  Achievement,
   achievementService,
 } from "@/services/achievementService";
+import { AchievementIcon } from "@/components/AchievementIcon";
 import { SessionDetail, SessionSummary, sessionService } from "@/services/sessionService";
 import { formatEstimatedCalories, monthBounds } from "@/utils/calories";
 import { AchievementsScreen } from "./AchievementsScreen";
@@ -35,15 +37,18 @@ import { heatmapColors } from "@/components/body3d/bodyModel";
 import { MuscleStatistics } from "@/services/statisticsService";
 import { muscleService } from "@/services/muscleService";
 import { navigateToWorkouts } from "@/navigation/navigationRef";
-import { formatDecimal } from "@/utils/format";
+import { formatDate, formatDecimal, formatTime } from "@/utils/format";
+import i18n from "@/i18n";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
+import { scrim } from "@/theme/fixedColors";
 
-const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unit: string }[] = [
-  { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unit: " kg" },
-  { value: "MAX_REPETITIONS", labelKey: "performance.metricMaxReps", descriptionKey: "performance.metricMaxRepsDescription", unit: "" },
-  { value: "MAX_DURATION_SECONDS", labelKey: "performance.metricMaxDuration", descriptionKey: "performance.metricMaxDurationDescription", unit: " s" },
-  { value: "VOLUME_EXTERNAL_LOAD_KG", labelKey: "performance.metricVolumeExternal", descriptionKey: "performance.metricVolumeExternalDescription", unit: " kg" },
-  { value: "VOLUME_TOTAL_ESTIMATED_KG", labelKey: "performance.metricVolumeTotal", descriptionKey: "performance.metricVolumeTotalDescription", unit: " kg" },
-  { value: "ESTIMATED_ONE_REP_MAX_KG", labelKey: "performance.metricOneRepMax", descriptionKey: "performance.metricOneRepMaxDescription", unit: " kg" },
+const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unitKey: string | null }[] = [
+  { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unitKey: "units.kg" },
+  { value: "MAX_REPETITIONS", labelKey: "performance.metricMaxReps", descriptionKey: "performance.metricMaxRepsDescription", unitKey: null },
+  { value: "MAX_DURATION_SECONDS", labelKey: "performance.metricMaxDuration", descriptionKey: "performance.metricMaxDurationDescription", unitKey: "units.second" },
+  { value: "VOLUME_EXTERNAL_LOAD_KG", labelKey: "performance.metricVolumeExternal", descriptionKey: "performance.metricVolumeExternalDescription", unitKey: "units.kg" },
+  { value: "VOLUME_TOTAL_ESTIMATED_KG", labelKey: "performance.metricVolumeTotal", descriptionKey: "performance.metricVolumeTotalDescription", unitKey: "units.kg" },
+  { value: "ESTIMATED_ONE_REP_MAX_KG", labelKey: "performance.metricOneRepMax", descriptionKey: "performance.metricOneRepMaxDescription", unitKey: "units.kg" },
 ];
 
 // Explicit, real-colored feedback the user asked for: a weight increase reads as a warning
@@ -55,6 +60,9 @@ const WEIGHT_LOSS_COLOR = "#34C759";
 // couleur sur la maquette, ajoute-les"), so it's kept distinct from WEIGHT_LOSS_COLOR even
 // though both read as "good news green" for the same reason.
 const TRAINED_DAY_COLOR = "#5dd39e";
+// GYM-189: low end of the muscle heatmap (least worked muscle), a muted warm brown that leads to
+// MUSCLE_GAUGE_COLORS[0]; part of the color scale, like the gauges.
+const MUSCLE_HEAT_LOW_COLOR = "#5b4a46";
 
 type PerformanceTab = "myData" | "activity" | "evolution";
 
@@ -137,6 +145,8 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
   const { tokens } = useTheme();
   const navigation = useNavigation<any>();
   const summaryQuery = useQuery({ queryKey: ["achievements-summary"], queryFn: achievementService.getSummary });
+  // GYM-180: every tier, to show how far the next one is on each card (same query as the Succès screen).
+  const achievementsQuery = useQuery({ queryKey: ["achievements"], queryFn: achievementService.getAll });
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const bodyHistoryQuery = useQuery({ queryKey: ["body-history-mydata"], queryFn: userService.getBodyMeasurementHistory });
 
@@ -170,17 +180,28 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
         {summaryQuery.data && summaryQuery.data.highestUnlockedPerCategory.length > 0 ? (
           summaryQuery.data.highestUnlockedPerCategory.map((achievement) => {
             const categoryColor = ACHIEVEMENT_CATEGORY_COLORS[achievement.category];
+            const nextTier = nextTierOf(achievement, achievementsQuery.data);
+            const progress = nextTier ? Math.min(1, nextTier.currentValue / nextTier.threshold) : 1;
             return (
               <Card key={achievement.code} style={styles.achievementCard}>
-                <View style={[styles.achievementBadge, { backgroundColor: `${categoryColor}33` }]}>
-                  <Ionicons name="ribbon" size={20} color={categoryColor} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
-                    {t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[achievement.category])}
-                  </Text>
+                <AchievementIcon category={achievement.category} tier={achievement.tier} unlocked size={44} />
+                <View style={styles.achievementBody}>
+                  <View style={styles.achievementTitleRow}>
+                    <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600", flex: 1 }} numberOfLines={1}>
+                      {t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[achievement.category])}
+                    </Text>
+                    <Text style={{ color: categoryColor, ...typography.caption, fontWeight: "600" }}>
+                      {t(`achievements.tier${achievement.tier}`)}
+                    </Text>
+                  </View>
+                  {/* Progress toward the next tier; a category already at its last tier shows a full bar. */}
+                  <View style={[styles.achievementTrack, { backgroundColor: tokens.surfaceSecondary }]}>
+                    <View style={[styles.achievementFill, { backgroundColor: categoryColor, width: `${progress * 100}%` }]} />
+                  </View>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                    {achievement.threshold} {t(ACHIEVEMENT_UNIT_KEYS[achievement.category])} · {t(`achievements.tier${achievement.tier}`)}
+                    {nextTier
+                      ? `${formatDecimal(nextTier.currentValue)} / ${formatDecimal(nextTier.threshold)} ${t(ACHIEVEMENT_UNIT_KEYS[achievement.category])}`
+                      : `${formatDecimal(achievement.currentValue)} ${t(ACHIEVEMENT_UNIT_KEYS[achievement.category])}`}
                   </Text>
                 </View>
               </Card>
@@ -202,7 +223,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
           <View style={[styles.metricCard, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataWeight")}</Text>
             <Text style={{ color: tokens.textPrimary, ...typography.title, marginTop: 4 }}>
-              {weightKg != null ? weightKg.toFixed(1).replace(".", ",") : "—"} kg
+              {weightKg != null ? formatDecimal(weightKg) : "—"} {t("units.kg")}
             </Text>
             {weightDeltaKg != null && (
               <Text
@@ -212,14 +233,14 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
                   marginTop: 4,
                 }}>
                 {weightDeltaKg > 0 ? "+" : weightDeltaKg < 0 ? "−" : ""}
-                {Math.abs(weightDeltaKg).toFixed(1).replace(".", ",")} kg {t("performance.myDataWeightDeltaMonth")}
+                {formatDecimal(Math.abs(weightDeltaKg))} {t("units.kg")} {t("performance.myDataWeightDeltaMonth")}
               </Text>
             )}
           </View>
           <View style={[styles.metricCard, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataBmi")}</Text>
             <Text style={{ color: tokens.textPrimary, ...typography.title, marginTop: 4 }}>
-              {bmi != null ? bmi.toFixed(1).replace(".", ",") : "—"}
+              {bmi != null ? formatDecimal(bmi) : "—"}
             </Text>
             {bmi != null && (
               <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: 4 }}>{t(bmiZoneLabelKey(bmi))}</Text>
@@ -229,6 +250,21 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
       </FadeSlideIn>
     </>
   );
+}
+
+/** GYM-180: the first locked tier of the same category, or null when every tier is unlocked or not loaded yet. */
+function nextTierOf(unlocked: Achievement, all: Achievement[] | undefined): Achievement | null {
+  if (!all) return null;
+  return (
+    all
+      .filter((a) => a.category === unlocked.category && !a.unlocked)
+      .sort((a, b) => a.threshold - b.threshold)[0] ?? null
+  );
+}
+
+/** " kg" for the chart's value labels, "" for a count. */
+function chartUnit(unitKey: string | null, t: (key: string) => string): string {
+  return unitKey ? ` ${t(unitKey)}` : "";
 }
 
 const WEEKDAY_LABEL_KEYS = [
@@ -244,8 +280,8 @@ const WEEKDAY_LABEL_KEYS = [
 function formatDuration(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes} min`;
-  return `${hours} h ${String(minutes).padStart(2, "0")}`;
+  if (hours === 0) return `${minutes} ${i18n.t("units.min")}`;
+  return `${hours} ${i18n.t("units.hour")} ${String(minutes).padStart(2, "0")}`;
 }
 
 function todayKey(): string {
@@ -289,7 +325,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     enabled: !!selectedDate,
   });
   const selectedDateLabel = selectedDate
-    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
+    ? formatDate(`${selectedDate}T00:00:00`, { day: "numeric", month: "long" })
     : "";
   // Item 15: from the day-detail list, view a session's full detail, permanently delete it, or
   // exclude it from the calendar/frequency/stats without deleting it (reuses the CANCELLED
@@ -356,7 +392,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
         { label: t("performance.frequencyWeek"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisWeekCount }) },
         { label: t("performance.frequencyMonth"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisMonthCount }) },
         { label: t("performance.frequencyYear"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisYearCount }) },
-        { label: t("performance.frequencyAveragePerWeek"), value: frequencyQuery.data.averagePerWeek.toFixed(1).replace(".", ",") },
+        { label: t("performance.frequencyAveragePerWeek"), value: formatDecimal(frequencyQuery.data.averagePerWeek) },
       ]
     : [];
 
@@ -364,7 +400,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     <>
       <FadeSlideIn index={0}>
         <Card onPress={onViewAllAchievements} style={styles.achievementsAccessCard}>
-          <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 42, height: 42, borderRadius: 21 }]}>
+          <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 42, height: 42, borderRadius: radius.pill }]}>
             <Ionicons name="trophy-outline" size={22} color={tokens.textPrimary} />
           </View>
           <View style={{ flex: 1 }}>
@@ -413,13 +449,13 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
                   : null;
               return (
                 <Card key={session.id} onPress={() => setDetailSessionId(session.id)} style={styles.dayCard}>
-                  <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 36, height: 36, borderRadius: 18 }]}>
+                  <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 36, height: 36, borderRadius: radius.pill }]}>
                     <Ionicons name="barbell-outline" size={18} color={tokens.textPrimary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{session.workoutName}</Text>
                     <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                      {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                      {formatTime(session.startedAt, { hour: "2-digit", minute: "2-digit" })}
                       {durationMinutes != null ? ` · ${formatDuration(durationMinutes)}` : ""}
                     </Text>
                   </View>
@@ -503,9 +539,9 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
 
           {session && (
             <Text style={{ color: tokens.textSecondary, ...typography.caption, marginBottom: spacing.sm }}>
-              {new Date(session.startedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+              {formatDate(session.startedAt, { day: "numeric", month: "long", year: "numeric" })}
               {" · "}
-              {new Date(session.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              {formatTime(session.startedAt, { hour: "2-digit", minute: "2-digit" })}
               {formatEstimatedCalories(session.estimatedCalories) != null
                 ? ` · ${t("performance.sessionEstimatedCalories", { value: formatEstimatedCalories(session.estimatedCalories) })}`
                 : ""}
@@ -517,7 +553,7 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
             {session && session.exercises.length === 0 && <EmptyState message={t("performance.activityDayDetailEmpty")} />}
             {session?.exercises.map((exercise) => (
               <View key={exercise.sessionExerciseId} style={styles.detailExerciseBlock}>
-                <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{exercise.exerciseName}</Text>
+                <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}</Text>
                 {exercise.sets.map((set, index) => (
                   <Text key={set.id} style={{ color: tokens.textSecondary, ...typography.caption, marginTop: 2 }}>
                     {t("performance.activityDaySetIndex", { index: index + 1 })} · {formatSetSummary(set, t)}
@@ -534,7 +570,7 @@ function SessionDetailModal({ sessionId, onClose }: { sessionId: string | null; 
 
 function formatSetSummary(set: SessionDetail["exercises"][number]["sets"][number], t: (key: string, options?: Record<string, unknown>) => string): string {
   const parts: string[] = [];
-  if (set.externalLoadKg != null) parts.push(`${formatSetNumber(set.externalLoadKg)} kg`);
+  if (set.externalLoadKg != null) parts.push(`${formatSetNumber(set.externalLoadKg)} ${i18n.t("units.kg")}`);
   if (set.repetitions != null) parts.push(t("performance.activityDaySetReps", { count: set.repetitions }));
   else if (set.durationSeconds != null) parts.push(t("performance.activityDaySetDuration", { seconds: set.durationSeconds }));
   return parts.length > 0 ? parts.join(" · ") : t("performance.activityDaySetEmpty");
@@ -568,7 +604,7 @@ function CalendarGrid({
   const firstWeekday = (new Date(year, month - 1, 1).getDay() + 6) % 7; // Monday = 0
   const cells: (number | null)[] = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
 
-  const monthLabel = new Date(year, month - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const monthLabel = formatDate(new Date(year, month - 1, 1), { month: "long", year: "numeric" });
   const today = todayKey();
 
   return (
@@ -605,7 +641,7 @@ function CalendarGrid({
                     styles.calendarDay,
                     isToday && { backgroundColor: tokens.accent },
                     hasSession && !isToday && { borderWidth: 1.5, borderColor: TRAINED_DAY_COLOR },
-                    isSelected && !isToday && { backgroundColor: tokens.surfaceSecondary },
+                    isSelected && !isToday && { backgroundColor: tokens.accentSubtle },
                     isSelected && { borderWidth: 1.5, borderColor: tokens.textPrimary },
                   ]}>
                   <Text style={{ color: isToday ? tokens.onAccent : tokens.textPrimary, fontSize: 13 }}>{day}</Text>
@@ -658,7 +694,7 @@ function EvolutionTab({
     enabled: exercisePickerOpen,
   });
   const filteredExercisesWithData = (exercisesWithDataQuery.data ?? []).filter((exercise) =>
-    exercise.exerciseName.toLowerCase().includes(searchText.trim().toLowerCase())
+    exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName).toLowerCase().includes(searchText.trim().toLowerCase())
   );
   const progressionQuery = useQuery({
     queryKey: ["evolution-progression", selectedExerciseId, metric],
@@ -772,12 +808,12 @@ function EvolutionTab({
                   key={exercise.exerciseId}
                   onPress={() => {
                     setSelectedExerciseId(exercise.exerciseId);
-                    setSelectedExerciseName(exercise.exerciseName);
+                    setSelectedExerciseName(exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName));
                     setSearchText("");
                     setExercisePickerOpen(false);
                   }}
                   style={styles.pickerRow}>
-                  <Text style={{ color: tokens.textPrimary }}>{exercise.exerciseName}</Text>
+                  <Text style={{ color: tokens.textPrimary }}>{exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}</Text>
                 </Pressable>
               ))
             )}
@@ -822,13 +858,13 @@ function EvolutionTab({
                 ]}>
                 <Text style={{ color: changePct >= 0 ? WEIGHT_LOSS_COLOR : WEIGHT_GAIN_COLOR, ...typography.caption }}>
                   {changePct > 0 ? "+" : ""}
-                  {changePct.toFixed(1).replace(".", ",")} %
+                  {formatDecimal(changePct)} %
                 </Text>
               </View>
             )}
           </View>
           {chartPoints.length >= 2 ? (
-            <LineChart points={chartPoints} unit={selectedExerciseId ? selectedMetricOption.unit : " kg"} />
+            <LineChart points={chartPoints} unit={chartUnit(selectedExerciseId ? selectedMetricOption.unitKey : "units.kg", t)} />
           ) : (
             <Text style={{ color: tokens.textSecondary, marginTop: spacing.sm }}>{t("performance.evolutionNoData")}</Text>
           )}
@@ -849,7 +885,7 @@ function EvolutionTab({
                     {t(`performance.exerciseLevelBasis${exerciseLevelQuery.data.basis}`, {
                       value:
                         exerciseLevelQuery.data.basis === "RELATIVE_STRENGTH"
-                          ? exerciseLevelQuery.data.value.toFixed(2).replace(".", ",")
+                          ? formatDecimal(exerciseLevelQuery.data.value, 2)
                           : String(Math.round(exerciseLevelQuery.data.value)),
                     })}
                   </Text>
@@ -896,7 +932,7 @@ function EvolutionTab({
                     return (
                       <View key={stat.muscleCode}>
                         <View style={styles.muscleBarLabelRow}>
-                          <Text style={{ color: tokens.textPrimary, ...typography.caption }}>{stat.muscleName}</Text>
+                          <Text style={{ color: tokens.textPrimary, ...typography.caption }}>{muscleDisplayName(stat.muscleCode, stat.muscleName)}</Text>
                           <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{pct}%</Text>
                         </View>
                         <View style={[styles.muscleBarTrack, { backgroundColor: tokens.surfaceSecondary }]}>
@@ -951,7 +987,7 @@ function Muscle3DModal({
     () =>
       heatmapColors(
         Object.fromEntries(stats.map((stat) => [stat.muscleCode, stat.weightedVolumeKg])),
-        "#5b4a46",
+        MUSCLE_HEAT_LOW_COLOR,
         MUSCLE_GAUGE_COLORS[0],
       ),
     [stats],
@@ -959,7 +995,9 @@ function Muscle3DModal({
 
   const selectedStat = stats.find((stat) => stat.muscleCode === selectedCode);
   const selectedName =
-    selectedStat?.muscleName ?? musclesQuery.data?.find((muscle) => muscle.code === selectedCode)?.name ?? selectedCode;
+    selectedCode === null
+      ? null
+      : muscleDisplayName(selectedCode, selectedStat?.muscleName ?? musclesQuery.data?.find((muscle) => muscle.code === selectedCode)?.name);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -1018,23 +1056,27 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { ...typography.headline },
   row: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.md, fontSize: typography.body.fontSize },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: typography.body.fontSize },
   filterRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
   achievementCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  achievementBody: { flex: 1, gap: 6 },
+  achievementTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  achievementTrack: { height: 4, borderRadius: radius.pill, overflow: "hidden" },
+  achievementFill: { height: "100%", borderRadius: radius.pill },
   achievementBadge: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
   achievementsAccessCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   dayCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   dayCardMenuButton: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center" },
+  modalOverlay: { flex: 1, backgroundColor: scrim(0.5), justifyContent: "center", alignItems: "center" },
   modalCard: { width: "88%", maxHeight: "75%", borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
   modalHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs },
-  closeButton: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: 30, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   modalResults: { marginBottom: spacing.sm },
   detailExerciseBlock: { marginBottom: spacing.md },
   metricsRow: { flexDirection: "row", gap: spacing.sm },
@@ -1047,14 +1089,14 @@ const styles = StyleSheet.create({
   weekdayLabel: { width: "14.28%", textAlign: "center", fontSize: typography.caption.fontSize },
   calendarGrid: { flexDirection: "row", flexWrap: "wrap" },
   calendarCell: { width: "14.28%", alignItems: "center", paddingVertical: 4 },
-  calendarDay: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  calendarDay: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   calendarLegend: { flexDirection: "row", gap: spacing.md, marginTop: spacing.sm },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5 },
+  legendDot: { width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5 },
   changePill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
   muscleBarLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
-  muscleBarTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  muscleBarFill: { height: 6, borderRadius: 3 },
+  muscleBarTrack: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
+  muscleBarFill: { height: 6, borderRadius: radius.pill },
   selectorRow: { flexDirection: "row", gap: spacing.sm },
   selectorColumn: { flex: 1, gap: 6 },
   selectorField: {

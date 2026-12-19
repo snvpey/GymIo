@@ -102,6 +102,33 @@ public class User {
     @Column(name = "apple_refresh_token", length = 2000)
     private String appleRefreshToken;
 
+    /**
+     * When the sign-up profile (user name, body, level...) was filled in (GYM-161). Null for an
+     * account just created by Apple or Google: the app then shows the onboarding and nothing else.
+     */
+    @Column(name = "profile_completed_at")
+    private Instant profileCompletedAt;
+
+    /** Public profile (GYM-165). False by default: a private profile only exposes user name and avatar. */
+    @Column(name = "public_profile", nullable = false)
+    private boolean publicProfile;
+
+    /** Public profile shows the number of completed sessions (GYM-165). */
+    @Column(name = "public_show_sessions", nullable = false)
+    private boolean publicShowSessions;
+
+    /** Public profile shows the personal records (GYM-165). */
+    @Column(name = "public_show_records", nullable = false)
+    private boolean publicShowRecords;
+
+    /** Public profile shows the muscles worked over the last 30 days (GYM-165). */
+    @Column(name = "public_show_muscles", nullable = false)
+    private boolean publicShowMuscles;
+
+    /** Default for "share this session in my followers' feed" at the end of a session (GYM-167). */
+    @Column(name = "share_sessions_by_default", nullable = false)
+    private boolean shareSessionsByDefault;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -293,6 +320,58 @@ public class User {
 
     public void setAppleRefreshToken(String appleRefreshToken) {
         this.appleRefreshToken = appleRefreshToken;
+    }
+
+    public Instant getProfileCompletedAt() {
+        return profileCompletedAt;
+    }
+
+    public void setProfileCompletedAt(Instant profileCompletedAt) {
+        this.profileCompletedAt = profileCompletedAt;
+    }
+
+    public boolean isPublicProfile() {
+        return publicProfile;
+    }
+
+    public void setPublicProfile(boolean publicProfile) {
+        this.publicProfile = publicProfile;
+    }
+
+    public boolean isPublicShowSessions() {
+        return publicShowSessions;
+    }
+
+    public void setPublicShowSessions(boolean publicShowSessions) {
+        this.publicShowSessions = publicShowSessions;
+    }
+
+    public boolean isPublicShowRecords() {
+        return publicShowRecords;
+    }
+
+    public void setPublicShowRecords(boolean publicShowRecords) {
+        this.publicShowRecords = publicShowRecords;
+    }
+
+    public boolean isPublicShowMuscles() {
+        return publicShowMuscles;
+    }
+
+    public void setPublicShowMuscles(boolean publicShowMuscles) {
+        this.publicShowMuscles = publicShowMuscles;
+    }
+
+    public boolean isShareSessionsByDefault() {
+        return shareSessionsByDefault;
+    }
+
+    public void setShareSessionsByDefault(boolean shareSessionsByDefault) {
+        this.shareSessionsByDefault = shareSessionsByDefault;
+    }
+
+    public boolean isProfileComplete() {
+        return profileCompletedAt != null;
     }
 
     /** True when the account can sign in with Google or Apple (its password may be unknown to the user). */

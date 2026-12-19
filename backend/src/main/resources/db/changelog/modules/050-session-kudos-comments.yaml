@@ -1,0 +1,135 @@
+databaseChangeLog:
+  - changeSet:
+      id: 050-session-kudos-comments
+      author: gymio
+      comment: >
+        Réactions et commentaires sur une séance partagée (GYM-168, épique Social).
+        session_kudos : une réaction par personne et par séance. session_comments : commentaires
+        de 500 caractères au plus. comment_reports : signalement d'un commentaire (exigence App
+        Store pour le contenu créé par les utilisateurs), un par personne et par commentaire.
+        Tout suit la suppression de la séance, du commentaire ou du compte (ON DELETE CASCADE).
+      changes:
+        - createTable:
+            tableName: session_kudos
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: session_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_session_kudos_session
+                    references: workout_sessions(id)
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_session_kudos_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: session_kudos
+            columnNames: session_id, user_id
+            constraintName: uq_session_kudos_pair
+        - createTable:
+            tableName: session_comments
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: session_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_session_comments_session
+                    references: workout_sessions(id)
+                    deleteCascade: true
+              - column:
+                  name: author_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_session_comments_author
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: body
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: session_comments
+            indexName: idx_session_comments_session
+            columns:
+              - column:
+                  name: session_id
+              - column:
+                  name: created_at
+        - createTable:
+            tableName: comment_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: comment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_comment_reports_comment
+                    references: session_comments(id)
+                    deleteCascade: true
+              - column:
+                  name: reporter_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_comment_reports_reporter
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: reason
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: comment_reports
+            columnNames: comment_id, reporter_id
+            constraintName: uq_comment_reports_pair
+      rollback:
+        - dropTable:
+            tableName: comment_reports
+        - dropTable:
+            tableName: session_comments
+        - dropTable:
+            tableName: session_kudos

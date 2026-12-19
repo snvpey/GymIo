@@ -62,3 +62,15 @@ graphify-out/
 .agents/
 .claude/
 skills-lock.json
+
+### Doc interne : reste sur la machine d'Alex, jamais poussée (GYM-158). Copie structurée dans Plane (Pages du projet GYM) ###
+internal/
+/ARCHITECTURE.md
+/BESOIN.md
+/Besoin.txt
+/ETAPES.md
+/Etapes
+/PRODUCT.md
+/.github-instructions.md
+/CLAUDE.md
+/docs/legal/README.md

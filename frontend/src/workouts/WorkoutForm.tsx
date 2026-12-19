@@ -19,9 +19,13 @@ import { muscleService } from "@/services/muscleService";
 import { CreateOrUpdateWorkoutInput, WorkoutDetail, WorkoutExerciseInput, workoutService } from "@/services/workoutService";
 import { CreateExerciseForm } from "@/exercises/ExercisesScreen";
 import { ExercisePicker } from "./ExercisePicker";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
+import { SHADOW_COLOR } from "@/theme/fixedColors";
 
 type FormExercise = WorkoutExerciseInput & {
   exerciseName: string;
+  /** GYM-188: catalog code, to show the name in the app's language (absent for older drafts). */
+  exerciseCode?: string | null;
   photoUrl?: string | null;
   muscles: MuscleTarget[];
   measurementProfiles: MeasurementProfile[];
@@ -54,6 +58,7 @@ function toFormExercise(exercise: ExerciseSummary): FormExercise {
   return {
     exerciseId: exercise.id,
     exerciseName: exercise.name,
+    exerciseCode: exercise.code,
     photoUrl: exercise.photoUrl,
     muscles: exercise.muscles,
     measurementProfiles: exercise.measurementProfiles,
@@ -496,12 +501,12 @@ function ExerciseRow({
           )}
         </View>
         <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600", flex: 1 }} numberOfLines={2}>
-          {exercise.exerciseName}
+          {exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
         </Text>
         <Pressable
           onPress={onRemove}
           accessibilityRole="button"
-          accessibilityLabel={t("workouts.removeExercise", { name: exercise.exerciseName })}
+          accessibilityLabel={t("workouts.removeExercise", { name: exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName) })}
           style={({ pressed }) => [styles.remove, pressed && styles.pressed]}>
           <Ionicons name="trash-outline" size={18} color={tokens.textSecondary} />
         </Pressable>
@@ -520,7 +525,7 @@ function ExerciseRow({
               keyboardType={decimal ? "decimal-pad" : "number-pad"}
               value={exercise[field]?.toString() ?? ""}
               onChangeText={(v) => onUpdateField(index, field, v)}
-              accessibilityLabel={`${t(labelKey)} ${exercise.exerciseName}`}
+              accessibilityLabel={`${t(labelKey)} ${exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}`}
             />
           </View>
         ))}
@@ -531,7 +536,7 @@ function ExerciseRow({
 
 const styles = StyleSheet.create({
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  titleInput: { fontSize: 30, fontWeight: "800", paddingVertical: spacing.xs, minHeight: 48 },
+  titleInput: { fontSize: 34, fontWeight: "800", paddingVertical: spacing.xs, minHeight: 48 },
   detailsToggle: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", minHeight: 32 },
   detailsCard: { borderRadius: radius.lg, overflow: "hidden", marginTop: spacing.xs },
   detailsField: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 4 },
@@ -561,18 +566,18 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  closeButton: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   modalScroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
   exerciseRow: { borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.sm },
   exerciseTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   grip: { width: 28, height: 44, alignItems: "center", justifyContent: "center" },
-  thumb: { width: 40, height: 40, borderRadius: radius.sm, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  thumb: { width: 40, height: 40, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   thumbImage: { width: "100%", height: "100%" },
   remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -spacing.sm },
   fieldsRow: { flexDirection: "row", gap: spacing.sm },
   fieldCell: { flex: 1, minWidth: 0, gap: 4 },
   fieldLabel: { fontSize: 12, fontWeight: "500" },
-  fieldInput: { height: 40, borderRadius: radius.sm, textAlign: "center", fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"], paddingHorizontal: 4, minWidth: 0 },
-  dragging: { elevation: 6, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, zIndex: 10 },
+  fieldInput: { height: 40, borderRadius: radius.md, textAlign: "center", fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"], paddingHorizontal: 4, minWidth: 0 },
+  dragging: { elevation: 6, shadowColor: SHADOW_COLOR, shadowOpacity: 0.3, shadowRadius: 8, zIndex: 10 },
   pressed: { opacity: 0.7 },
 });

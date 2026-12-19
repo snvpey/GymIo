@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { radius } from "@/theme/tokens";
+import { scrim } from "@/theme/fixedColors";
 
 /**
  * "Warp overlay" (motion.dev react-warp-overlay): when an overlay opens, the whole app behind it
@@ -67,7 +69,7 @@ export function WarpStage({ children, style }: { children: React.ReactNode; styl
         { transform: [{ perspective: 900 }, { translateY }, { rotateX }, { scale }] },
       ]}>
       {children}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000", opacity: dim }]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: scrim(1), opacity: dim }]} />
     </Animated.View>
   );
 }
@@ -131,10 +133,10 @@ export function WarpModal({
 }
 
 const styles = StyleSheet.create({
-  warped: { borderRadius: 28, overflow: "hidden" },
+  warped: { borderRadius: radius.lg, overflow: "hidden" },
   overlay: { flex: 1, justifyContent: "center", padding: 16 },
   overlayTop: { justifyContent: "flex-start", paddingTop: 72 },
   overlayBottom: { justifyContent: "flex-end", padding: 0 },
-  backdrop: { backgroundColor: "rgba(0,0,0,0.25)" },
+  backdrop: { backgroundColor: scrim(0.25) },
   content: { width: "100%", maxWidth: 520, alignSelf: "center" },
 });

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { RankedListSkeleton } from "@/components/ScreenSkeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
@@ -18,6 +18,8 @@ import {
   AchievementCategory,
   achievementService,
 } from "@/services/achievementService";
+import { formatDecimal } from "@/utils/format";
+import { AchievementIcon } from "@/components/AchievementIcon";
 
 const CATEGORY_ORDER: AchievementCategory[] = [
   "WORKOUT_COUNT",
@@ -95,17 +97,8 @@ function CategorySection({ category, achievements }: { category: AchievementCate
             <View key={achievement.code}>
               {index > 0 && <View style={[styles.divider, { backgroundColor: tokens.separator }]} />}
               <View style={styles.row}>
-                <View
-                  style={[
-                    styles.medalBadge,
-                    { backgroundColor: achievement.unlocked ? `${categoryColor}33` : tokens.surfaceSecondary },
-                  ]}>
-                  <Ionicons
-                    name={achievement.unlocked ? "medal" : "medal-outline"}
-                    size={20}
-                    color={achievement.unlocked || isNextGoal ? categoryColor : tokens.textTertiary}
-                  />
-                </View>
+                {/* GYM-180: the category's own badge, switched off until the tier is unlocked. */}
+                <AchievementIcon category={achievement.category} tier={achievement.tier} unlocked={achievement.unlocked} size={36} />
                 <View style={styles.rowBody}>
                   <View style={styles.rowLine}>
                     <Text
@@ -113,13 +106,13 @@ function CategorySection({ category, achievements }: { category: AchievementCate
                         color: achievement.unlocked || isNextGoal ? tokens.textPrimary : tokens.textSecondary,
                         flex: 1,
                       }}>
-                      {achievement.threshold} {unit} · {t(`achievements.tier${achievement.tier}`)}
+                      {formatDecimal(achievement.threshold)} {unit} · {t(`achievements.tier${achievement.tier}`)}
                     </Text>
                     {achievement.unlocked ? (
                       <Ionicons name="checkmark" size={18} color={categoryColor} />
                     ) : isNextGoal ? (
                       <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                        {achievement.currentValue}/{achievement.threshold}
+                        {formatDecimal(achievement.currentValue)}/{formatDecimal(achievement.threshold)}
                       </Text>
                     ) : null}
                   </View>
@@ -167,8 +160,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
   rowBody: { flex: 1, gap: spacing.xs },
   rowLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 3 },
+  progressTrack: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: radius.md },
   toggle: { flexDirection: "row", alignItems: "center", minHeight: 44 },
-  medalBadge: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
 });

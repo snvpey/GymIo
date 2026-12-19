@@ -1,0 +1,81 @@
+// GYM-161: the onboarding after an Apple or Google sign-up resumes where the user stopped and is
+// prefilled with what Apple or Google gave.
+import React from "react";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import "@/i18n";
+import { ThemeProvider } from "@/theme/ThemeProvider";
+
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock("@/utils/secureStorage", () => {
+  const store = new Map<string, string>();
+  return {
+    secureStorage: {
+      getItem: jest.fn(async (key: string) => store.get(key) ?? null),
+      setItem: jest.fn(async (key: string, value: string) => void store.set(key, value)),
+      removeItem: jest.fn(async (key: string) => void store.delete(key)),
+      __store: store,
+    },
+  };
+});
+jest.mock("@/services/userService", () => ({
+  userService: { getProfile: jest.fn(async () => ({ firstName: "Alice", lastName: "Martin" })) },
+}));
+jest.mock("@/services/authService", () => ({
+  authService: { checkDisplayNameAvailability: jest.fn(async () => ({ available: true })) },
+}));
+jest.mock("@/splash/BrandLoader", () => ({ BrandLoader: () => null }));
+
+import { secureStorage } from "@/utils/secureStorage";
+import { useAuthStore } from "../useAuthStore";
+import { OnboardingScreen } from "../OnboardingScreen";
+
+const storage = (secureStorage as unknown as { __store: Map<string, string> }).__store;
+
+function renderScreen() {
+  return render(
+    <ThemeProvider>
+      <OnboardingScreen />
+    </ThemeProvider>,
+  );
+}
+
+describe("OnboardingScreen", () => {
+  beforeEach(() => {
+    storage.clear();
+    useAuthStore.setState({
+      status: "authenticated",
+      token: "t",
+      user: { id: "u1", email: "alice@example.com", displayName: "alice42", profileComplete: false },
+    });
+  });
+
+  it("starts on the user name, prefilled with the name generated at sign-up", async () => {
+    const { findByText, getByDisplayValue } = renderScreen();
+
+    expect(await findByText("Bienvenue sur GymIo")).toBeTruthy();
+    expect(getByDisplayValue("alice42")).toBeTruthy();
+  });
+
+  it("reopens on the step where the user left", async () => {
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 4, form: { displayName: "alice" } }));
+
+    const { findByText } = renderScreen();
+
+    expect(await findByText("Quel est ton niveau ?")).toBeTruthy();
+    expect(await findByText("Finaliser l’inscription")).toBeTruthy();
+  });
+
+  it("prefills the first and last name returned by Apple or Google, and saves the step", async () => {
+    const { findByText, getByText, findByDisplayValue } = renderScreen();
+    await findByText("Bienvenue sur GymIo");
+
+    fireEvent.press(getByText("Continuer"));
+
+    expect(await findByDisplayValue("Alice")).toBeTruthy();
+    expect(await findByDisplayValue("Martin")).toBeTruthy();
+    await waitFor(() => expect(JSON.parse(storage.get("gymio.onboarding.u1") ?? "{}")).toMatchObject({ step: 1 }));
+  });
+});

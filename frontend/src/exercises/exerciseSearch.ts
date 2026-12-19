@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { MuscleSelectionState } from "@/components/BodyMap";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { Muscle } from "@/services/muscleService";
+import { NO_EQUIPMENT_EXERCISE_CODES } from "./noEquipment";
+import { appLocale } from "@/i18n";
+import { exerciseDisplayName, exerciseNamesForLanguage, muscleDisplayName } from "@/i18n/catalogNames";
 
 // Exercise search shared by the Exercises tab and the workout form: by exercise name, by muscle
 // group (typed muscle name or body map selection), or both at once.
@@ -13,7 +16,14 @@ export function normalizeSearchText(text: string): string {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
+    // GYM-188: Turkish dotless i has no decomposition; typed without a Turkish keyboard it is an "i".
+    .replace(/ı/g, "i")
     .trim();
+}
+
+/** GYM-188: a name matches in the app's language and in French (the backend name). */
+function nameMatches(names: string[], needle: string): boolean {
+  return names.some((name) => normalizeSearchText(name).includes(needle));
 }
 
 /**
@@ -26,7 +36,7 @@ export function resolveMuscleCodes(muscles: Muscle[], text: string): string[] {
   if (!needle) return [];
   const codes = new Set<string>();
   for (const muscle of muscles) {
-    if (!normalizeSearchText(muscle.name).includes(needle)) continue;
+    if (!nameMatches([muscleDisplayName(muscle.code, muscle.name), muscle.name], needle)) continue;
     if (muscle.parentCode === null) {
       muscles.filter((m) => m.parentCode === muscle.code).forEach((child) => codes.add(child.code));
     } else {
@@ -38,7 +48,24 @@ export function resolveMuscleCodes(muscles: Muscle[], text: string): string[] {
 
 export function exerciseNameMatches(exercise: ExerciseSummary, text: string): boolean {
   const needle = normalizeSearchText(text);
-  return needle === "" || normalizeSearchText(exercise.name).includes(needle);
+  return needle === "" || nameMatches([exerciseDisplayName(exercise.code, exercise.name), exercise.name], needle);
+}
+
+/**
+ * GYM-188: catalog codes whose name in the app's language contains the text. The backend only
+ * searches the French names, so the translated ones are searched here and fetched by code.
+ * Empty in French.
+ */
+export function exerciseCodesMatchingTranslatedName(text: string, language: string = appLocale(), limit = 40): string[] {
+  const needle = normalizeSearchText(text);
+  if (!needle) return [];
+  const codes: string[] = [];
+  for (const [code, name] of Object.entries(exerciseNamesForLanguage(language))) {
+    if (!normalizeSearchText(name).includes(needle)) continue;
+    codes.push(code);
+    if (codes.length >= limit) break;
+  }
+  return codes;
 }
 
 export interface ExerciseSearchResult {
@@ -57,15 +84,19 @@ const NAME_SEARCH_SIZE = 40;
  * - text only: exercises whose name contains it, then exercises for any muscle whose name
  *   contains it ("pec" finds both "Pec deck" and the chest exercises);
  * - nothing: no results (the caller shows a hint).
+ * - "Sans matériel" (GYM-157): the same rules, but only among the no-equipment exercises; with
+ *   nothing typed or selected it lists all of them.
  */
 export function useExerciseSearch({
   text,
   selection,
   muscles,
+  noEquipment = false,
 }: {
   text: string;
   selection: Record<string, MuscleSelectionState>;
   muscles: Muscle[];
+  noEquipment?: boolean;
 }) {
   const trimmed = text.trim();
   const mainCodes = useMemo(
@@ -77,27 +108,49 @@ export function useExerciseSearch({
     [selection],
   );
   const hasSelection = mainCodes.length > 0 || subCodes.length > 0;
-  const typedMuscleCodes = useMemo(() => resolveMuscleCodes(muscles, trimmed), [muscles, trimmed]);
+  // GYM-188: muscle and exercise names depend on the app's language.
+  const language = appLocale();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const typedMuscleCodes = useMemo(() => resolveMuscleCodes(muscles, trimmed), [muscles, trimmed, language]);
+
+  const noEquipmentQuery = useNoEquipmentExercises(noEquipment);
+  const translatedCodes = useMemo(
+    () => exerciseCodesMatchingTranslatedName(trimmed, language, NAME_SEARCH_SIZE),
+    [trimmed, language],
+  );
 
   const bySelectionQuery = useQuery({
     queryKey: ["exercises-by-muscles", mainCodes, subCodes],
     queryFn: () => exerciseService.searchByMuscles(mainCodes, subCodes),
-    enabled: hasSelection,
+    enabled: hasSelection && !noEquipment,
   });
 
   const byNameQuery = useQuery({
     queryKey: ["exercises-search-name", trimmed],
     queryFn: () => exerciseService.search({ q: trimmed }, 0, NAME_SEARCH_SIZE),
-    enabled: !hasSelection && trimmed.length > 0,
+    enabled: !noEquipment && !hasSelection && trimmed.length > 0,
+  });
+
+  const byTranslatedNameQuery = useQuery({
+    queryKey: ["exercises-by-codes", translatedCodes],
+    queryFn: () => exerciseService.getByCodes(translatedCodes),
+    enabled: !noEquipment && !hasSelection && translatedCodes.length > 0,
   });
 
   const byTypedMuscleQuery = useQuery({
     queryKey: ["exercises-by-muscles", typedMuscleCodes, []],
     queryFn: () => exerciseService.searchByMuscles(typedMuscleCodes, []),
-    enabled: !hasSelection && typedMuscleCodes.length > 0,
+    enabled: !noEquipment && !hasSelection && typedMuscleCodes.length > 0,
   });
 
   const results = useMemo<ExerciseSearchResult[]>(() => {
+    if (noEquipment) {
+      return filterNoEquipmentResults(noEquipmentQuery.data ?? [], {
+        text: trimmed,
+        selectedCodes: [...mainCodes, ...subCodes],
+        typedMuscleCodes,
+      });
+    }
     if (hasSelection) {
       return (bySelectionQuery.data ?? [])
         .filter((r) => exerciseNameMatches(r.exercise, trimmed))
@@ -106,7 +159,8 @@ export function useExerciseSearch({
     if (trimmed === "") return [];
     const merged: ExerciseSearchResult[] = [];
     const seen = new Set<string>();
-    for (const exercise of byNameQuery.data?.content ?? []) {
+    for (const exercise of [...(byTranslatedNameQuery.data ?? []), ...(byNameQuery.data?.content ?? [])]) {
+      if (seen.has(exercise.id)) continue;
       seen.add(exercise.id);
       merged.push({ exercise, matchTier: null });
     }
@@ -116,11 +170,52 @@ export function useExerciseSearch({
       merged.push({ exercise: r.exercise, matchTier: r.matchTier });
     }
     return merged;
-  }, [hasSelection, bySelectionQuery.data, byNameQuery.data, byTypedMuscleQuery.data, trimmed]);
+  }, [
+    noEquipment,
+    noEquipmentQuery.data,
+    mainCodes,
+    subCodes,
+    typedMuscleCodes,
+    hasSelection,
+    bySelectionQuery.data,
+    byNameQuery.data,
+    byTranslatedNameQuery.data,
+    byTypedMuscleQuery.data,
+    trimmed,
+  ]);
 
-  const isLoading = hasSelection
-    ? bySelectionQuery.isLoading
-    : (trimmed.length > 0 && byNameQuery.isLoading) || (typedMuscleCodes.length > 0 && byTypedMuscleQuery.isLoading);
+  const isLoading = noEquipment
+    ? noEquipmentQuery.isLoading
+    : hasSelection
+      ? bySelectionQuery.isLoading
+      : (trimmed.length > 0 && byNameQuery.isLoading) ||
+        (translatedCodes.length > 0 && byTranslatedNameQuery.isLoading) ||
+        (typedMuscleCodes.length > 0 && byTypedMuscleQuery.isLoading);
 
-  return { results, isLoading, hasQuery: hasSelection || trimmed.length > 0, hasSelection };
+  return { results, isLoading, hasQuery: noEquipment || hasSelection || trimmed.length > 0, hasSelection };
+}
+
+/** The no-equipment exercises (GYM-157), fetched once and kept: the list is fixed in the app. */
+export function useNoEquipmentExercises(enabled: boolean) {
+  return useQuery({
+    queryKey: ["exercises-no-equipment"],
+    queryFn: () => exerciseService.getByCodes([...NO_EQUIPMENT_EXERCISE_CODES]),
+    enabled,
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/**
+ * Name / muscle search inside the no-equipment list: an exercise stays if it works one of the
+ * selected muscles (body map), and if its name, or one of its muscles, matches the typed text.
+ */
+export function filterNoEquipmentResults(
+  exercises: ExerciseSummary[],
+  { text, selectedCodes, typedMuscleCodes }: { text: string; selectedCodes: string[]; typedMuscleCodes: string[] },
+): ExerciseSearchResult[] {
+  const works = (exercise: ExerciseSummary, codes: string[]) => exercise.muscles.some((m) => codes.includes(m.muscleCode));
+  return exercises
+    .filter((exercise) => selectedCodes.length === 0 || works(exercise, selectedCodes))
+    .filter((exercise) => text === "" || exerciseNameMatches(exercise, text) || works(exercise, typedMuscleCodes))
+    .map((exercise) => ({ exercise, matchTier: null }));
 }

@@ -12,6 +12,7 @@ import {
   SUB_COLOR,
 } from "@/components/body3d/bodyModel";
 import { Muscle } from "@/services/muscleService";
+import { muscleDisplayName } from "@/i18n/catalogNames";
 
 // Muscle selectors and visualizations, now on the 3D model (tools/body-model/v2) instead of the
 // former 2D illustration. Same components and props as before, so the screens did not change:
@@ -29,15 +30,16 @@ const NO_CODES: string[] = [];
 
 function Legend() {
   const { t } = useTranslation();
+  const { tokens } = useTheme();
   return (
-    <View style={[styles.legend, { backgroundColor: "rgba(17,17,19,0.85)" }]}>
+    <View style={[styles.legend, { backgroundColor: tokens.surface, borderColor: tokens.separator, borderWidth: StyleSheet.hairlineWidth }]}>
       <View style={styles.legendRow}>
         <View style={[styles.legendDot, { backgroundColor: MAIN_COLOR, borderColor: MAIN_COLOR }]} />
-        <Text style={styles.legendLabel}>{t("exercises.bodyMapLegendMain")}</Text>
+        <Text style={[styles.legendLabel, { color: tokens.textPrimary }]}>{t("exercises.bodyMapLegendMain")}</Text>
       </View>
       <View style={styles.legendRow}>
         <View style={[styles.legendDot, { backgroundColor: SUB_COLOR, borderColor: SUB_COLOR }]} />
-        <Text style={styles.legendLabel}>{t("exercises.bodyMapLegendSub")}</Text>
+        <Text style={[styles.legendLabel, { color: tokens.textPrimary }]}>{t("exercises.bodyMapLegendSub")}</Text>
       </View>
     </View>
   );
@@ -190,7 +192,7 @@ export function WorkoutMuscleVisualization({
 
       {tappedMuscle && (
         <View style={[styles.tappedMuscleBadge, { backgroundColor: tokens.surfaceSecondary }]}>
-          <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>{tappedMuscle.name}</Text>
+          <Text style={{ color: tokens.textPrimary, fontWeight: "600" }}>{muscleDisplayName(tappedMuscle.code, tappedMuscle.name)}</Text>
           <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
             {targetedSet.has(tappedMuscle.code) ? t("exercises.muscleVisualizationTargeted") : t("exercises.muscleVisualizationNotTargeted")}
           </Text>
@@ -208,12 +210,12 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 12,
     bottom: 12,
-    borderRadius: 10,
+    borderRadius: radius.md,
     padding: 8,
     gap: 5,
   },
   legendRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5 },
-  legendLabel: { color: "#FFFFFF", fontSize: 12 },
+  legendDot: { width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5 },
+  legendLabel: { fontSize: 12 },
   tappedMuscleBadge: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginTop: spacing.sm, alignItems: "center" },
 });

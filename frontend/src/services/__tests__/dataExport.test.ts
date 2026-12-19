@@ -48,6 +48,16 @@ describe("privacyService.exportData", () => {
     expect(data.media[0].url).toMatch(/^https?:\/\/.+\?exp=1793059200&sig=abc_-1$/);
   });
 
+  it("passes the social part of format version 3 through unchanged (GYM-178)", async () => {
+    const social = { settings: { publicProfile: false }, followers: [{ username: "Max", since: "2026-12-11T10:00:00Z" }] };
+    mockedGet.mockResolvedValue({ ...exportWithMedia([]), formatVersion: 3, social });
+
+    const data = await privacyService.exportData();
+
+    expect(data.formatVersion).toBe(3);
+    expect(data.social).toEqual(social);
+  });
+
   it("tolerates an export without media (format version 1)", async () => {
     const legacy = { ...exportWithMedia([]), media: undefined } as unknown as DataExport;
     mockedGet.mockResolvedValue(legacy);

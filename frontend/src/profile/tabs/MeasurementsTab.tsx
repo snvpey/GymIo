@@ -1,36 +1,38 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/Button";
 import { Ionicons } from "@expo/vector-icons";
 import { WheelPicker } from "@/components/WheelPicker";
-import { SuccessOverlay } from "@/components/SuccessOverlay";
+import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { BodyMeasurement, Sex, UserProfile, userService } from "@/services/userService";
 import { BODY_DATA_CONSENT, BODY_DATA_CONSENT_REQUIRED_ERROR, privacyService } from "@/services/privacyService";
 import { ApiError } from "@/services/apiClient";
 import { showAlert } from "@/utils/alert";
-import { formatDecimal } from "@/utils/format";
+import { formatDate, formatDecimal, formatTime } from "@/utils/format";
 import {
   PROFILE_CARD_PADDING,
   PROFILE_CARD_RADIUS,
   PROFILE_LABEL_GAP,
   PROFILE_CARD_SHADOW,
-  PROFILE_POSITIVE_DELTA_ON_DARK,
-  PROFILE_SUMMARY_CARD_BG,
 } from "../profileDesign";
+import i18n from "@/i18n";
 
+// Fallback (GYM-154): "Je préfère ne pas préciser" and an unanswered question both start the
+// wheels on the neutral average, between the two others.
+const NEUTRAL_AVERAGE = { weight: 72, height: 168 };
 const AVERAGE_BY_SEX: Record<Sex, { weight: number; height: number }> = {
   MALE: { weight: 80, height: 175 },
   FEMALE: { weight: 65, height: 162 },
+  NOT_SPECIFIED: NEUTRAL_AVERAGE,
 };
-const NEUTRAL_AVERAGE = { weight: 72, height: 168 };
 
-function defaultMeasurementsFor(sex: Sex | null): { weight: number; height: number } {
+export function defaultMeasurementsFor(sex: Sex | null): { weight: number; height: number } {
   return sex ? AVERAGE_BY_SEX[sex] : NEUTRAL_AVERAGE;
 }
 
@@ -54,7 +56,7 @@ type SubTab = "mesures" | "progression" | "historique";
  */
 export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation();
-  const { tokens, mode } = useTheme();
+  const { tokens } = useTheme();
   const queryClient = useQueryClient();
 
   const historyQuery = useQuery({
@@ -67,7 +69,6 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   const [heightCm, setHeightCm] = useState<number | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showConsentPrompt, setShowConsentPrompt] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   // Same query key as PrivacyTab, so granting here and toggling there stay in sync.
   const consentsQuery = useQuery({ queryKey: ["privacy-consents"], queryFn: privacyService.getConsents });
@@ -89,8 +90,6 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile", "bodyMeasurementHistory"] });
-      setShowSuccess(true);
-      setShowAddForm(false);
     },
     onError: (error: unknown) => {
       // Backend is the source of truth: if the consent was revoked elsewhere, ask again.
@@ -103,6 +102,16 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
       }
     },
   });
+
+  // GYM-193: same save feedback as every other update (StatusButton); the form closes once
+  // "Enregistré" has been seen.
+  const [recordedAt, setRecordedAt] = useState(0);
+  const recordStatus = useProcessStatus({ ...recordMutation, submittedAt: recordedAt });
+  useEffect(() => {
+    if (recordStatus !== "success") return undefined;
+    const timer = setTimeout(() => setShowAddForm(false), 900);
+    return () => clearTimeout(timer);
+  }, [recordStatus]);
 
   const openAddForm = () => {
     if (bodyDataGranted) {
@@ -142,7 +151,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
           {t("profile.measurementsChartCaption", { count: chronological.length })}
         </Text>
         {weightChangePercent != null && (
-          <Text style={{ color: weightChangePercent <= 0 ? "#23845b" : tokens.error, fontSize: 13 }}>
+          <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>
             {weightChangePercent > 0 ? "+" : ""}
             {formatDecimal(weightChangePercent)} %
           </Text>
@@ -168,7 +177,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
   // closes the card: the rest of the app keeps working without body data.
   const consentPrompt = (
     <View testID="body-data-consent-prompt" style={[styles.consentCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
-      <Text style={{ color: tokens.textPrimary, fontSize: 16, fontWeight: "700" }}>{t("privacy.bodyDataConsentTitle")}</Text>
+      <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "700" }}>{t("privacy.bodyDataConsentTitle")}</Text>
       <Text style={{ color: tokens.textSecondary, fontSize: 13, lineHeight: 18 }}>{t("privacy.bodyDataConsentExplanation")}</Text>
       <Text style={{ color: tokens.textSecondary, fontSize: 12, lineHeight: 17 }}>{t("privacy.bodyDataConsentRevocable")}</Text>
       <View style={styles.consentActions}>
@@ -194,17 +203,26 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
       <View style={styles.wheelRow}>
         <View style={styles.wheelColumn}>
           <Text style={[styles.wheelLabel, { color: tokens.textSecondary }]}>{t("profile.weightKg")}</Text>
-          <WheelPicker value={weightKg ?? defaultWeightKg} onChange={setWeightKg} min={30} max={200} step={0.5} unit="kg" />
+          <WheelPicker value={weightKg ?? defaultWeightKg} onChange={setWeightKg} min={30} max={200} step={0.5} unit={t("units.kg")} />
         </View>
         <View style={styles.wheelColumn}>
           <Text style={[styles.wheelLabel, { color: tokens.textSecondary }]}>{t("profile.heightCm")}</Text>
-          <WheelPicker value={heightCm ?? defaultHeightCm} onChange={setHeightCm} min={100} max={220} step={1} unit="cm" />
+          <WheelPicker value={heightCm ?? defaultHeightCm} onChange={setHeightCm} min={100} max={220} step={1} unit={t("units.cm")} />
         </View>
       </View>
-      <Button
+      <StatusButton
+        testID="record-measurement"
+        fullWidth
+        status={recordStatus}
+        icon="add"
         label={t("profile.recordMeasurement")}
-        onPress={() => recordMutation.mutate({ weightKg: weightKg ?? defaultWeightKg, heightCm: heightCm ?? defaultHeightCm })}
-        disabled={recordMutation.isPending}
+        loadingLabel={t("common.saving")}
+        successLabel={t("common.saved")}
+        errorLabel={t("common.retry")}
+        onPress={() => {
+          setRecordedAt(Date.now());
+          recordMutation.mutate({ weightKg: weightKg ?? defaultWeightKg, heightCm: heightCm ?? defaultHeightCm });
+        }}
         style={styles.addButton}
       />
     </View>
@@ -220,7 +238,7 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
               <Pressable
                 key={tab}
                 onPress={() => setSubTab(tab)}
-                style={[styles.subTab, active && { backgroundColor: mode === "dark" ? tokens.surface : "#ffffff" }]}>
+                style={[styles.subTab, active && { backgroundColor: tokens.surface }]}>
                 <Text style={{ color: active ? tokens.textPrimary : tokens.textSecondary, fontSize: 13, fontWeight: active ? "600" : "400" }}>
                   {t(`profile.measurementsSubTab${tab.charAt(0).toUpperCase()}${tab.slice(1)}`)}
                 </Text>
@@ -234,30 +252,30 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
         <>
           <FadeSlideIn index={1}>
             {latest ? (
-              <View style={[styles.summaryCard, { backgroundColor: PROFILE_SUMMARY_CARD_BG }]}>
-                <Text style={styles.summaryDate}>
-                  {new Date(latest.measuredAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })},{" "}
-                  {new Date(latest.measuredAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              <View style={[styles.summaryCard, { backgroundColor: tokens.surface }, PROFILE_CARD_SHADOW]}>
+                <Text style={[styles.summaryDate, { color: tokens.textSecondary }]}>
+                  {formatDate(latest.measuredAt, { day: "numeric", month: "long" })},{" "}
+                  {formatTime(latest.measuredAt, { hour: "2-digit", minute: "2-digit" })}
                 </Text>
                 <View style={styles.summaryRow}>
                   <View style={styles.summaryStat}>
-                    <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} kg` : "—"}</Text>
-                    {formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg") && (
-                      <Text style={styles.summaryStatDelta}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, "kg")}</Text>
+                    <Text style={[styles.summaryStatLabel, { color: tokens.textSecondary }]}>{t("profile.measurementsSummaryWeight")}</Text>
+                    <Text style={[styles.summaryStatValue, { color: tokens.textPrimary }]}>{latest.weightKg != null ? `${formatDecimal(latest.weightKg)} ${i18n.t("units.kg")}` : "—"}</Text>
+                    {formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg")) && (
+                      <Text style={[styles.summaryStatDelta, { color: tokens.textSecondary }]}>{formatDelta(latest.weightKg, previous?.weightKg ?? null, t("units.kg"))}</Text>
                     )}
                   </View>
                   <View style={styles.summaryStat}>
-                    <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryHeight")}</Text>
-                    <Text style={styles.summaryStatValue}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} cm` : "—"}</Text>
+                    <Text style={[styles.summaryStatLabel, { color: tokens.textSecondary }]}>{t("profile.measurementsSummaryHeight")}</Text>
+                    <Text style={[styles.summaryStatValue, { color: tokens.textPrimary }]}>{latest.heightCm != null ? `${formatDecimal(latest.heightCm)} ${i18n.t("units.cm")}` : "—"}</Text>
                   </View>
                   {latest.waistCircumferenceCm != null && (
                     <View style={styles.summaryStat}>
-                      <Text style={styles.summaryStatLabel}>{t("profile.measurementsSummaryWaist")}</Text>
-                      <Text style={styles.summaryStatValue}>{formatDecimal(latest.waistCircumferenceCm)} cm</Text>
-                      {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm") && (
-                        <Text style={styles.summaryStatDelta}>
-                          {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, "cm")}
+                      <Text style={[styles.summaryStatLabel, { color: tokens.textSecondary }]}>{t("profile.measurementsSummaryWaist")}</Text>
+                      <Text style={[styles.summaryStatValue, { color: tokens.textPrimary }]}>{formatDecimal(latest.waistCircumferenceCm)} {t("units.cm")}</Text>
+                      {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, t("units.cm")) && (
+                        <Text style={[styles.summaryStatDelta, { color: tokens.textSecondary }]}>
+                          {formatDelta(latest.waistCircumferenceCm, previous?.waistCircumferenceCm ?? null, t("units.cm"))}
                         </Text>
                       )}
                     </View>
@@ -290,10 +308,10 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                       </View>
                       <View style={{ flex: 1, gap: PROFILE_LABEL_GAP }}>
                         <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                          {m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : "—"}
+                          {m.weightKg != null ? `${formatDecimal(m.weightKg)} ${i18n.t("units.kg")}` : "—"}
                         </Text>
                         <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
-                          {new Date(m.measuredAt).toLocaleDateString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
+                          {formatDate(m.measuredAt, { weekday: "long", hour: "2-digit", minute: "2-digit" })}
                         </Text>
                       </View>
                     </View>
@@ -336,12 +354,12 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
                   </View>
                   <View style={{ flex: 1, gap: PROFILE_LABEL_GAP }}>
                     <Text style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500" }}>
-                      {[m.weightKg != null ? `${formatDecimal(m.weightKg)} kg` : null, m.heightCm != null ? `${formatDecimal(m.heightCm)} cm` : null]
+                      {[m.weightKg != null ? `${formatDecimal(m.weightKg)} ${i18n.t("units.kg")}` : null, m.heightCm != null ? `${formatDecimal(m.heightCm)} ${i18n.t("units.cm")}` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>
                     <Text style={{ color: tokens.textSecondary, fontSize: 12 }}>
-                      {new Date(m.measuredAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+                      {formatDate(m.measuredAt, { day: "numeric", month: "long", year: "numeric" })}
                     </Text>
                   </View>
                 </View>
@@ -353,30 +371,29 @@ export function MeasurementsTab({ profile }: { profile: UserProfile }) {
         </FadeSlideIn>
       )}
 
-      <SuccessOverlay visible={showSuccess} onDone={() => setShowSuccess(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
-  subTabsBar: { flexDirection: "row", borderRadius: 12, padding: spacing.xs, gap: spacing.xs },
-  subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: 10 },
-  summaryCard: { borderRadius: 22, padding: spacing.lg, gap: spacing.md },
-  summaryDate: { color: "#b9b7b2", fontSize: 12 },
+  subTabsBar: { flexDirection: "row", borderRadius: radius.md, padding: spacing.xs, gap: spacing.xs },
+  subTab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: radius.md },
+  summaryCard: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  summaryDate: { fontSize: 12 },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
   summaryStat: { gap: PROFILE_LABEL_GAP },
-  summaryStatLabel: { color: "#b9b7b2", fontSize: 11 },
-  summaryStatValue: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
-  summaryStatDelta: { color: PROFILE_POSITIVE_DELTA_ON_DARK, fontSize: 11 },
+  summaryStatLabel: { fontSize: 12 },
+  summaryStatValue: { fontSize: 17, fontWeight: "700" },
+  summaryStatDelta: { fontSize: 12 },
   sectionLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm },
   chartCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between" },
   barsRow: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-end", height: 86 },
-  bar: { flex: 1, borderRadius: 6, minWidth: 4 },
+  bar: { flex: 1, borderRadius: radius.md, minWidth: 4 },
   recentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING },
-  recentIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  addButton: {},
+  recentIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  addButton: { marginTop: spacing.md },
   consentCard: { borderRadius: PROFILE_CARD_RADIUS, padding: PROFILE_CARD_PADDING, gap: spacing.sm },
   consentActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
   consentButton: { flex: 1 },

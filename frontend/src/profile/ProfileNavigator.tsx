@@ -4,6 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { ProfileHomeScreen } from "./ProfileHomeScreen";
 import { ProfileSettingsScreen } from "./settings/ProfileSettingsScreen";
+import { PublicProfileScreen } from "./social/PublicProfileScreen";
+import { SocialConnectionsScreen } from "./social/SocialConnectionsScreen";
+import { FeedScreen } from "./social/FeedScreen";
+import { SessionCommentsScreen } from "./social/SessionCommentsScreen";
+import { UserSearchScreen } from "./social/UserSearchScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -32,6 +37,19 @@ export function ProfileNavigator() {
       }}>
       <Stack.Screen name="ProfileHome" component={ProfileHomeScreen} options={{ title: t("tabs.profile") }} />
       <Stack.Screen name="ProfileSettings" component={ProfileSettingsScreen} options={{ title: t("profile.menuSettings") }} />
+      {/* GYM-165: account search and profile pages by user name (épique Social). */}
+      <Stack.Screen name="UserSearch" component={UserSearchScreen} options={{ title: t("social.searchTitle") }} />
+      <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ title: t("social.profileTitle") }} />
+      {/* GYM-166: followers, follows, requests and blocked accounts. */}
+      <Stack.Screen
+        name="SocialConnections"
+        component={SocialConnectionsScreen}
+        options={{ title: t("social.connectionsTitle") }}
+      />
+      {/* GYM-167: activity feed, also opened from Home. */}
+      <Stack.Screen name="Feed" component={FeedScreen} options={{ title: t("social.feedTitle") }} />
+      {/* GYM-168: comments of a shared session. */}
+      <Stack.Screen name="SessionComments" component={SessionCommentsScreen} options={{ title: t("social.commentsTitle") }} />
     </Stack.Navigator>
   );
 }

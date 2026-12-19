@@ -35,14 +35,18 @@ OUT = os.environ.get("OUT_DIR", "/home/claude/work/out")
 os.makedirs(OUT, exist_ok=True)
 
 MACRO = f"{MH}/targets/macrodetails"
+# GYM-155 : BODY_VARIANT=female construit la variante féminine avec les mêmes zones et groupes.
+VARIANT = os.environ.get("BODY_VARIANT", "male")
+if VARIANT not in ("male", "female"):
+    raise SystemExit(f"BODY_VARIANT inconnu : {VARIANT}")
 TARGETS = [
-    (f"{MACRO}/african-male-young.target", 1 / 3),
-    (f"{MACRO}/asian-male-young.target", 1 / 3),
-    (f"{MACRO}/caucasian-male-young.target", 1 / 3),
-    (f"{MACRO}/universal-male-young-maxmuscle-averageweight.target", 0.7),
-    (f"{MACRO}/universal-male-young-maxmuscle-minweight.target", 0.3),
-    (f"{MACRO}/height/male-young-maxmuscle-averageweight-maxheight.target", 0.25),
-    (f"{MACRO}/proportions/male-young-maxmuscle-averageweight-idealproportions.target", 1.0),
+    (f"{MACRO}/african-{VARIANT}-young.target", 1 / 3),
+    (f"{MACRO}/asian-{VARIANT}-young.target", 1 / 3),
+    (f"{MACRO}/caucasian-{VARIANT}-young.target", 1 / 3),
+    (f"{MACRO}/universal-{VARIANT}-young-maxmuscle-averageweight.target", 0.7),
+    (f"{MACRO}/universal-{VARIANT}-young-maxmuscle-minweight.target", 0.3),
+    (f"{MACRO}/height/{VARIANT}-young-maxmuscle-averageweight-maxheight.target", 0.25),
+    (f"{MACRO}/proportions/{VARIANT}-young-maxmuscle-averageweight-idealproportions.target", 1.0),
 ]
 BODY_VERTS = 13380
 ARM_DROP_DEG = 16.0
@@ -194,6 +198,38 @@ def neighbors(nverts, faces):
             nb[a].add(b)
             nb[b].add(a)
     return [list(s) for s in nb]
+
+
+def smooth_nipples(co, faces, radius=0.036):
+    """Variante féminine : efface les tétons des cibles MakeHuman, la poitrine garde son volume.
+    Autour de la pointe de chaque sein, la surface est remplacée par une quadrique ajustée sur
+    l'anneau juste autour (la courbe du sein), puis un léger lissage fond la jonction."""
+    import numpy as np
+    height = max(c.z for c in co)
+    nb = neighbors(len(co), faces)
+    for side in (1, -1):
+        chest = [i for i, c in enumerate(co) if 0.04 < side * c.x < 0.17 and 0.66 * height < c.z < 0.80 * height]
+        tip = co[min(chest, key=lambda i: co[i].y)].copy()  # le plus en avant (face vers -Y)
+        dist = {i: (co[i] - tip).length for i in chest}
+        ring = [i for i in chest if radius < dist[i] < 1.7 * radius and co[i].y - tip.y < 0.06]
+        A = np.array([[1, co[i].x - tip.x, co[i].z - tip.z, (co[i].x - tip.x) ** 2,
+                       (co[i].x - tip.x) * (co[i].z - tip.z), (co[i].z - tip.z) ** 2] for i in ring])
+        coef, *_ = np.linalg.lstsq(A, np.array([co[i].y for i in ring]), rcond=None)
+        surface = lambda c: float(coef @ np.array([1, c.x - tip.x, c.z - tip.z, (c.x - tip.x) ** 2,
+                                                   (c.x - tip.x) * (c.z - tip.z), (c.z - tip.z) ** 2]))
+        disk = [i for i in chest if dist[i] < radius]
+        for i in disk:
+            w = 1 - smoothstep(0.7 * radius, radius, dist[i])
+            co[i].y += (surface(co[i]) - co[i].y) * w  # ramené sur la courbe du sein
+        for _ in range(20):
+            moved = {}
+            for i in disk:
+                w = 1 - smoothstep(0.5 * radius, 1.2 * radius, dist[i])
+                if nb[i]:
+                    avg = sum((co[j] for j in nb[i]), Vector()) / len(nb[i])
+                    moved[i] = co[i].lerp(avg, 0.4 * w)
+            for i, c in moved.items():
+                co[i] = c
 
 
 def head_weights(co, regions, joints):
@@ -642,6 +678,8 @@ def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     co, faces, joints = read_base()
     regions = read_weights()
+    if VARIANT == "female":
+        smooth_nipples(co, faces)
     drop_arms(co, regions, joints)
     hw = head_weights(co, regions, joints)
 

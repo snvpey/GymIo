@@ -5,6 +5,9 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { Avatar } from "@/components/Avatar";
 import { AvatarFace, GeneratedAvatarSpec, decodeGeneratedAvatar, faceFor } from "./generatedAvatar";
 
+// GYM-189: the white of the "wide" eyes is part of the drawn face, not a theme color.
+const EYE_WHITE = "#FFFFFF";
+
 /** A generated face (see generatedAvatar.ts), drawn in a 100x100 box. */
 export function GeneratedAvatarFace({ spec, size }: { spec: GeneratedAvatarSpec; size: number }) {
   return <FaceSvg face={faceFor(spec)} size={size} />;
@@ -42,8 +45,8 @@ function FaceSvg({ face, size }: { face: AvatarFace; size: number }) {
       )}
       {face.eyes === "wide" && (
         <>
-          <Ellipse cx={41} cy={47} rx={5} ry={5.5} fill="#FFFFFF" />
-          <Ellipse cx={59} cy={47} rx={5} ry={5.5} fill="#FFFFFF" />
+          <Ellipse cx={41} cy={47} rx={5} ry={5.5} fill={EYE_WHITE} />
+          <Ellipse cx={59} cy={47} rx={5} ry={5.5} fill={EYE_WHITE} />
           <Circle cx={42} cy={48} r={2.6} fill={ink} />
           <Circle cx={60} cy={48} r={2.6} fill={ink} />
         </>

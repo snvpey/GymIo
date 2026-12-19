@@ -1,16 +1,20 @@
 import React, { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
+import { appLocale } from "@/i18n";
 
-/** Up to two initials: first + last name when known, else the start of the username (GYM-125). */
+/**
+ * Up to two initials: first + last name when known, else the start of the username (GYM-125).
+ * Upper-cased in the active language, so a Turkish "i" becomes "İ" (GYM-185).
+ */
 export function initialsOf(firstName: string | null | undefined, lastName: string | null | undefined, displayName?: string | null): string {
   const first = firstName?.trim();
   const last = lastName?.trim();
   if (first || last) {
-    return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase();
+    return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toLocaleUpperCase(appLocale());
   }
   const words = (displayName ?? "").trim().split(/[\s._-]+/).filter(Boolean);
-  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
-  return (words[0]?.slice(0, 2) ?? "").toUpperCase();
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toLocaleUpperCase(appLocale());
+  return (words[0]?.slice(0, 2) ?? "").toLocaleUpperCase(appLocale());
 }
 
 /**

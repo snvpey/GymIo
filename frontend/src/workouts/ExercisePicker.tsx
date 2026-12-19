@@ -11,6 +11,8 @@ import { ExerciseSummary } from "@/services/exerciseService";
 import { Muscle } from "@/services/muscleService";
 import { ExerciseSearchResult, useExerciseSearch } from "@/exercises/exerciseSearch";
 import { SearchField } from "@/components/motion/SearchField";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
+import { TIER_BADGE_COLOR } from "@/theme/fixedColors";
 
 // Exercise search inside the workout form, same tools as the Exercises tab: type an exercise or a
 // muscle name, pick muscle groups on the body (tap once = primary, twice = secondary), or both
@@ -25,7 +27,6 @@ const TIER_LABEL_KEYS: Record<number, string> = {
   4: "exercises.matchTier4",
   5: "exercises.matchTier5",
 };
-const TIER_BADGE_COLOR = "#F5B84B";
 
 export function ExercisePicker({
   muscles,
@@ -48,7 +49,7 @@ export function ExercisePicker({
   const [limit, setLimit] = useState(PAGE);
 
   const muscleLeaves = useMemo(() => muscles.filter((m) => m.parentCode !== null), [muscles]);
-  const muscleName = (code: string) => muscles.find((m) => m.code === code)?.name ?? code;
+  const muscleName = (code: string) => muscleDisplayName(code, muscles.find((m) => m.code === code)?.name);
   const { results, isLoading, hasQuery, hasSelection } = useExerciseSearch({ text, selection, muscles });
 
   const toggleMuscle = (code: string) => {
@@ -173,7 +174,7 @@ function PickerRow({
     <Pressable
       onPress={onAdd}
       accessibilityRole="button"
-      accessibilityLabel={t("workouts.pickerAddExercise", { name: exercise.name })}
+      accessibilityLabel={t("workouts.pickerAddExercise", { name: exerciseDisplayName(exercise.code, exercise.name) })}
       style={({ pressed }) => [styles.row, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
       <View style={styles.photo}>
         {exercise.photoUrl ? (
@@ -186,7 +187,7 @@ function PickerRow({
       </View>
       <View style={styles.rowText}>
         <Text numberOfLines={2} style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
-          {exercise.name}
+          {exerciseDisplayName(exercise.code, exercise.name)}
         </Text>
         {primary.length > 0 && (
           <Text numberOfLines={1} style={{ color: tokens.textSecondary, ...typography.caption }}>
@@ -211,14 +212,14 @@ const styles = StyleSheet.create({
   countPill: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
   chipRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
-  chipDot: { width: 8, height: 8, borderRadius: 4 },
+  chipDot: { width: 8, height: 8, borderRadius: radius.pill },
   loadingRow: { alignItems: "center", paddingVertical: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },
   photo: { width: 48, height: 48, borderRadius: radius.md, overflow: "hidden" },
   photoImage: { width: "100%", height: "100%" },
   photoPlaceholder: { alignItems: "center", justifyContent: "center" },
   rowText: { flex: 1, gap: 2 },
-  addButton: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  addButton: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   createRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 50, paddingHorizontal: spacing.lg, borderRadius: radius.lg },
   moreRow: { alignItems: "center", paddingVertical: spacing.sm },
   pressed: { opacity: 0.7 },

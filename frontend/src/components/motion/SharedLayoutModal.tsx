@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { SHADOW_COLOR, scrim } from "@/theme/fixedColors";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -301,24 +302,24 @@ export function DetailText({ children, muted }: { children: React.ReactNode; mut
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: "rgba(0,0,0,0.4)" },
+  backdrop: { backgroundColor: scrim(0.4) },
   card: {
     position: "absolute",
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.25,
     shadowRadius: 24,
     elevation: 12,
   },
   header: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: ROW_PADDING },
-  icon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontSize: 16, fontWeight: "600" },
-  close: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  icon: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontSize: 15, fontWeight: "600" },
+  close: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
   footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: ROW_PADDING },
-  rowLabel: { fontSize: 16, fontWeight: "500", flexShrink: 1 },
+  rowLabel: { fontSize: 15, fontWeight: "500", flexShrink: 1 },
   rowValue: { flex: 1, fontSize: 15, textAlign: "right" },
   grow: { flex: 1 },
   detailText: { fontSize: 15, lineHeight: 21 },

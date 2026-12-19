@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 045-no-equipment-exercise-profiles
+      author: gymio
+      comment: >
+        GYM-157. Trois exercices au poids du corps avaient reçu WEIGHTED_REPS à l'import (matériel inconnu
+        dans le dataset) : pompe profonde, squat sauté depuis les genoux et squat Frankenstein. Ils passent
+        en BODYWEIGHT_REPS, comme les autres exercices sans matériel, pour que la séance ne demande pas de kilos.
+      changes:
+        - sql:
+            sql: |
+              UPDATE exercise_measurement_profiles p
+              SET profile = 'BODYWEIGHT_REPS'
+              FROM exercises e
+              WHERE p.exercise_id = e.id
+                AND e.code IN ('OG_1274_DEEP_PUSH_UP', 'OG_1420_KNEELING_JUMP_SQUAT', 'OG_3194_FRANKENSTEIN_SQUAT')
+                AND p.profile = 'WEIGHTED_REPS'
+                AND NOT EXISTS (
+                  SELECT 1 FROM exercise_measurement_profiles other
+                  WHERE other.exercise_id = e.id AND other.profile = 'BODYWEIGHT_REPS'
+                );
+
+  - changeSet:
+      id: 045-no-equipment-exercise-names
+      author: gymio
+      comment: >
+        GYM-157. Noms français naturels pour les exercices de la catégorie « Sans matériel » qui n'étaient
+        pas encore traités par 044. Seuls les noms encore identiques à ceux laissés par 016, 041 et 044
+        sont modifiés.
+      changes:
+        - sql:
+            sql: |
+              UPDATE exercise_translations t
+              SET name = v.new_name
+              FROM (VALUES
+              ('OG_3211_KNEELING_PUSH_UP_MALE', 'Kneeling pompe (homme)', 'Pompe sur les genoux'),
+              ('OG_0279_DECLINE_PUSH_UP', 'Décliné pompe', 'Pompe déclinée, pieds surélevés'),
+              ('OG_1311_WIDE_HAND_PUSH_UP', 'Large hand pompe', 'Pompe mains écartées'),
+              ('OG_0699_SHOULDER_TAP_PUSH_UP', 'Épaule tap pompe', 'Pompe avec touche d''épaule'),
+              ('OG_1274_DEEP_PUSH_UP', 'Deep pompe', 'Pompe profonde'),
+              ('OG_0815_TRICEPS_DIPS_FLOOR', 'Triceps dips sol', 'Dips triceps au sol'),
+              ('OG_0129_BENCH_DIP_KNEES_BENT', 'Bench dips (knees bent)', 'Dips sur banc ou chaise, genoux fléchis'),
+              ('OG_0471_HANDSTAND_PUSH_UP', 'Handstand pompe', 'Pompe en équilibre contre un mur'),
+              ('OG_1772_ELBOW_LIFT_REVERSE_PUSH_UP', 'Elbow lift - inversé pompe', 'Pompe inversée sur les coudes'),
+              ('OG_3167_BODYWEIGHT_SQUATTING_ROW_WITH_TOWEL', 'Bodyweight squatting rowing (avec towel)', 'Rowing accroupi avec une serviette'),
+              ('OG_3165_BODYWEIGHT_STANDING_ROW_WITH_TOWEL', 'Bodyweight debout rowing (avec towel)', 'Rowing debout avec une serviette'),
+              ('OG_1773_ONE_ARM_TOWEL_ROW', 'Un bras towel rowing', 'Rowing un bras avec une serviette'),
+              ('OG_2300_INVERTED_ROW_BENT_KNEES', 'Inverted rowing bent knees', 'Rowing inversé, genoux fléchis'),
+              ('OG_1769_BODYWEIGHT_SIDE_LYING_BICEPS_CURL', 'Bodyweight side allongé biceps curl', 'Curl biceps allongé sur le côté, au poids du corps'),
+              ('OG_1770_BICEPS_LEG_CONCENTRATION_CURL', 'Biceps jambe concentration curl', 'Curl biceps concentré avec la jambe'),
+              ('OG_0635_OBLIQUE_CRUNCHES_FLOOR', 'Oblique crunches sol', 'Crunch oblique au sol'),
+              ('OG_0464_FRONT_PLANK_WITH_TWIST', 'Front planche avec rotation', 'Planche avec rotation'),
+              ('OG_0705_SIDE_BRIDGE_V_2', 'Side bridge v.2', 'Planche latérale'),
+              ('OG_0689_SEATED_LEG_RAISE', 'Assis relevé de jambes', 'Relevé de jambes assis'),
+              ('OG_0459_FLUTTER_KICKS', 'Flutter kicks', 'Battements de jambes (flutter kicks)'),
+              ('OG_0514_JUMP_SQUAT', 'Jump squat', 'Squat sauté'),
+              ('OG_1685_SQUAT_TO_OVERHEAD_REACH', 'Squat to overhead reach', 'Squat bras tendus vers le haut'),
+              ('OG_3470_FORWARD_LUNGE_MALE', 'Forward fente (homme)', 'Fente avant'),
+              ('OG_2368_SPLIT_SQUATS', 'Squat bulgares', 'Fentes statiques (split squat)'),
+              ('OG_3769_CURTSEY_SQUAT', 'Curtsey squat', 'Fente croisée (curtsey squat)'),
+              ('OG_1420_KNEELING_JUMP_SQUAT', 'Kneeling jump squat', 'Squat sauté depuis les genoux'),
+              ('OG_3194_FRANKENSTEIN_SQUAT', 'Frankenstein squat', 'Squat bras tendus devant (Frankenstein)'),
+              ('OG_3013_LOW_GLUTE_BRIDGE_ON_FLOOR', 'Bas(se) fessier bridge au sol', 'Pont fessier au sol'),
+              ('OG_3561_GLUTE_BRIDGE_MARCH', 'Fessier bridge march', 'Pont fessier en marche'),
+              ('OG_3645_SINGLE_LEG_BRIDGE_WITH_OUTSTRETCHED_LEG', 'Unilatéral jambe bridge avec outstretched jambe', 'Pont fessier sur une jambe'),
+              ('OG_0795_STANDING_SINGLE_LEG_CURL', 'Debout unilatéral jambe curl', 'Flexion de jambe debout, une jambe'),
+              ('OG_1373_BODYWEIGHT_STANDING_CALF_RAISE', 'Bodyweight debout extension mollets', 'Extension des mollets debout au poids du corps'),
+              ('OG_1387_ONE_LEG_FLOOR_CALF_RAISE', 'Un jambe sol extension mollets', 'Extension des mollets sur une jambe'),
+              ('OG_3224_JACK_JUMP_MALE', 'Jack jump (homme)', 'Jumping jack'),
+              ('OG_3360_BEAR_CRAWL', 'Bear crawl', 'Marche de l''ours (bear crawl)'),
+              ('OG_3361_SKATER_HOPS', 'Skater hops', 'Sauts du patineur')
+              ) AS v(code, old_name, new_name)
+              JOIN exercises e ON e.code = v.code
+              WHERE t.exercise_id = e.id
+                AND t.locale = 'fr-FR'
+                AND t.name = v.old_name;

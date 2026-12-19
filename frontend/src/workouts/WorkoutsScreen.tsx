@@ -346,9 +346,9 @@ export function WorkoutsScreen() {
             <Ionicons name="add" size={18} color={tokens.onAccent} />
             <Text
               style={[styles.footerLabel, { color: tokens.onAccent }]}
-              numberOfLines={1}
+              numberOfLines={2}
               adjustsFontSizeToFit
-              minimumFontScale={0.8}>
+              minimumFontScale={0.85}>
               {t("workouts.createNew")}
             </Text>
           </Pressable>
@@ -363,9 +363,9 @@ export function WorkoutsScreen() {
               <Ionicons name="sparkles" size={16} color={tokens.textPrimary} />
               <Text
                 style={[styles.footerLabel, { color: tokens.textPrimary }]}
-                numberOfLines={1}
+                numberOfLines={2}
                 adjustsFontSizeToFit
-                minimumFontScale={0.8}>
+                minimumFontScale={0.85}>
                 {t("workouts.headerGenerate")}
               </Text>
             </Pressable>
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2, paddingVertical: spacing.md },
   menuButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   empty: { borderRadius: radius.lg, padding: spacing.xl, alignItems: "center", gap: spacing.sm },
-  emptyIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  emptyIcon: { width: 52, height: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
   emptyButton: { marginTop: spacing.sm, paddingHorizontal: spacing.xl, minHeight: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   footer: {
     position: "absolute",
@@ -461,6 +461,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.md,
   },
-  footerLabel: { ...typography.callout, fontWeight: "600", flexShrink: 1 },
+  // GYM-194: on small iPhones (SE, mini, 14/16) a label that does not fit goes on two centred
+  // lines instead of being cut ("Générer un progr…"). Two 18 pt lines fit the 48 pt button.
+  footerLabel: { ...typography.callout, fontWeight: "600", flexShrink: 1, lineHeight: 18, textAlign: "center" },
   pressed: { opacity: 0.7 },
 });

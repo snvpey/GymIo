@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { formatDate, formatDecimal } from "@/utils/format";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing, typography } from "@/theme/tokens";
+import { ThemeTokens, mix, radius, spacing, typography } from "@/theme/tokens";
 import { Card } from "@/components/Card";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
@@ -20,9 +21,15 @@ import { performanceService } from "@/services/performanceService";
 import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
+import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const ACTIVITY_WEEKS = 7;
 const MAX_SESSIONS_PER_WEEK_BAR = 4;
+
+/** GYM-181: activity bar color by height, from the muted accent (first session) up to the full accent. */
+function activityShade(barIndex: number, tokens: ThemeTokens): string {
+  return mix(tokens.accentMuted, tokens.accent, barIndex / Math.max(1, MAX_SESSIONS_PER_WEEK_BAR - 1));
+}
 const TOP_RECORDS_LIMIT = 3;
 const TOP_MUSCLES_LIMIT = 3;
 
@@ -126,7 +133,7 @@ export function HomeScreen() {
         }}>
         <FadeSlideIn index={0}>
           <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>
-            {now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" })}
+            {formatDate(now, { weekday: "long", day: "numeric", month: "short" })}
           </Text>
           <TypewriterText
             text={`${t("home.greeting")}${profileQuery.data?.displayName ? `, ${profileQuery.data.displayName}` : ""}`}
@@ -145,7 +152,7 @@ export function HomeScreen() {
               <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
               <Ionicons name="flame" size={22} color={tokens.textPrimary} />
             </View>
-            <CountUpNumber value={currentStreak} style={{ color: tokens.textPrimary, ...styles.streakNumber }} />
+            <CountUpNumber value={currentStreak} style={{ color: tokens.highlight, ...styles.streakNumber }} />
             <Text style={[styles.streakDaysActiveLabel, { color: tokens.textSecondary }]}>
               {t("home.streakDaysActive", { count: currentStreak })}
             </Text>
@@ -162,6 +169,22 @@ export function HomeScreen() {
               <Text style={{ color: tokens.onAccent, ...typography.headline }}>{t("home.streakLogToday")}</Text>
             </Pressable>
           </Card>
+        </FadeSlideIn>
+
+        {/* GYM-167: activity feed of the accounts followed (lives in the Profile stack). */}
+        <FadeSlideIn index={2}>
+          <Pressable
+            testID="home-feed"
+            accessibilityRole="button"
+            onPress={() => (navigation as any).navigate("Profile", { screen: "Feed" })}
+            style={({ pressed }) => [styles.feedRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+            <Ionicons name="newspaper-outline" size={22} color={tokens.textPrimary} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("social.feedTitle")}</Text>
+              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("social.feedHomeDescription")}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
+          </Pressable>
         </FadeSlideIn>
 
         <FadeSlideIn index={2}>
@@ -189,7 +212,7 @@ export function HomeScreen() {
                   return (
                     <View key={muscle.muscleCode} style={styles.muscleItem}>
                       <View style={styles.muscleRow}>
-                        <Text style={[styles.muscleName, { color: tokens.textPrimary }]}>{muscle.muscleName}</Text>
+                        <Text style={[styles.muscleName, { color: tokens.textPrimary }]}>{muscleDisplayName(muscle.muscleCode, muscle.muscleName)}</Text>
                         <Text style={[styles.musclePercent, { color: tokens.textPrimary }]}>{share}%</Text>
                       </View>
                       <View style={[styles.gauge, { backgroundColor: tokens.surfaceSecondary }]}>
@@ -228,23 +251,23 @@ export function HomeScreen() {
                     <View
                       style={[
                         styles.recordRankBadge,
-                        { backgroundColor: index === 0 ? tokens.accent : tokens.surfaceSecondary },
+                        { backgroundColor: index === 0 ? tokens.accent : tokens.accentSubtle },
                       ]}>
-                      <Text style={[styles.recordRankText, { color: index === 0 ? tokens.onAccent : tokens.textPrimary }]}>
+                      <Text style={[styles.recordRankText, { color: index === 0 ? tokens.onAccent : tokens.accentStrong }]}>
                         {index + 1}
                       </Text>
                     </View>
                     <View style={styles.recordExercise}>
-                      <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{record.exerciseName}</Text>
+                      <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{exerciseDisplayName(record.exerciseCode, record.exerciseName)}</Text>
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>
-                        {new Date(record.achievedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                        {formatDate(record.achievedAt, { day: "numeric", month: "short", year: "numeric" })}
                       </Text>
                     </View>
                     <View style={styles.recordValueColumn}>
                       <CountUpNumber
                         value={record.estimatedOneRepMaxKg}
-                        format={(n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
-                        suffix=" kg"
+                        format={(n) => formatDecimal(Math.round(n * 10) / 10)}
+                        suffix={` ${t("units.kg")}`}
                         style={[styles.recordValue, { color: tokens.textPrimary }]}
                       />
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>{t("home.vaultMetric")}</Text>
@@ -283,7 +306,8 @@ export function HomeScreen() {
                           key={barIndex}
                           style={[
                             styles.activityBar,
-                            { backgroundColor: barIndex < count ? tokens.textPrimary : tokens.surfaceSecondary },
+                            // GYM-181: the higher the bar, the deeper the shade; empty cells are accent-tinted.
+                            { backgroundColor: barIndex < count ? activityShade(barIndex, tokens) : tokens.accentSubtle },
                           ]}
                         />
                       ))}
@@ -295,17 +319,8 @@ export function HomeScreen() {
                   <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendWeeks")}</Text>
                   <View style={styles.legendScale}>
                     <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendLess")}</Text>
-                    {[0, 1, 2, 3].map((level) => (
-                      <View
-                        key={level}
-                        style={[
-                          styles.legendSwatch,
-                          {
-                            backgroundColor: level === 0 ? tokens.surfaceSecondary : tokens.textPrimary,
-                            opacity: level === 0 ? 1 : 0.4 + level * 0.2,
-                          },
-                        ]}
-                      />
+                    {[tokens.accentSubtle, tokens.accentMuted, mix(tokens.accentMuted, tokens.accent, 0.5), tokens.accent].map((color, level) => (
+                      <View key={level} style={[styles.legendSwatch, { backgroundColor: color }]} />
                     ))}
                     <Text style={[styles.legendText, { color: tokens.textSecondary }]}>{t("home.activityLegendMore")}</Text>
                   </View>
@@ -371,8 +386,16 @@ function GhostPreview({ kind }: { kind: "muscles" | "records" | "activity" }) {
 
 // GYM-135 type scale: nothing under 12 pt, labels in sentence case (no tracked ALL CAPS).
 const styles = StyleSheet.create({
+  feedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
   ghost: { width: "100%", gap: spacing.sm, marginTop: spacing.sm },
-  ghostLine: { height: 10, borderRadius: 5 },
+  ghostLine: { height: 10, borderRadius: radius.pill },
   ghostCaption: { textAlign: "center", marginTop: spacing.xs },
   eyebrow: {
     fontSize: 13,
@@ -430,13 +453,13 @@ const styles = StyleSheet.create({
   },
   gauge: {
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.pill,
     width: "100%",
     overflow: "hidden",
   },
   gaugeFill: {
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.pill,
   },
   vaultTitleRow: {
     flexDirection: "row",
@@ -461,7 +484,7 @@ const styles = StyleSheet.create({
   recordRankBadge: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -503,7 +526,7 @@ const styles = StyleSheet.create({
   },
   activityBar: {
     height: 13,
-    borderRadius: 3,
+    borderRadius: radius.md,
     width: "100%",
   },
   activityLegend: {
@@ -514,6 +537,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   legendScale: { flexDirection: "row", alignItems: "center", gap: 4 },
-  legendSwatch: { width: 10, height: 10, borderRadius: 2 },
+  legendSwatch: { width: 10, height: 10, borderRadius: radius.md },
   legendText: { fontSize: 12 },
 });

@@ -1,9 +1,6 @@
 # Politique de confidentialité de GymIo
 
-> BROUILLON `2026-10-draft-1`, non validé juridiquement. Ne pas publier en l'état.
-> Les éléments entre `[[...]]` sont à compléter (voir `docs/legal/README.md`).
-
-Dernière mise à jour : [[date]]
+Version `2026-12-v1`. Dernière mise à jour : 11 décembre 2026.
 
 ## 1. Qui traite vos données
 
@@ -26,18 +23,18 @@ Aucun délégué à la protection des données (DPO) n'est désigné : ce n'est 
 
 | Catégorie | Données | Obligatoire ? |
 |---|---|---|
-| Compte | e-mail, mot de passe (stocké uniquement sous forme de hash), pseudonyme | Oui |
+| Compte | e-mail, pseudonyme, identifiant de votre compte Apple ou Google (GymIo ne gère aucun mot de passe) | Oui |
 | Identité | prénom, nom, téléphone, photo de profil | Non |
 | Profil sportif | niveau déclaré, niveau calculé | Niveau calculé : produit par l'app |
-| Profil physique | date de naissance, sexe | Non |
+| Profil physique | date de naissance, sexe du corps (sert à afficher le bon bonhomme et à ajuster certains calculs) | Non |
 | Mensurations | poids, taille, tours (taille, bras...), avec leur date | Non |
-| Contraintes physiques | zones du corps à ménager (ex. "cheville"), quand la fonction sera disponible | Non, consentement explicite |
-| Activité Apple Santé | pas et activité, si vous activez la synchronisation | Non, consentement explicite |
+| Contraintes physiques | zones du corps à ménager (ex. "cheville") | Non, consentement explicite |
+| Apple Santé | nombre de pas et poids, lus si vous l'autorisez (rien n'est écrit dans Apple Santé) | Non, consentement explicite |
 | Entraînement | workouts, séances, exercices réalisés ou non, séries (charge, répétitions, durée, distance), records, statistiques | Produit par votre usage |
 | Contenu créé | exercices personnalisés, photos et vidéos d'exercice | Non |
 | Consentements | type, accordé ou refusé, date d'accord, date de retrait, version du texte accepté | Oui (preuve légale) |
-| Abonnement | formule (Free / Premium), dates de début et de fin, historique | Oui |
-| Technique | jeton de session, journaux serveur (date, route appelée, code d'erreur, adresse IP) | Oui |
+| Abonnement | formule (Free / Premium), dates de début et de fin, historique, quand l'offre Premium sera ouverte | Oui |
+| Technique | jeton de session, journaux serveur (date, route appelée, code d'erreur, adresse IP), jeton Apple conservé uniquement pour révoquer l'accès à la suppression du compte (si vous utilisez « Continuer avec Apple ») | Oui |
 
 Les **mensurations** (poids associé à la taille) et les **contraintes physiques** peuvent être des
 données de santé au sens de l'article 9 du RGPD. Elles sont traitées uniquement sur la base de votre
@@ -80,22 +77,24 @@ vos données, d'un consentement séparé.
 
 - L'éditeur, pour faire fonctionner et maintenir le service.
 - Les prestataires techniques qui hébergent ou font fonctionner le service, chacun pour sa seule
-  mission (liste à confirmer avec les contrats et les régions choisies, voir `README.md`) :
+  mission :
   - Render (États-Unis, région Francfort) : serveur de l'API et cache ;
   - Supabase (région eu-central-1, Francfort, Allemagne) : base de données PostgreSQL et fichiers
     des médias ;
-  - Vercel (États-Unis) : diffusion de l'application web, sans accès aux données de compte ;
-  - Resend (États-Unis) : envoi des e-mails de service (confirmation d'adresse, mot de passe
-    oublié, prévenance avant suppression), qui reçoit votre adresse e-mail et votre prénom ;
+  - Resend (États-Unis) : envoi de l'e-mail de prévenance avant la suppression d'un compte
+    inactif, qui reçoit votre adresse e-mail et votre prénom ;
   - Twilio (États-Unis) : envoi du code SMS quand vous vérifiez votre numéro de téléphone, qui
-    reçoit ce numéro ;
-  - Google, uniquement si vous choisissez « Continuer avec Google » : Google nous transmet votre
+    reçoit ce numéro (uniquement si vous lancez cette vérification) ;
+  - Apple, si vous choisissez « Continuer avec Apple » : Apple nous transmet un identifiant, votre
+    adresse e-mail (ou une adresse relais si vous choisissez de masquer la vôtre) et, à la première
+    connexion, votre nom ; nous ne recevons pas votre mot de passe ;
+  - Google, si vous choisissez « Continuer avec Google » : Google nous transmet votre
     identifiant Google, votre adresse e-mail et votre nom ; nous ne recevons pas votre mot de passe.
   - Les médias (photo de profil, photos et vidéos d'exercice) sont stockés chez Supabase
     (stockage privé, même région que la base, Francfort).
 - Apple (HealthKit), uniquement si vous activez la synchronisation Apple Santé ; la lecture se fait
   sur votre appareil selon les autorisations que vous accordez dans iOS.
-- [[Prestataire de paiement, quand Premium sera payant.]]
+- Le prestataire de paiement, qui sera ajouté à cette liste avant l'ouverture de l'offre Premium payante.
 - Les autorités, sur demande légale.
 
 Aucune donnée n'est vendue ni cédée à des annonceurs. L'Application n'affiche pas de publicité à ce
@@ -103,8 +102,11 @@ jour. Si de la publicité était introduite dans l'offre Free, aucun traceur pub
 déposé sans votre consentement préalable, et cette politique serait mise à jour avant.
 
 Transferts hors Union européenne : plusieurs prestataires ci-dessus sont des sociétés américaines.
-[[Préciser pour chacun la garantie : adhésion au Data Privacy Framework UE-États-Unis ou clauses
-contractuelles types, à vérifier dans leurs DPA.]]
+La base de données, les médias et le serveur de l'API sont hébergés dans la région de Francfort
+(Allemagne). Quand un prestataire peut accéder aux données depuis l'extérieur de l'Union
+européenne, le transfert est encadré par les clauses contractuelles types de la Commission
+européenne prévues dans son accord de traitement des données et, pour les prestataires qui y
+adhèrent, par le cadre de protection des données UE-États-Unis (Data Privacy Framework).
 
 ## 7. Durées de conservation
 
@@ -114,9 +116,9 @@ contractuelles types, à vérifier dans leurs DPA.]]
 | Compte inactif | Supprimé après 3 ans sans connexion, après un e-mail de prévenance 30 jours avant. |
 | Mensurations, contraintes physiques | Jusqu'à leur suppression par vous, le retrait du consentement ou la suppression du compte. |
 | Médias (photo de profil, photos et vidéos d'exercice) | Jusqu'à leur remplacement ou la suppression du compte. |
-| Preuve des consentements | Durée du compte, puis [[5 ans]] (prescription), sous forme minimale (type, date, version). |
-| Journaux techniques | [[12 mois]] maximum. |
-| Sauvegardes | Effacées par rotation en [[30 jours]] maximum. Une donnée supprimée peut donc subsister jusqu'à ce délai dans une sauvegarde, sans être utilisée. |
+| Preuve des consentements | Durée du compte, puis 5 ans (prescription), sous forme minimale (type, date, version). |
+| Journaux techniques | 12 mois maximum. |
+| Sauvegardes | Effacées par rotation en 30 jours maximum. Une donnée supprimée peut donc subsister jusqu'à ce délai dans une sauvegarde, sans être utilisée. |
 | Données hors ligne sur votre téléphone | Jusqu'à la synchronisation, la déconnexion ou la désinstallation de l'Application. |
 | Session | Le jeton de connexion expire au bout de 90 jours. |
 
@@ -127,7 +129,7 @@ Vous disposez des droits suivants (RGPD art. 15 à 22) :
 - **Accès** et **portabilité** : Profil > Confidentialité > Exporter (fichier JSON).
 - **Rectification** : directement dans Profil.
 - **Effacement** : supprimer une mensuration, une séance, une série ou tout le compte
-  (Profil > Compte, avec confirmation par mot de passe). La suppression du compte est définitive.
+  (Profil > Compte, en tapant SUPPRIMER pour confirmer). La suppression du compte est définitive.
 - **Retrait du consentement** : Profil > Confidentialité, à tout moment, aussi simplement que vous
   l'avez donné. L'historique de vos choix y est consultable.
 - **Opposition** et **limitation** : par e-mail à gymio.health@gmail.com.
@@ -142,7 +144,7 @@ Si vous pensez que vos droits ne sont pas respectés, vous pouvez saisir la **CN
 
 ## 9. Sécurité
 
-- Mots de passe stockés uniquement sous forme de hash.
+- Aucun mot de passe : la connexion passe uniquement par Apple ou Google, qui vérifient votre identité.
 - Échanges chiffrés (HTTPS) entre l'Application et le serveur.
 - Chaque utilisateur n'accède qu'à ses propres données (contrôle côté serveur).
 - Médias (photos, vidéos) accessibles uniquement via une adresse non devinable, jamais listés publiquement.

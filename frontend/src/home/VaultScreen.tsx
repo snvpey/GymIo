@@ -3,6 +3,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { formatDate, formatDecimal } from "@/utils/format";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import { performanceService } from "@/services/performanceService";
 import { navigateToWorkouts } from "@/navigation/navigationRef";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
 
 // Effectively "all" exercises with a recorded best — the vault is a full leaderboard, not just
 // the home screen's top-3 preview.
@@ -69,14 +71,14 @@ export function VaultScreen({ onBack }: { onBack: () => void }) {
                 <Text style={[styles.recordRank, { color: tokens.textSecondary }]}>{String(index + 1).padStart(2, "0")}</Text>
                 <View style={styles.recordExercise}>
                   <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>
-                    {record.exerciseName}
+                    {exerciseDisplayName(record.exerciseCode, record.exerciseName)}
                   </Text>
                   <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                    {new Date(record.achievedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                    {formatDate(record.achievedAt, { day: "numeric", month: "short", year: "numeric" })}
                   </Text>
                 </View>
                 <Text style={{ color: tokens.textPrimary, ...typography.headline }}>
-                  {record.estimatedOneRepMaxKg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg
+                  {formatDecimal(Math.round(record.estimatedOneRepMaxKg * 10) / 10)} {t("units.kg")}
                 </Text>
               </View>
             </View>

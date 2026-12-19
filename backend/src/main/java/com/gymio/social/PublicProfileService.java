@@ -1,0 +1,163 @@
+package com.gymio.social;
+
+import com.gymio.common.enums.SessionStatus;
+import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.performance.PerformanceService;
+import com.gymio.session.WorkoutSessionRepository;
+import com.gymio.social.dto.ProfileSummaryResponse;
+import com.gymio.social.dto.PublicMuscleResponse;
+import com.gymio.social.dto.PublicProfileResponse;
+import com.gymio.social.dto.PublicProfileSettingsRequest;
+import com.gymio.social.dto.PublicProfileSettingsResponse;
+import com.gymio.social.dto.PublicRecordResponse;
+import com.gymio.statistics.StatisticsService;
+import com.gymio.user.User;
+import com.gymio.user.UserRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Public profile by user name and account search (GYM-165). The access rule lives here, in one
+ * place: a private profile exposes only user name and avatar, a public one, or a private one seen
+ * by an accepted follower (GYM-166), adds exactly the items its owner ticked. Accounts that
+ * blocked each other neither see nor find each other. Body weight and measurements are never read
+ * by this service.
+ */
+@Service
+public class PublicProfileService {
+
+    static final int SEARCH_MIN_LENGTH = 2;
+    static final int SEARCH_MAX_LENGTH = 50;
+    static final int PUBLIC_RECORDS_LIMIT = 5;
+    static final int MUSCLES_WINDOW_DAYS = 30;
+
+    private final UserRepository userRepository;
+    private final WorkoutSessionRepository workoutSessionRepository;
+    private final PerformanceService performanceService;
+    private final StatisticsService statisticsService;
+    private final FollowService followService;
+    private final FollowRepository followRepository;
+    private final UserBlockRepository userBlockRepository;
+
+    public PublicProfileService(
+            UserRepository userRepository,
+            WorkoutSessionRepository workoutSessionRepository,
+            PerformanceService performanceService,
+            StatisticsService statisticsService,
+            FollowService followService,
+            FollowRepository followRepository,
+            UserBlockRepository userBlockRepository) {
+        this.userRepository = userRepository;
+        this.workoutSessionRepository = workoutSessionRepository;
+        this.performanceService = performanceService;
+        this.statisticsService = statisticsService;
+        this.followService = followService;
+        this.followRepository = followRepository;
+        this.userBlockRepository = userBlockRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public PublicProfileSettingsResponse getSettings(UUID userId) {
+        return toSettings(requireUser(userId));
+    }
+
+    @Transactional
+    public PublicProfileSettingsResponse updateSettings(UUID userId, PublicProfileSettingsRequest request) {
+        User user = requireUser(userId);
+        if (request.publicProfile() && !user.isPublicProfile()) {
+            // A public account is followed without a request: pending ones become accepted (GYM-166).
+            followRepository.acceptAllPending(userId, FollowStatus.ACCEPTED, FollowStatus.PENDING, Instant.now());
+        }
+        user.setPublicProfile(request.publicProfile());
+        user.setPublicShowSessions(request.showSessions());
+        user.setPublicShowRecords(request.showRecords());
+        user.setPublicShowMuscles(request.showMuscles());
+        user.setShareSessionsByDefault(request.shareSessionsByDefault());
+        return toSettings(user);
+    }
+
+    /**
+     * Accounts whose user name starts with {@code query}, case ignored. Too short a query finds
+     * nothing. Accounts blocked by or blocking the viewer are left out (GYM-166).
+     */
+    @Transactional(readOnly = true)
+    public List<ProfileSummaryResponse> search(UUID viewerId, String query) {
+        String prefix = query == null ? "" : query.trim();
+        if (prefix.length() < SEARCH_MIN_LENGTH || prefix.length() > SEARCH_MAX_LENGTH) {
+            return List.of();
+        }
+        java.util.Set<UUID> hidden = new java.util.HashSet<>(userBlockRepository.findHiddenUserIds(viewerId));
+        return userRepository
+                .findTop20ByDisplayNameStartingWithIgnoreCaseAndProfileCompletedAtIsNotNullOrderByDisplayNameAsc(prefix)
+                .stream()
+                .filter(user -> !hidden.contains(user.getId()))
+                .map(user -> new ProfileSummaryResponse(user.getDisplayName(), user.getAvatarUrl()))
+                .toList();
+    }
+
+    /**
+     * @param viewerId the signed-in user. Their own profile is shown as strangers see it (the
+     *     "preview" of the settings), so SELF never unlocks a private profile.
+     */
+    @Transactional(readOnly = true)
+    public PublicProfileResponse getProfile(UUID viewerId, String username) {
+        User user = userRepository
+                .findByDisplayNameIgnoreCase(username == null ? "" : username.trim())
+                .filter(User::isProfileComplete)
+                .filter(found -> !followService.isBlockedBetween(viewerId, found.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        ViewerRelation relation = followService.relation(viewerId, user);
+        boolean contentVisible = user.isPublicProfile() || relation == ViewerRelation.FOLLOWING;
+        if (!contentVisible) {
+            return new PublicProfileResponse(
+                    user.getDisplayName(), user.getAvatarUrl(), user.isPublicProfile(), false, relation, null, null, null);
+        }
+
+        Long completedSessions = user.isPublicShowSessions()
+                ? workoutSessionRepository.countByUserIdAndStatus(user.getId(), SessionStatus.COMPLETED)
+                : null;
+        List<PublicRecordResponse> records = user.isPublicShowRecords()
+                ? performanceService.getPublicTopRecords(user.getId(), PUBLIC_RECORDS_LIMIT).stream()
+                        .map(r -> new PublicRecordResponse(
+                                r.exerciseCode(), r.exerciseName(), r.estimatedOneRepMaxKg(), r.achievedAt()))
+                        .toList()
+                : null;
+        List<PublicMuscleResponse> muscles = user.isPublicShowMuscles()
+                ? statisticsService
+                        .getMuscleStatistics(
+                                user.getId(), Instant.now().minus(MUSCLES_WINDOW_DAYS, ChronoUnit.DAYS))
+                        .stream()
+                        .filter(m -> m.setsCount() > 0)
+                        .map(m -> new PublicMuscleResponse(m.muscleCode(), m.muscleName(), m.setsCount()))
+                        .toList()
+                : null;
+
+        return new PublicProfileResponse(
+                user.getDisplayName(),
+                user.getAvatarUrl(),
+                user.isPublicProfile(),
+                true,
+                relation,
+                completedSessions,
+                records,
+                muscles);
+    }
+
+    private PublicProfileSettingsResponse toSettings(User user) {
+        return new PublicProfileSettingsResponse(
+                user.isPublicProfile(),
+                user.isPublicShowSessions(),
+                user.isPublicShowRecords(),
+                user.isPublicShowMuscles(),
+                user.isShareSessionsByDefault());
+    }
+
+    private User requireUser(UUID userId) {
+        return userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+}

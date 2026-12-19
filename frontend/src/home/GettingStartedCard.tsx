@@ -83,7 +83,7 @@ export function GettingStartedCard() {
           {t("home.startProgress", { done: doneCount, total: 3 })}
         </Text>
       </View>
-      <View style={[styles.track, { backgroundColor: tokens.surfaceSecondary }]}>
+      <View style={[styles.track, { backgroundColor: tokens.accentSubtle }]}>
         <View style={[styles.fill, { backgroundColor: tokens.accent, width: `${Math.round((doneCount / 3) * 100)}%` }]} />
       </View>
 
@@ -129,16 +129,21 @@ export function GettingStartedCard() {
                       onPress={() => openWorkouts("create")}
                       accessibilityRole="button"
                       style={({ pressed }) => [styles.secondary, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
-                      <Ionicons name="create-outline" size={16} color={tokens.textPrimary} />
-                      <Text style={{ color: tokens.textPrimary, ...typography.caption, fontWeight: "600" }}>{t("home.startCreateOwn")}</Text>
+                      <Ionicons name="create-outline" size={18} color={tokens.textPrimary} />
+                      <Text style={[styles.secondaryLabel, { color: tokens.textPrimary }]} numberOfLines={2}>
+                        {t("home.startCreateOwn")}
+                      </Text>
                     </Pressable>
-                    <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.grow}>
+                    <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.grow} fill>
                       <Pressable
+                        testID="getting-started-generate"
                         onPress={() => openWorkouts("builder")}
                         accessibilityRole="button"
                         style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-                        <Ionicons name="sparkles" size={15} color={tokens.textPrimary} />
-                        <Text style={{ color: tokens.textPrimary, ...typography.caption, fontWeight: "600" }}>{t("home.startGenerate")}</Text>
+                        <Ionicons name="sparkles" size={18} color={tokens.textPrimary} />
+                        <Text style={[styles.secondaryLabel, { color: tokens.textPrimary }]} numberOfLines={2}>
+                          {t("home.startGenerate")}
+                        </Text>
                       </Pressable>
                     </IntelligenceGlow>
                   </View>
@@ -179,19 +184,22 @@ export function GettingStartedCard() {
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.sm, gap: spacing.md },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  track: { height: 6, borderRadius: 3, overflow: "hidden" },
-  fill: { height: 6, borderRadius: 3 },
+  track: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
+  fill: { height: 6, borderRadius: radius.pill },
   steps: { gap: spacing.md },
   step: { gap: spacing.sm },
   stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  stepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  stepDot: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   stepLabel: { ...typography.callout, flex: 1 },
   stepLabelDone: { textDecorationLine: "line-through" },
   actions: { gap: spacing.sm, marginLeft: 22 + spacing.md },
   stepAction: { marginLeft: 22 + spacing.md },
   primary: { flexDirection: "row", gap: spacing.sm, minHeight: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   secondaryRow: { flexDirection: "row", gap: spacing.sm },
-  secondary: { flex: 1, flexDirection: "row", gap: 6, minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  // GYM-193: icon above a centred label, so a label on two lines (long languages, small iPhones)
+  // stays centred and the icon is never pushed out of the button.
+  secondary: { flex: 1, gap: spacing.xs, minHeight: 64, borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  secondaryLabel: { ...typography.caption, fontWeight: "600", textAlign: "center" },
   grow: { flex: 1 },
   hide: { alignSelf: "center", minHeight: 32, justifyContent: "center" },
   pressed: { opacity: 0.7 },

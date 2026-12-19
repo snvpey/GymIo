@@ -73,3 +73,23 @@ databaseChangeLog:
       file: db/changelog/modules/039-user-apple-subject.yaml
   - include:
       file: db/changelog/modules/040-remove-ai-training-dataset.yaml
+  - include:
+      file: db/changelog/modules/041-fix-exercise-name-translations.yaml
+  - include:
+      file: db/changelog/modules/042-user-profile-completed.yaml
+  - include:
+      file: db/changelog/modules/043-user-sex-not-specified.yaml
+  - include:
+      file: db/changelog/modules/044-exercise-names-natural-french.yaml
+  - include:
+      file: db/changelog/modules/045-no-equipment-exercises.yaml
+  - include:
+      file: db/changelog/modules/046-remove-account-tokens.yaml
+  - include:
+      file: db/changelog/modules/047-user-public-profile.yaml
+  - include:
+      file: db/changelog/modules/048-social-follows-blocks.yaml
+  - include:
+      file: db/changelog/modules/049-session-sharing.yaml
+  - include:
+      file: db/changelog/modules/050-session-kudos-comments.yaml

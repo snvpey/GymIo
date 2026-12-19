@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { showAlert } from "@/utils/alert";
+import { AppSwitch } from "@/components/AppSwitch";
+import { socialService } from "@/services/socialService";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,10 @@ import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
+import i18n from "@/i18n";
+import { formatDecimal } from "@/utils/format";
+import { exerciseDisplayName } from "@/i18n/catalogNames";
+import { VIDEO_BACKDROP, scrim } from "@/theme/fixedColors";
 
 /** mm:ss, or h:mm:ss once a session runs past an hour. */
 function formatElapsed(totalSeconds: number): string {
@@ -153,7 +159,7 @@ export function SessionScreen({
   };
 
   if (finished) {
-    return <SessionFinishedView summary={finished} onDone={() => onComplete?.()} />;
+    return <SessionFinishedView sessionId={sessionId} summary={finished} onDone={() => onComplete?.()} />;
   }
   if (detailQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
@@ -298,7 +304,7 @@ export function SessionScreen({
                 onToggle={() => setExpandedIndex((current) => (current === index ? null : index))}
                 onPlannedSetsDone={() => openNextAfter(index)}
                 onChanged={invalidate}
-                onRemove={() => confirmRemoveExercise(exercise.sessionExerciseId, exercise.exerciseName)}
+                onRemove={() => confirmRemoveExercise(exercise.sessionExerciseId, exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName))}
               />
             </FadeSlideIn>
           </View>
@@ -366,7 +372,7 @@ export function SessionScreen({
                   )}
                 </View>
                 <Text numberOfLines={1} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", flex: 1 }}>
-                  {item.name}
+                  {exerciseDisplayName(item.code, item.name)}
                 </Text>
                 <Ionicons name="add-circle-outline" size={22} color={tokens.accent} />
               </Pressable>
@@ -383,8 +389,54 @@ export function SessionScreen({
   );
 }
 
+/**
+ * GYM-167: share the session just finished in the followers' feed or not. The backend already
+ * applied the default from Profil when completing it; this switch starts from the same default
+ * and changes only this session.
+ */
+function ShareSessionToggle({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const settingsQuery = useQuery({ queryKey: ["public-profile-settings"], queryFn: socialService.getSettings });
+  const [shared, setShared] = useState<boolean | null>(null);
+  const value = shared ?? settingsQuery.data?.shareSessionsByDefault ?? false;
+  const sharingMutation = useMutation({
+    mutationFn: (next: boolean) => socialService.setSessionSharing(sessionId, next),
+    onSuccess: (result) => setShared(result.shared),
+    onError: () => {
+      setShared(null);
+      showAlert(t("social.shareError"));
+    },
+  });
+
+  if (!settingsQuery.data) return null;
+  return (
+    <View style={styles.shareRow}>
+      <Text style={{ color: tokens.onAccent, ...typography.callout, flex: 1 }}>{t("social.shareThisSession")}</Text>
+      <AppSwitch
+        testID="session-finished-share"
+        value={value}
+        disabled={sharingMutation.isPending}
+        onValueChange={(next) => {
+          setShared(next);
+          sharingMutation.mutate(next);
+        }}
+        accessibilityLabel={t("social.shareThisSession")}
+      />
+    </View>
+  );
+}
+
 /** Basic-Fit's "Well done" screen, in GymIo's colors: what was done, then back to the list. */
-function SessionFinishedView({ summary, onDone }: { summary: FinishedSummary; onDone: () => void }) {
+function SessionFinishedView({
+  sessionId,
+  summary,
+  onDone,
+}: {
+  sessionId: string;
+  summary: FinishedSummary;
+  onDone: () => void;
+}) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
@@ -427,6 +479,7 @@ function SessionFinishedView({ summary, onDone }: { summary: FinishedSummary; on
           ))}
         </View>
       </View>
+      <ShareSessionToggle sessionId={sessionId} />
       <Pressable
         testID="session-finished-done"
         onPress={onDone}
@@ -455,8 +508,8 @@ function formatPreviousSet(set: LastPerformanceSet | undefined, column: "reps" |
   if (!set) return "-";
   const value = column === "reps" ? set.repetitions : set.durationSeconds;
   if (value == null && set.externalLoadKg == null) return "-";
-  const main = value == null ? "-" : column === "reps" ? String(value) : `${value} s`;
-  return set.externalLoadKg ? `${main} × ${set.externalLoadKg} kg` : main;
+  const main = value == null ? "-" : column === "reps" ? String(value) : `${value} ${i18n.t("units.second")}`;
+  return set.externalLoadKg ? `${main} × ${formatDecimal(set.externalLoadKg)} ${i18n.t("units.kg")}` : main;
 }
 
 function SessionExerciseCard({
@@ -512,6 +565,13 @@ function SessionExerciseCard({
   // Sets merged with whatever is still queued offline, so a set logged without network shows now.
   const mergedSets = mergeSetsWithQueue(exercise.sets, pendingActions, exercise.sessionExerciseId);
   const sortedSets = [...mergedSets].sort((a, b) => a.orderIndex - b.orderIndex);
+  // GYM-157: no Kg column for an exercise done without load (body weight or time only), unless a set
+  // already has one. Shown while the exercise is still loading, so the table does not jump.
+  const loadAllowed =
+    !exerciseDetailQuery.data ||
+    profiles.includes("WEIGHTED_REPS") ||
+    profiles.includes("WEIGHTED_TIME") ||
+    sortedSets.some((s) => s.externalLoadKg != null);
 
   const targetSets = target?.targetSets ?? 0;
   const minRows = targetSets > 0 ? targetSets : 1;
@@ -622,7 +682,7 @@ function SessionExerciseCard({
           onPress={() => videoUrl && setVideoModalOpen(true)}
           disabled={!videoUrl}
           hitSlop={4}
-          accessibilityLabel={videoUrl ? t("session.watchVideo", { name: exercise.exerciseName }) : undefined}
+          accessibilityLabel={videoUrl ? t("session.watchVideo", { name: exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName) }) : undefined}
           style={[styles.thumb, { backgroundColor: tokens.surfaceSecondary }]}>
           {exerciseDetailQuery.data?.photoUrl ? (
             <Image source={{ uri: exerciseDetailQuery.data.photoUrl }} style={styles.fill} resizeMode="cover" />
@@ -643,7 +703,7 @@ function SessionExerciseCard({
         </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={2}>
-            {exercise.exerciseName}
+            {exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
           </Text>
           {metaLabel !== "" && (
             <Text style={{ color: tokens.textSecondary, ...typography.caption }} numberOfLines={1}>
@@ -688,7 +748,9 @@ function SessionExerciseCard({
           <View style={styles.tableHead}>
             <Text style={[styles.colSet, styles.headText, { color: tokens.textSecondary }]}>{t("session.setColumn")}</Text>
             <Text style={[styles.colPrevious, styles.headText, { color: tokens.textSecondary }]}>{t("session.previousColumn")}</Text>
-            <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>{t("session.kgColumn")}</Text>
+            {loadAllowed && (
+              <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>{t("session.kgColumn")}</Text>
+            )}
             <Text style={[styles.colValue, styles.headText, { color: tokens.textSecondary }]}>
               {valueColumn === "reps" ? t("session.repsColumn") : t("session.durationColumn")}
             </Text>
@@ -767,7 +829,7 @@ function SessionExerciseCard({
                   {pendingSync ? (
                     <Ionicons name="cloud-upload-outline" size={13} color={confirmed ? tokens.onAccent : tokens.textTertiary} />
                   ) : (
-                    <Text style={{ color: confirmed ? tokens.onAccent : tokens.textSecondary, fontSize: 14, fontWeight: "600" }}>{row + 1}</Text>
+                    <Text style={{ color: confirmed ? tokens.onAccent : tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>{row + 1}</Text>
                   )}
                 </View>
                 <Text
@@ -775,19 +837,21 @@ function SessionExerciseCard({
                   numberOfLines={2}>
                   {previousText}
                 </Text>
-                <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
-                  <TextInput
-                    testID="set-weight-input"
-                    style={[styles.valueInput, { color: textColor }]}
-                    placeholder={target?.targetLoadKg?.toString() ?? "0"}
-                    placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
-                    keyboardType="decimal-pad"
-                    editable={editable}
-                    value={weightText}
-                    onChangeText={(txt) => updateDraft("weight", txt)}
-                    accessibilityLabel={t("session.weightInputLabel", { index: row + 1 })}
-                  />
-                </View>
+                {loadAllowed && (
+                  <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
+                    <TextInput
+                      testID="set-weight-input"
+                      style={[styles.valueInput, { color: textColor }]}
+                      placeholder={target?.targetLoadKg?.toString() ?? "0"}
+                      placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
+                      keyboardType="decimal-pad"
+                      editable={editable}
+                      value={weightText}
+                      onChangeText={(txt) => updateDraft("weight", txt)}
+                      accessibilityLabel={t("session.weightInputLabel", { index: row + 1 })}
+                    />
+                  </View>
+                )}
                 <View style={[styles.colValue, styles.valueBox, { backgroundColor: boxColor }]}>
                   <TextInput
                     testID="set-value-input"
@@ -851,7 +915,7 @@ function SessionExerciseCard({
         <ExerciseVideoModal
           visible={videoModalOpen}
           videoUrl={videoUrl}
-          exerciseName={exercise.exerciseName}
+          exerciseName={exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName)}
           onClose={() => setVideoModalOpen(false)}
         />
       )}
@@ -912,16 +976,16 @@ const styles = StyleSheet.create({
   fill: { width: "100%", height: "100%" },
   header: { borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
   headerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56 },
-  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  headerButton: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   headerTitle: { flex: 1, alignItems: "center", gap: 1 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  progressTrack: { flex: 1, height: 4, borderRadius: 2, overflow: "hidden" },
-  progressValue: { height: 4, borderRadius: 2 },
+  progressTrack: { flex: 1, height: 4, borderRadius: radius.pill, overflow: "hidden" },
+  progressValue: { height: 4, borderRadius: radius.pill },
   card: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
   cardHeading: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   cardMenu: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  thumb: { width: 48, height: 48, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  thumbBadge: { position: "absolute", right: 2, bottom: 2, width: 14, height: 14, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  thumb: { width: 48, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  thumbBadge: { position: "absolute", right: 2, bottom: 2, width: 14, height: 14, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   thumbDone: { right: 0, bottom: 0, top: 0, left: 0, width: undefined, height: undefined, borderRadius: 0, opacity: 0.92 },
   modeSwitch: { flexDirection: "row", alignSelf: "flex-start", borderRadius: radius.pill, padding: 3, gap: 2 },
   modeOption: { paddingHorizontal: spacing.md, minHeight: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
@@ -933,9 +997,9 @@ const styles = StyleSheet.create({
   colValue: { flex: 1 },
   colCheck: { width: 36 },
   previousText: { fontSize: 12, textAlign: "center", fontVariant: ["tabular-nums"] },
-  valueBox: { height: 38, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  valueInput: { fontSize: 16, fontWeight: "600", textAlign: "center", padding: 0, minWidth: 36, fontVariant: ["tabular-nums"] },
-  check: { height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  valueBox: { height: 38, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  valueInput: { fontSize: 15, fontWeight: "600", textAlign: "center", padding: 0, minWidth: 36, fontVariant: ["tabular-nums"] },
+  check: { height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   rowActions: { flexDirection: "row", justifyContent: "space-between" },
   rowAction: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36, paddingHorizontal: spacing.xs },
   addExercise: {
@@ -958,7 +1022,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalHint: { ...typography.caption, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  modalClose: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  modalClose: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   searchField: {
     flexDirection: "row",
     alignItems: "center",
@@ -974,14 +1038,15 @@ const styles = StyleSheet.create({
   searchList: { padding: spacing.lg, gap: spacing.sm },
   exoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.sm },
   exoPhoto: { width: 56, height: 56, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  videoOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  videoOverlay: { flex: 1, backgroundColor: scrim(0.6), justifyContent: "flex-end" },
   videoCard: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing.lg, overflow: "hidden" },
-  videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000" },
+  videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: VIDEO_BACKDROP },
   finished: { flex: 1, paddingHorizontal: spacing.xl, justifyContent: "space-between" },
   finishedCenter: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md },
   trophy: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
   finishedTitle: { fontSize: 34, fontWeight: "800", textAlign: "center" },
   finishedStats: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.xl },
   finishedStat: { alignItems: "center", gap: 4 },
+  shareRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52, marginBottom: spacing.md },
   finishedButton: { minHeight: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
 });

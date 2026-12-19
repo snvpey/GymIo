@@ -1,9 +1,36 @@
 import { BODY_MODEL_MESHES, BODY_MODEL_POSITION_UNIT } from "./bodyModelData";
+import type { Sex } from "@/services/userService";
 
 // Decoding, coloring and selection helpers for the Blender-generated body model
 // (tools/body-model/v2). No three.js here, so the logic stays testable in Jest without a GL context.
 
 export const BODY_MESH_KEY = "BODY";
+
+/**
+ * Which mannequin to draw (GYM-155). Both models have exactly the same groups and codes, only the
+ * shape changes. It follows the answer to "Quel sexe correspond le mieux à ton corps ?"; with
+ * "Je préfère ne pas préciser" or no answer, the person picks it in Profil ({@code choice},
+ * male by default, the model the app always had).
+ */
+export type BodyVariant = "male" | "female";
+
+export function resolveBodyVariant(sex: Sex | null | undefined, choice: BodyVariant = "male"): BodyVariant {
+  if (sex === "FEMALE") return "female";
+  if (sex === "MALE") return "male";
+  return choice;
+}
+
+type RawMeshes = typeof BODY_MODEL_MESHES;
+
+/** The female data (about 1.4 MB) is only evaluated the first time a female body is drawn. */
+function modelData(variant: BodyVariant): { meshes: RawMeshes; unit: number } {
+  if (variant === "female") {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const female = require("./femaleBodyModelData") as typeof import("./femaleBodyModelData");
+    return { meshes: female.BODY_MODEL_MESHES, unit: female.BODY_MODEL_POSITION_UNIT };
+  }
+  return { meshes: BODY_MODEL_MESHES, unit: BODY_MODEL_POSITION_UNIT };
+}
 
 /** Muscle codes present in the 3D model (every mesh except the neutral body). */
 export const MODEL_MUSCLE_CODES = Object.keys(BODY_MODEL_MESHES).filter((key) => key !== BODY_MESH_KEY);
@@ -59,14 +86,16 @@ export interface DecodedMesh {
 const decodedCache = new Map<string, DecodedMesh>();
 
 /** Decodes one group of the model (cached: several views share the same typed arrays). */
-export function decodeMesh(key: string): DecodedMesh | null {
-  const cached = decodedCache.get(key);
+export function decodeMesh(key: string, variant: BodyVariant = "male"): DecodedMesh | null {
+  const cacheKey = `${variant}:${key}`;
+  const cached = decodedCache.get(cacheKey);
   if (cached) return cached;
-  const raw = BODY_MODEL_MESHES[key];
+  const { meshes, unit } = modelData(variant);
+  const raw = meshes[key];
   if (!raw) return null;
   const packedPositions = new Int16Array(decodeBase64(raw.positions));
   const positions = new Float32Array(packedPositions.length);
-  for (let i = 0; i < packedPositions.length; i++) positions[i] = packedPositions[i] * BODY_MODEL_POSITION_UNIT;
+  for (let i = 0; i < packedPositions.length; i++) positions[i] = packedPositions[i] * unit;
   const packedNormals = new Int8Array(decodeBase64(raw.normals));
   const normals = new Float32Array(packedNormals.length);
   for (let i = 0; i < packedNormals.length; i++) normals[i] = packedNormals[i] / 127;
@@ -81,7 +110,7 @@ export function decodeMesh(key: string): DecodedMesh | null {
     shade[i * 3 + 2] = value;
   }
   const mesh = { positions, normals, shade, indices: new Uint16Array(decodeBase64(raw.indices)) };
-  decodedCache.set(key, mesh);
+  decodedCache.set(cacheKey, mesh);
   return mesh;
 }
 

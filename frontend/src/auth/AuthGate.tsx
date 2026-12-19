@@ -1,22 +1,16 @@
-import React, { useState } from "react";
+import React from "react";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
-import { RegisterScreen } from "./RegisterScreen";
 import { WelcomeScreen } from "./WelcomeScreen";
 
-export type AuthGateMode = "welcome" | "register";
-
 /**
- * Signed-out screens. A local toggle rather than a stack navigator, so there is never a dead
- * screen left in history to go "back" to; each switch still fades. Sign-in is Apple or Google
- * only (no e-mail + password), both on the welcome screen and at the end of the sign-up.
+ * Signed-out screen. Apple or Google only (no e-mail + password), one button per provider: a new
+ * account is created on the spot and completes its profile in the onboarding once signed in
+ * (GYM-161), so there is no separate sign-up screen any more.
  */
-export function AuthGate({ initialMode = "welcome" }: { initialMode?: AuthGateMode }) {
-  const [mode, setMode] = useState<AuthGateMode>(initialMode);
-
+export function AuthGate() {
   return (
-    <FadeSlideIn key={mode} style={{ flex: 1 }}>
-      {mode === "welcome" && <WelcomeScreen onGoToRegister={() => setMode("register")} />}
-      {mode === "register" && <RegisterScreen onSwitchToLogin={() => setMode("welcome")} />}
+    <FadeSlideIn style={{ flex: 1 }}>
+      <WelcomeScreen />
     </FadeSlideIn>
   );
 }

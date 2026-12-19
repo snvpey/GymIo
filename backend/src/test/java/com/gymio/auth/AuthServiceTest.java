@@ -13,9 +13,9 @@ import static org.mockito.Mockito.when;
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.LoginRequest;
 import com.gymio.auth.dto.RegisterRequest;
+import com.gymio.auth.dto.UserSummaryResponse;
 import com.gymio.auth.exception.InvalidCredentialsException;
 import com.gymio.auth.security.JwtService;
-import com.gymio.auth.verification.AccountVerificationService;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.privacy.ConsentTypes;
 import com.gymio.privacy.PrivacyService;
@@ -24,7 +24,9 @@ import com.gymio.user.UserActivityService;
 import com.gymio.user.UserRepository;
 import com.gymio.user.UserService;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,9 +54,6 @@ class AuthServiceTest {
     @Mock
     private UserActivityService userActivityService;
 
-    @Mock
-    private AccountVerificationService accountVerificationService;
-
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private AuthService authService;
@@ -62,7 +61,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, userService, passwordEncoder, jwtService, privacyService, userActivityService, accountVerificationService);
+                userRepository, userService, passwordEncoder, jwtService, privacyService, userActivityService);
     }
 
     private static RegisterRequest registerRequest(String email, String displayName) {
@@ -99,7 +98,7 @@ class AuthServiceTest {
         assertThat(response.user().email()).isEqualTo("alice@example.com");
         assertThat(response.user().displayName()).isEqualTo("alice_w");
         assertThat(response.user().emailVerified()).isFalse();
-        verify(accountVerificationService).sendEmailVerification(any(User.class));
+        assertThat(response.user().profileComplete()).isTrue();
     }
 
     @Test
@@ -211,5 +210,31 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("ghost@example.com", "password123")))
                 .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void completeProfile_unlocksAnAccountCreatedBySocialSignIn() {
+        UUID userId = UUID.randomUUID();
+        User user = new User();
+        user.setEmail("alice@example.com");
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        UserSummaryResponse summary = authService.completeProfile(userId);
+
+        assertThat(summary.profileComplete()).isTrue();
+        assertThat(user.getProfileCompletedAt()).isNotNull();
+    }
+
+    @Test
+    void completeProfile_keepsTheFirstDate() {
+        UUID userId = UUID.randomUUID();
+        Instant firstDate = Instant.parse("2026-12-01T10:00:00Z");
+        User user = new User();
+        user.setProfileCompletedAt(firstDate);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        authService.completeProfile(userId);
+
+        assertThat(user.getProfileCompletedAt()).isEqualTo(firstDate);
     }
 }

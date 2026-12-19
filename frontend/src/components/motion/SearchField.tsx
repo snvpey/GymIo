@@ -125,5 +125,5 @@ const styles = StyleSheet.create({
   iconSlot: { width: 18, height: 18, alignItems: "center", justifyContent: "center" },
   center: { alignItems: "center", justifyContent: "center" },
   input: { flex: 1, fontSize: typography.callout.fontSize, padding: 0 },
-  clear: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  clear: { width: 18, height: 18, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

@@ -4,8 +4,8 @@ import * as ImagePicker from "expo-image-picker";
  * Thin wrapper around expo-image-picker for the two library pickers the app needs (item 6:
  * exercise photo + video/gif, item 7: profile avatar). Permission is always requested through
  * expo-image-picker's own OS-level prompt, which the user can refuse - if they do, these
- * functions resolve to `null` rather than throwing, so callers can just no-op on a denial
- * instead of needing their own error handling for "the user said no".
+ * functions resolve to { kind: "denied" } rather than throwing, so the caller can show a link to
+ * the phone's Settings (GYM-160) instead of needing its own error handling.
  */
 export interface PickedMedia {
   uri: string;
@@ -66,27 +66,31 @@ function guessMimeType(fileName: string): string {
   }
 }
 
-/** Used for the profile avatar (item 7) and an exercise's photo (item 6). */
-export async function pickImageFromLibrary(): Promise<PickedMedia | null> {
-  const granted = await ensureLibraryPermission();
-  if (!granted) return null;
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
-  return toPickedMedia(result);
+/** Outcome of a pick: the file, nothing (user backed out), or access refused (GYM-160: link to Settings). */
+export type MediaPickResult = { kind: "picked"; media: PickedMedia } | { kind: "cancelled" } | { kind: "denied" };
+export type AvatarPickResult = MediaPickResult;
+
+function toPickResult(result: ImagePicker.ImagePickerResult): MediaPickResult {
+  const media = toPickedMedia(result);
+  return media ? { kind: "picked", media } : { kind: "cancelled" };
+}
+
+/** Used for an exercise's photo (item 6). */
+export async function pickImageFromLibrary(): Promise<MediaPickResult> {
+  if (!(await ensureLibraryPermission())) return { kind: "denied" };
+  return toPickResult(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }));
 }
 
 /** Used for an exercise's video/gif (item 6). GIFs come back through the "images" media type. */
-export async function pickVideoOrGifFromLibrary(): Promise<PickedMedia | null> {
-  const granted = await ensureLibraryPermission();
-  if (!granted) return null;
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images", "videos"],
-    quality: 0.8,
-  });
-  return toPickedMedia(result);
+export async function pickVideoOrGifFromLibrary(): Promise<MediaPickResult> {
+  if (!(await ensureLibraryPermission())) return { kind: "denied" };
+  return toPickResult(
+    await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images", "videos"],
+      quality: 0.8,
+    }),
+  );
 }
-
-/** Outcome of an avatar pick: the photo, nothing (user backed out), or access refused. */
-export type AvatarPickResult = { kind: "picked"; media: PickedMedia } | { kind: "cancelled" } | { kind: "denied" };
 
 async function ensureCameraPermission(): Promise<boolean> {
   const current = await ImagePicker.getCameraPermissionsAsync();
@@ -106,6 +110,5 @@ export async function pickAvatar(source: "library" | "camera"): Promise<AvatarPi
   if (!granted) return { kind: "denied" };
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
   const result = source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-  const media = toPickedMedia(result);
-  return media ? { kind: "picked", media } : { kind: "cancelled" };
+  return toPickResult(result);
 }

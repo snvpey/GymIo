@@ -4,6 +4,7 @@ import com.gymio.constraint.BodyArea;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SessionSummaryResponse;
+import com.gymio.social.dto.SocialExportResponse;
 import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.UserProfileResponse;
 import com.gymio.workout.dto.WorkoutSummaryResponse;
@@ -18,6 +19,9 @@ import java.util.function.UnaryOperator;
  * {@code customExercises} and {@code media}. {@code sessions} keeps the version 1 summaries.
  * No subscription data exists on this branch (the subscription module lives on {@code v2}), so
  * the export has no subscription section yet.
+ *
+ * <p>formatVersion 3 (GYM-178) adds {@code social}: public profile settings, follows, requests,
+ * blocks, shared sessions, kudos given, comments written and reports sent.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -30,9 +34,10 @@ public record DataExportResponse(
         List<ExerciseDetailResponse> customExercises,
         List<ExportedMediaResponse> media,
         List<ConsentResponse> consents,
+        SocialExportResponse social,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 2;
+    public static final int FORMAT_VERSION = 3;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -47,6 +52,7 @@ public record DataExportResponse(
                 customExercises.stream().map(exercise -> exercise.withMediaUrls(mapper)).toList(),
                 media.stream().map(item -> item.withUrl(mapper)).toList(),
                 consents,
+                social,
                 exportedAt);
     }
 }
