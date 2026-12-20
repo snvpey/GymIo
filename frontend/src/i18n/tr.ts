@@ -459,6 +459,7 @@ export default {
     tab_evolution: "Gelişim",
     tab_badges: "Rozetler",
     share: "Profili paylaş",
+    message: "Mesaj gönder",
     shareMessage: "{{username}} kullanıcısını GymIo'da bul",
     menuLabel: "Diğer seçenekler",
     menuTitle: "Bu hesap",
