@@ -27,6 +27,8 @@ import { showAlert } from "@/utils/alert";
 import { formatDecimal } from "@/utils/format";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
 import { FeedCard } from "./FeedCard";
+import { ArticleCard, NoteCard } from "@/profile/posts/PostCards";
+import { POSTS_PAGE_SIZE, postService } from "@/services/postService";
 import {
   ProfileTab,
   evolutionTotals,
@@ -46,8 +48,8 @@ import {
  * followers and follows, Suivre, Partager and a « ... » menu (Signaler, Bloquer). Then tabs:
  * Activités (shared sessions), Évolution (12 weeks of sessions and duration, records, muscles)
  * and Badges. A private profile not followed shows only photo, name and Suivre (GYM-166).
- * Weight and measurements are never part of it (the API has no field). Coins (GYM-215), Message
- * (GYM-203) and Posts (GYM-202) appear with their own tickets.
+ * Weight and measurements are never part of it (the API has no field). GYM-219 adds the Posts tab,
+ * first. Coins (GYM-215) and Message (GYM-203) appear with their own tickets.
  */
 export function PublicProfileScreen() {
   const { t } = useTranslation();
@@ -57,7 +59,8 @@ export function PublicProfileScreen() {
   const route = useRoute<{ key: string; name: string; params: { username: string } }>();
   const username = route.params.username;
   const bodyLocked = useBodyGestureLock((state) => state.locked);
-  const [selectedTab, setSelectedTab] = useState<ProfileTab>("activities");
+  // GYM-219: no choice yet means the first tab (Posts once the content is visible).
+  const [selectedTab, setSelectedTab] = useState<ProfileTab | null>(null);
 
   const profileQuery = useQuery({
     queryKey: ["public-profile", username],
@@ -66,7 +69,7 @@ export function PublicProfileScreen() {
   });
   const profile = profileQuery.data;
   const tabs = profile ? profileTabs(profile) : [];
-  const tab = tabs.includes(selectedTab) ? selectedTab : tabs[0];
+  const tab = selectedTab && tabs.includes(selectedTab) ? selectedTab : tabs[0];
   const counts = profile ? followCounts(profile) : null;
 
   const notFound = profileQuery.error instanceof ApiError && profileQuery.error.problem.status === 404;
@@ -234,6 +237,7 @@ export function PublicProfileScreen() {
             />
           )}
 
+          {tab === "posts" && <PostsTab username={username} />}
           {tab === "activities" && <ActivitiesTab username={username} relation={profile.relation} />}
           {tab === "evolution" && <EvolutionTab profile={profile} />}
           {tab === "badges" && <BadgesTab profile={profile} />}
@@ -265,6 +269,57 @@ function IconButton({
       style={[styles.iconButton, { backgroundColor: tokens.surface }]}>
       <Ionicons name={icon} size={20} color={tokens.textPrimary} />
     </Pressable>
+  );
+}
+
+/**
+ * GYM-219: the account's notes and articles, most recent first, page by page, with the cards of
+ * the home feed. A post opens in the Profil tab's stack, like from the home feed.
+ */
+function PostsTab({ username }: { username: string }) {
+  const { t } = useTranslation();
+  const navigation = useNavigation();
+  const { isOffline } = useNetworkStatus();
+  const postsQuery = useInfiniteQuery({
+    queryKey: ["posts", "author", username, "tab"],
+    queryFn: ({ pageParam }) => postService.byAuthor(username, pageParam, POSTS_PAGE_SIZE),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.last ? undefined : lastPage.number + 1),
+  });
+  const posts = postsQuery.data?.pages.flatMap((page) => page.content) ?? [];
+
+  if (postsQuery.isLoading) return <LoadingState message={t("common.loading")} />;
+  if (postsQuery.isError && posts.length === 0) {
+    return (
+      <InlineEmptyState
+        icon="cloud-offline-outline"
+        message={t("common.loadError")}
+        actionLabel={t("common.retry")}
+        onAction={() => postsQuery.refetch()}
+      />
+    );
+  }
+  if (posts.length === 0) return <InlineEmptyState icon="document-text-outline" message={t("friendProfile.postsEmpty")} />;
+  const openPost = (postId: string) =>
+    (navigation as any).navigate("Profile", { screen: "PostDetail", params: { postId }, initial: false });
+  return (
+    <View testID="public-profile-posts" style={styles.tabContent}>
+      {posts.map((post) => {
+        const Card = post.type === "ARTICLE" ? ArticleCard : NoteCard;
+        return <Card key={post.id} post={post} onOpen={() => openPost(post.id)} onOpenProfile={() => undefined} />;
+      })}
+      {postsQuery.hasNextPage && (
+        <Button
+          testID="public-profile-posts-more"
+          compact
+          variant="plain"
+          label={t("friendProfile.loadMore")}
+          loading={postsQuery.isFetchingNextPage}
+          disabled={isOffline}
+          onPress={() => postsQuery.fetchNextPage()}
+        />
+      )}
+    </View>
   );
 }
 

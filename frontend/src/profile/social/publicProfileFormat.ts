@@ -103,18 +103,19 @@ export function commentActions(comment: SessionComment): CommentAction[] {
 
 // GYM-210: profile of a friend (header counts, tabs, « ... » menu).
 
-export type ProfileTab = "activities" | "evolution" | "badges";
+export type ProfileTab = "posts" | "activities" | "evolution" | "badges";
 
 /**
  * Tabs of a profile. None while the content is locked: a private profile not followed shows only
  * photo, name and Suivre. Activités is always there once visible (the API answers with an empty
  * list to a viewer who does not follow). Évolution appears when its owner shows something in it
  * (12-week chart, sessions count, records or muscles), Badges when the badges are shown.
- * Posts come with GYM-202.
+ * Posts (GYM-219) come first: the API sends the posts the viewer may read (all of them to a
+ * follower, the public ones to anyone else), an empty list otherwise.
  */
 export function profileTabs(profile: PublicProfile): ProfileTab[] {
   if (!profile.contentVisible) return [];
-  const tabs: ProfileTab[] = ["activities"];
+  const tabs: ProfileTab[] = ["posts", "activities"];
   const sections = publicProfileSections(profile);
   if (Array.isArray(profile.evolution) || sections.sessions || sections.records || sections.muscles) {
     tabs.push("evolution");

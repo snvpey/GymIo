@@ -1,6 +1,7 @@
 // GYM-210: profile of another account. A private profile not followed shows only photo, name and
 // Suivre; once visible: follower counts, Partager, the « ... » menu (Signaler, Bloquer) and the
 // Activités, Évolution and Badges tabs. Never a weight, never a 0 for missing data.
+// GYM-219: a Posts tab comes first once the content is visible.
 import React from "react";
 import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,9 +11,10 @@ import { ThemeProvider } from "@/theme/ThemeProvider";
 import type { PublicProfile } from "@/services/socialService";
 
 const mockGoBack = jest.fn();
+const mockNavigate = jest.fn();
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: jest.fn(), goBack: mockGoBack }),
+  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
   useRoute: () => ({ key: "k", name: "PublicProfile", params: { username: "Wanda" } }),
 }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -32,6 +34,12 @@ jest.mock("@/profile/social/FeedCard", () => {
   return { FeedCard: ({ item }: { item: { workoutName: string } }) => <Text>{item.workoutName}</Text> };
 });
 jest.mock("@/utils/alert", () => ({ showAlert: jest.fn() }));
+jest.mock("@/profile/posts/PostCards", () => {
+  const { Text } = jest.requireActual("react-native");
+  const Card = ({ post, onOpen }: { post: { body: string }; onOpen: () => void }) => <Text onPress={onOpen}>{post.body}</Text>;
+  return { ArticleCard: Card, NoteCard: Card };
+});
+jest.mock("@/services/postService", () => ({ POSTS_PAGE_SIZE: 20, postService: { byAuthor: jest.fn() } }));
 jest.mock("@/network/useNetworkStatus", () => ({ useNetworkStatus: () => ({ isOffline: false }) }));
 jest.mock("@/services/muscleService", () => ({ muscleService: { listAll: jest.fn(async () => []) } }));
 jest.mock("@/services/socialService", () => ({
@@ -47,11 +55,13 @@ jest.mock("@/services/socialService", () => ({
 }));
 
 import { socialService } from "@/services/socialService";
+import { postService } from "@/services/postService";
 import { showAlert } from "@/utils/alert";
 import { PublicProfileScreen } from "../PublicProfileScreen";
 
 const getProfile = socialService.getProfile as jest.Mock;
 const getActivities = socialService.getActivities as jest.Mock;
+const byAuthor = postService.byAuthor as jest.Mock;
 const alertMock = showAlert as jest.Mock;
 
 const locked: PublicProfile = {
@@ -88,7 +98,9 @@ const visible: PublicProfile = {
   ],
 };
 
-function renderScreen(profile: PublicProfile) {
+const ONE_NOTE = [{ id: "p1", type: "NOTE", body: "Jambes faites" }];
+
+function renderScreen(profile: PublicProfile, posts: unknown[] = ONE_NOTE) {
   getProfile.mockResolvedValue(profile);
   getActivities.mockResolvedValue({
     content: [{ sessionId: "s1", workoutName: "Push day" }],
@@ -96,6 +108,7 @@ function renderScreen(profile: PublicProfile) {
     last: true,
     totalElements: 1,
   });
+  byAuthor.mockResolvedValue({ content: posts, number: 0, last: true });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   return render(
     <QueryClientProvider client={client}>
@@ -121,6 +134,7 @@ describe("PublicProfileScreen (GYM-210)", () => {
     expect(screen.queryByText(fr.friendProfile.tab_activities)).toBeNull();
     expect(screen.queryByTestId("public-profile-evolution")).toBeNull();
     expect(getActivities).not.toHaveBeenCalled();
+    expect(byAuthor).not.toHaveBeenCalled();
   });
 
   it("shows counts, share and the three tabs once visible", async () => {
@@ -132,8 +146,22 @@ describe("PublicProfileScreen (GYM-210)", () => {
     expect(screen.getByText(fr.friendProfile.tab_activities)).toBeTruthy();
     expect(screen.getByText(fr.friendProfile.tab_evolution)).toBeTruthy();
     expect(screen.getByText(fr.friendProfile.tab_badges)).toBeTruthy();
+    fireEvent.press(screen.getByText(fr.friendProfile.tab_activities));
     expect(await screen.findByText("Push day")).toBeTruthy();
     expect(getActivities).toHaveBeenCalledWith("Wanda", 0, expect.any(Number));
+  });
+
+  it("opens on the Posts tab, and a post opens in the Profil stack (GYM-219)", async () => {
+    const screen = renderScreen(visible);
+    expect(await screen.findByText("Jambes faites")).toBeTruthy();
+    expect(byAuthor).toHaveBeenCalledWith("Wanda", 0, 20);
+    fireEvent.press(screen.getByText("Jambes faites"));
+    expect(mockNavigate).toHaveBeenCalledWith("Profile", { screen: "PostDetail", params: { postId: "p1" }, initial: false });
+  });
+
+  it("says when the account has no post yet (GYM-219)", async () => {
+    const screen = renderScreen(visible, []);
+    expect(await screen.findByText(fr.friendProfile.postsEmpty)).toBeTruthy();
   });
 
   it("shows the bio when the backend sends it, nothing otherwise (GYM-218)", async () => {

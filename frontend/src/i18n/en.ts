@@ -454,6 +454,7 @@ export default {
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
+    tab_posts: "Posts",
     tab_activities: "Activities",
     tab_evolution: "Progress",
     tab_badges: "Badges",
@@ -466,6 +467,7 @@ export default {
     reportMessage: "It will be reviewed. You can also block this account.",
     reported: "Thanks, the profile has been reported.",
     activitiesEmpty: "No shared sessions yet.",
+    postsEmpty: "No posts yet.",
     activitiesFollowersOnly: "Shared sessions are visible to followers.",
     loadMore: "Show more",
     evolutionTitle: "Last 12 weeks",
