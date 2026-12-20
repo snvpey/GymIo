@@ -3,6 +3,8 @@ package com.gymio.social;
 import com.gymio.session.WorkoutSessionRepository;
 import com.gymio.social.dto.SocialExportResponse;
 import com.gymio.social.dto.SocialExportResponse.Comment;
+import com.gymio.social.dto.SocialExportResponse.ExportedPost;
+import com.gymio.social.dto.SocialExportResponse.PostReportEntry;
 import com.gymio.social.dto.SocialExportResponse.ProfileReportEntry;
 import com.gymio.social.dto.SocialExportResponse.Relation;
 import com.gymio.social.dto.SocialExportResponse.Report;
@@ -30,6 +32,8 @@ public class SocialDataExportService {
     private final SessionCommentRepository commentRepository;
     private final CommentReportRepository reportRepository;
     private final ProfileReportRepository profileReportRepository;
+    private final PostRepository postRepository;
+    private final PostReportRepository postReportRepository;
     private final UserRepository userRepository;
 
     public SocialDataExportService(
@@ -41,6 +45,8 @@ public class SocialDataExportService {
             SessionCommentRepository commentRepository,
             CommentReportRepository reportRepository,
             ProfileReportRepository profileReportRepository,
+            PostRepository postRepository,
+            PostReportRepository postReportRepository,
             UserRepository userRepository) {
         this.publicProfileService = publicProfileService;
         this.followRepository = followRepository;
@@ -50,6 +56,8 @@ public class SocialDataExportService {
         this.commentRepository = commentRepository;
         this.reportRepository = reportRepository;
         this.profileReportRepository = profileReportRepository;
+        this.postRepository = postRepository;
+        this.postReportRepository = postReportRepository;
         this.userRepository = userRepository;
     }
 
@@ -87,6 +95,21 @@ public class SocialDataExportService {
                         .toList(),
                 profileReports.stream()
                         .map(r -> new ProfileReportEntry(names.get(r.getReportedId()), r.getReason(), r.getCreatedAt()))
+                        .toList(),
+                postRepository.findByAuthor_IdOrderByCreatedAtAsc(userId).stream()
+                        .map(p -> new ExportedPost(
+                                p.getId(),
+                                p.getType().name(),
+                                p.getTitle(),
+                                p.getSubtitle(),
+                                p.getBody(),
+                                p.getImageUrl(),
+                                p.getVisibility().name(),
+                                p.getCreatedAt(),
+                                p.getUpdatedAt()))
+                        .toList(),
+                postReportRepository.findByReporterIdOrderByCreatedAtAsc(userId).stream()
+                        .map(r -> new PostReportEntry(r.getPostId(), r.getReason(), r.getCreatedAt()))
                         .toList());
     }
 

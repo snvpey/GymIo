@@ -21,6 +21,7 @@ jest.mock("@/utils/secureStorage", () => ({
 }));
 jest.mock("@/components/avatar/AvatarPickerSheet", () => ({ AvatarPickerSheet: () => null }));
 jest.mock("@/components/avatar/UserAvatar", () => ({ UserAvatar: () => null }));
+jest.mock("@/profile/posts/MyPostsSection", () => ({ MyPostsSection: () => null }));
 jest.mock("@/profile/social/PublicProfileCard", () => ({ PUBLIC_PROFILE_SETTINGS_KEY: ["public-profile-settings"] }));
 jest.mock("@/services/userService", () => ({
   userService: {

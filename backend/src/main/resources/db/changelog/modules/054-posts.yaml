@@ -1,0 +1,118 @@
+databaseChangeLog:
+  - changeSet:
+      id: 054-posts
+      author: gymio
+      comment: >
+        Posts (GYM-202) : une note (texte court de 500 caractères au plus, image facultative) ou
+        un article (titre, sous-titre facultatif, couverture facultative, corps de 20 000
+        caractères au plus). Visibilité FOLLOWERS (abonnés acceptés, par défaut) ou PUBLIC
+        (seulement tant que le profil de l'auteur est public). post_reports : signalement d'un
+        post, un par personne et par post, comme comment_reports. Tout suit la suppression du
+        post ou du compte (ON DELETE CASCADE).
+      changes:
+        - createTable:
+            tableName: posts
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: author_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_posts_author
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: post_type
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(120)
+              - column:
+                  name: subtitle
+                  type: varchar(200)
+              - column:
+                  name: body
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: image_url
+                  type: varchar(500)
+              - column:
+                  name: visibility
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+        - createIndex:
+            tableName: posts
+            indexName: idx_posts_author_created
+            columns:
+              - column:
+                  name: author_id
+              - column:
+                  name: created_at
+        - sql:
+            sql: >
+              ALTER TABLE posts ADD CONSTRAINT ck_posts_type CHECK (post_type IN ('NOTE', 'ARTICLE'));
+              ALTER TABLE posts ADD CONSTRAINT ck_posts_visibility CHECK (visibility IN ('FOLLOWERS', 'PUBLIC'));
+              ALTER TABLE posts ADD CONSTRAINT ck_posts_body_length CHECK (char_length(body) <= 20000);
+        - createTable:
+            tableName: post_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_reports_post
+                    references: posts(id)
+                    deleteCascade: true
+              - column:
+                  name: reporter_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_reports_reporter
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: reason
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: post_reports
+            columnNames: post_id, reporter_id
+            constraintName: uq_post_reports_pair
+      rollback:
+        - dropTable:
+            tableName: post_reports
+        - dropTable:
+            tableName: posts
