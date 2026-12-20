@@ -28,6 +28,11 @@ server:
   port: ${PORT:8080}
   error:
     include-message: always
+  # GYM-198: the exercise catalog is about 500 kB of JSON, a few dozen kB once gzipped.
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB
 
 springdoc:
   swagger-ui:

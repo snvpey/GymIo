@@ -4,7 +4,9 @@ jest.mock("../apiClient", () => ({
   apiClient: { get: jest.fn(), put: jest.fn(), post: jest.fn(), uploadFile: jest.fn() },
 }));
 
+import { QueryClient } from "@tanstack/react-query";
 import { apiClient } from "../apiClient";
+import { clearOwnExercises, syncExerciseCatalog } from "@/exercises/localCatalog";
 import { exerciseService } from "../exerciseService";
 import { resolveOptionalMediaUrl } from "../mediaService";
 import { userService } from "../userService";
@@ -30,12 +32,19 @@ describe("media URL resolution", () => {
     expect(detail.videoUrl).toBe(EXTERNAL);
   });
 
-  it("resolves media in search pages", async () => {
-    mockedGet.mockResolvedValue({ content: [{ id: "1", photoUrl: SIGNED, videoUrl: null }], number: 0, last: true });
+  it("resolves the media of the user's own exercises kept on the phone (GYM-198)", async () => {
+    mockedGet.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith("/exercises/mine")
+          ? [{ id: "0", code: "MINE", name: "Mon exercice", systemExercise: false, muscles: [], measurementProfiles: [], photoUrl: SIGNED, videoUrl: null }]
+          : { version: "same", exercises: null },
+      ),
+    );
+    await syncExerciseCatalog(new QueryClient());
     const page = await exerciseService.search();
     expect(page.content[0].photoUrl).toBe(resolveOptionalMediaUrl(SIGNED));
     expect(page.content[0].videoUrl).toBeNull();
-    expect(page.last).toBe(true);
+    clearOwnExercises();
   });
 
   it("resolves the profile avatar", async () => {

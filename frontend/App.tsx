@@ -16,6 +16,7 @@ import { WarpProvider, WarpStage } from "@/components/motion/Warp";
 import { GlobalFetchBar } from "@/components/motion/GlobalFetchBar";
 import { useOfflineSyncManager } from "@/sessions/offlineSetQueue";
 import { warmUpBackend } from "@/services/apiClient";
+import { BUNDLED_MUSCLES, hydrateLocalCatalog } from "@/exercises/localCatalog";
 
 // gcTime must be at least as long as the persister's maxAge below, or React Query garbage-collects
 // a query from memory before it ever gets persisted to disk (the default 5 minutes is far too
@@ -29,6 +30,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// GYM-198: the muscle list ships with the app (data/exerciseCatalog.json). Every ["muscles"] query
+// starts from it and still refreshes from the backend (initialDataUpdatedAt 0 = stale at once).
+// Query defaults survive queryClient.clear() on sign-out, unlike cached data.
+queryClient.setQueryDefaults(["muscles"], { initialData: BUNDLED_MUSCLES, initialDataUpdatedAt: 0 });
 
 const asyncStoragePersister = createAsyncStoragePersister({
   storage: AsyncStorage,
@@ -63,6 +69,8 @@ const PERSISTED_QUERY_KEY_PREFIXES = new Set([
 // it as soon as the app starts, so it is awake by the time the first real request goes out
 // (sign-in, the Home refresh...) instead of that request paying for the wake-up.
 warmUpBackend();
+// GYM-198: the exercise catalog and the user's own exercises saved by the last sync.
+void hydrateLocalCatalog();
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);

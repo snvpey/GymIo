@@ -32,6 +32,8 @@ public class SecurityConfig {
         "/api/auth/apple",
         // GYM-197: wake-up ping sent by the app at launch.
         "/api/auth/warmup",
+        // GYM-198: the exercise catalog installed with the app (no personal data).
+        "/api/exercises/catalog",
         "/api/media/files/**",
         "/api/privacy/policy-version",
         // GYM-112: public legal pages (App Store and Google consent screen link to them).

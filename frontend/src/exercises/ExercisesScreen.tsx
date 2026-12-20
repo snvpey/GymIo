@@ -33,6 +33,7 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { RowDivider, Section } from "@/components/Section";
 import { ExerciseHistorySummary } from "@/exercises/ExerciseHistorySummary";
 import { ExerciseSearchResult, useExerciseSearch, useNoEquipmentExercises } from "./exerciseSearch";
+import { invalidateExerciseQueries } from "./localCatalog";
 import { isNoEquipmentExercise } from "./noEquipment";
 import { Chip } from "@/components/Chip";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
@@ -205,7 +206,8 @@ export function ExercisesScreen() {
           muscles={muscleLeaves}
           onCancel={() => setMode("list")}
           onCreated={() => {
-            queryClient.invalidateQueries({ queryKey: ["exercises"] });
+            // GYM-198: the new exercise is already in the local catalog, recompute every list.
+            invalidateExerciseQueries(queryClient);
             setMode("list");
           }}
         />

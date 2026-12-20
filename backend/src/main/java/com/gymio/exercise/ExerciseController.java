@@ -3,6 +3,7 @@ package com.gymio.exercise;
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.common.enums.MeasurementProfile;
 import com.gymio.exercise.dto.CreateExerciseRequest;
+import com.gymio.exercise.dto.ExerciseCatalogResponse;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
 import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleSearchResultResponse;
@@ -60,6 +61,31 @@ public class ExerciseController {
                         authenticatedUser.id(), main != null ? main : List.of(), sub != null ? sub : List.of())
                 .stream()
                 .map(result -> result.withMediaUrls(mediaUrlSigner::toClientUrl))
+                .toList();
+    }
+
+    /**
+     * GYM-198. Public: the catalog installed with the app, downloaded again only when
+     * {@code version} (the one the app has) is not the current one.
+     */
+    @GetMapping("/catalog")
+    public ExerciseCatalogResponse catalog(@RequestParam(required = false) String version) {
+        ExerciseCatalogResponse catalog = exerciseService.catalog();
+        if (catalog.version().equals(version)) {
+            return new ExerciseCatalogResponse(catalog.version(), null);
+        }
+        return new ExerciseCatalogResponse(
+                catalog.version(),
+                catalog.exercises().stream()
+                        .map(exercise -> exercise.withMediaUrls(mediaUrlSigner::toClientUrl))
+                        .toList());
+    }
+
+    /** GYM-198: the exercises created by the signed-in user. */
+    @GetMapping("/mine")
+    public List<ExerciseSummaryResponse> mine(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return exerciseService.listOwn(authenticatedUser.id()).stream()
+                .map(exercise -> exercise.withMediaUrls(mediaUrlSigner::toClientUrl))
                 .toList();
     }
 
