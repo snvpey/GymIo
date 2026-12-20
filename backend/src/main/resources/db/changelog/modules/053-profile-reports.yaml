@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 053-profile-reports
+      author: gymio
+      comment: >
+        Signalement d'un profil (GYM-210), depuis le menu « ... » du profil d'un autre compte,
+        comme le signalement d'un commentaire (GYM-168, exigence App Store pour le contenu créé
+        par les utilisateurs). Un signalement par personne et par profil, raison facultative de
+        500 caractères au plus. Les lignes suivent la suppression de l'un ou l'autre compte
+        (ON DELETE CASCADE).
+      changes:
+        - createTable:
+            tableName: profile_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: reported_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_profile_reports_reported
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: reporter_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_profile_reports_reporter
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: reason
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: profile_reports
+            columnNames: reported_id, reporter_id
+            constraintName: uq_profile_reports_pair
+        - createIndex:
+            tableName: profile_reports
+            indexName: idx_profile_reports_reporter
+            columns:
+              - column:
+                  name: reporter_id
+      rollback:
+        - dropTable:
+            tableName: profile_reports

@@ -123,7 +123,8 @@ function formatMetric(t: TFunction, metric: ProgressMetric, value: number | null
   return hours > 0 ? t("progress.hoursMinutes", { hours, minutes }) : t("progress.minutes", { count: minutes });
 }
 
-function WeeksChart({ weeks, metric }: { weeks: WeekProgress[]; metric: ProgressMetric }) {
+/** Also used by the Évolution tab of a friend's profile (GYM-210). */
+export function WeeksChart({ weeks, metric }: { weeks: WeekProgress[]; metric: ProgressMetric }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const heights = barHeights(weeks, metric);

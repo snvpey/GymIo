@@ -172,6 +172,123 @@ class PublicProfileControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void friendProfile_addsCountsEvolutionAndBadges_withoutWeight() {
+        String ownerToken = registerAndGetToken("wanda@example.com", "Wanda");
+        String viewerToken = registerAndGetToken("xavier@example.com", "Xavier");
+        recordCompletedBenchSession(ownerToken);
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(true, true, false, false, false));
+        follow(viewerToken, "Wanda");
+
+        Map<String, Object> body = getProfileAsMap(viewerToken, "Wanda").getBody();
+
+        assertThat(((Number) body.get("followers")).longValue()).isEqualTo(1L);
+        assertThat(((Number) body.get("following")).longValue()).isEqualTo(0L);
+        List<Map<String, Object>> evolution = (List<Map<String, Object>>) body.get("evolution");
+        assertThat(evolution).hasSize(12);
+        Map<String, Object> currentWeek = evolution.get(11);
+        assertThat(((Number) currentWeek.get("sessions")).intValue()).isEqualTo(1);
+        assertThat(currentWeek).containsKey("durationSeconds").doesNotContainKeys("volumeKg");
+        // First completed session: the first WORKOUT_COUNT badge is unlocked, never a body tracking one.
+        List<Map<String, Object>> badges = (List<Map<String, Object>>) body.get("badges");
+        assertThat(badges).isNotEmpty();
+        assertThat(badges).extracting(badge -> badge.get("category")).doesNotContain("BODY_TRACKING");
+        assertThat(body).doesNotContainKeys("latestWeightKg", "latestHeightCm", "birthDate");
+    }
+
+    @Test
+    void friendProfile_hidesEvolutionAndBadges_whenSessionsAreNotShown() {
+        String ownerToken = registerAndGetToken("yann@example.com", "Yann");
+        String viewerToken = registerAndGetToken("zoe@example.com", "Zoe");
+        recordCompletedBenchSession(ownerToken);
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(true, false, true, false, false));
+
+        Map<String, Object> body = getProfileAsMap(viewerToken, "Yann").getBody();
+
+        assertThat(body.get("evolution")).isNull();
+        assertThat(body.get("badges")).isNull();
+        assertThat(body.get("followers")).isNotNull();
+    }
+
+    @Test
+    void lockedProfile_hasNoCountsNoEvolutionNoBadges() {
+        String ownerToken = registerAndGetToken("adele@example.com", "Adele");
+        String viewerToken = registerAndGetToken("bruno@example.com", "Bruno");
+        recordCompletedBenchSession(ownerToken);
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(false, true, true, true, false));
+
+        Map<String, Object> body = getProfileAsMap(viewerToken, "Adele").getBody();
+
+        assertThat(body).containsEntry("contentVisible", false);
+        assertThat(body.get("followers")).isNull();
+        assertThat(body.get("following")).isNull();
+        assertThat(body.get("evolution")).isNull();
+        assertThat(body.get("badges")).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void activities_areForTheOwnerAndAcceptedFollowersOnly() {
+        String ownerToken = registerAndGetToken("celia@example.com", "Celia");
+        String followerToken = registerAndGetToken("david@example.com", "David");
+        String strangerToken = registerAndGetToken("emma@example.com", "Emma");
+        // Public profile, sessions shared by default.
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(true, true, false, false, true));
+        follow(followerToken, "Celia");
+        recordCompletedBenchSession(ownerToken);
+
+        assertThat((List<Object>) activities(followerToken, "Celia").get("content")).hasSize(1);
+        assertThat((List<Object>) activities(ownerToken, "Celia").get("content")).hasSize(1);
+        // Public profile but not followed: sharing targets the followers, so nothing.
+        assertThat((List<Object>) activities(strangerToken, "Celia").get("content")).isEmpty();
+
+        restTemplate.exchange(
+                url("/api/social/blocks?username=Celia"), HttpMethod.POST, authorized(followerToken), String.class);
+        ResponseEntity<String> blocked = restTemplate.exchange(
+                url("/api/profiles/activities?username=Celia"), HttpMethod.GET, authorized(followerToken), String.class);
+        assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void reportProfile_isStoredOnce_andRefusedOnOneself() {
+        String ownerToken = registerAndGetToken("fabien@example.com", "Fabien");
+        String reporterToken = registerAndGetToken("gaelle@example.com", "Gaelle");
+
+        ResponseEntity<String> first = report(reporterToken, "Fabien", Map.of("reason", "Spam"));
+        ResponseEntity<String> second = report(reporterToken, "Fabien", Map.of());
+        ResponseEntity<String> own = report(ownerToken, "Fabien", Map.of());
+
+        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(own.getStatusCode().is4xxClientError()).isTrue();
+        Integer count = jdbcTemplate.queryForObject(
+                "select count(*) from profile_reports r join users u on u.id = r.reported_id where u.display_name = 'Fabien'",
+                Integer.class);
+        assertThat(count).isEqualTo(1);
+    }
+
+    private void follow(String token, String username) {
+        ResponseEntity<String> response = restTemplate.exchange(
+                url("/api/social/follows?username=" + username), HttpMethod.POST, authorized(token, Map.of()), String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    private Map<String, Object> activities(String token, String username) {
+        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                url("/api/profiles/activities?username=" + username),
+                HttpMethod.GET,
+                authorized(token),
+                new ParameterizedTypeReference<>() {});
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return response.getBody();
+    }
+
+    private ResponseEntity<String> report(String token, String username, Map<String, Object> body) {
+        return restTemplate.exchange(
+                url("/api/profiles/report?username=" + username), HttpMethod.POST, authorized(token, body), String.class);
+    }
+
     private void recordCompletedBenchSession(String token) {
         String benchPressId = LegacyExerciseFixtures.idOf(jdbcTemplate, "BENCH_PRESS");
         var workoutRequest = new CreateOrUpdateWorkoutRequest(

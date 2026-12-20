@@ -97,7 +97,8 @@ export function FeedScreen() {
   );
 }
 
-function FeedCard({
+/** Also used by the Activités tab of a profile (GYM-210). */
+export function FeedCard({
   item,
   expanded,
   onToggleMuscles,

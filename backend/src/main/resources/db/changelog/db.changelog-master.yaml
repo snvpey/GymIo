@@ -97,3 +97,5 @@ databaseChangeLog:
       file: db/changelog/modules/051-follow-events.yaml
   - include:
       file: db/changelog/modules/052-user-session-goals.yaml
+  - include:
+      file: db/changelog/modules/053-profile-reports.yaml

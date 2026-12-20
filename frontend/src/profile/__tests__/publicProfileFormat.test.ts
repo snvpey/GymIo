@@ -2,6 +2,12 @@ import { FeedItem, PublicProfile, SessionComment } from "@/services/socialServic
 import i18n from "@/i18n";
 import { DEFAULT_LANGUAGE } from "@/i18n/languages";
 import {
+  evolutionTotals,
+  evolutionWeeks,
+  followCounts,
+  highestBadges,
+  profileMenuActions,
+  profileTabs,
   commentActions,
   feedRecordNames,
   feedStats,
@@ -166,5 +172,61 @@ describe("feedRecordNames (GYM-190)", () => {
     await i18n.changeLanguage("de-DE");
     const { recordsBrokenCodes: _ignored, ...older } = item;
     expect(feedRecordNames(older)).toEqual(["Développé couché à la barre", "Mon curl"]);
+  });
+});
+
+describe("profile of a friend (GYM-210)", () => {
+  it("has no tab and no counts while locked, whatever the API sends", () => {
+    const lockedProfile = { ...base, contentVisible: false, followers: 3, following: 2, evolution: [], badges: [] };
+    expect(profileTabs(lockedProfile)).toEqual([]);
+    expect(followCounts(lockedProfile)).toBeNull();
+  });
+
+  it("shows Activités always, Évolution and Badges only when their data is sent", () => {
+    expect(profileTabs(base)).toEqual(["activities"]);
+    expect(profileTabs({ ...base, evolution: [], badges: [] })).toEqual(["activities", "evolution", "badges"]);
+    expect(profileTabs({ ...base, records: [] })).toEqual(["activities", "evolution"]);
+  });
+
+  it("keeps a real 0 follower but hides counts an older backend does not send", () => {
+    expect(followCounts({ ...base, followers: 0, following: 4 })).toEqual({ followers: 0, following: 4 });
+    expect(followCounts(base)).toBeNull();
+  });
+
+  it("sums only the weeks with data, and gives no total without any", () => {
+    expect(
+      evolutionTotals([
+        { weekStart: "2026-11-30", sessions: null, durationSeconds: null },
+        { weekStart: "2026-12-07", sessions: 0, durationSeconds: 0 },
+        { weekStart: "2026-12-14", sessions: 2, durationSeconds: 4000 },
+      ]),
+    ).toEqual({ sessions: 2, durationSeconds: 4000 });
+    expect(evolutionTotals([{ weekStart: "2026-12-14", sessions: null, durationSeconds: null }])).toEqual({
+      sessions: null,
+      durationSeconds: null,
+    });
+  });
+
+  it("never carries a volume into the chart", () => {
+    expect(evolutionWeeks([{ weekStart: "2026-12-14", sessions: 1, durationSeconds: 60 }])).toEqual([
+      { weekStart: "2026-12-14", sessions: 1, durationSeconds: 60, volumeKg: null },
+    ]);
+  });
+
+  it("keeps the highest badge per category and drops body tracking", () => {
+    expect(
+      highestBadges([
+        { code: "W1", category: "WORKOUT_COUNT", tier: 1, threshold: 1 },
+        { code: "W2", category: "WORKOUT_COUNT", tier: 1, threshold: 5 },
+        { code: "B1", category: "BODY_TRACKING", tier: 1, threshold: 1 },
+        { code: "S1", category: "STREAK_WEEKS", tier: 1, threshold: 1 },
+      ]).map((badge) => badge.code),
+    ).toEqual(["W2", "S1"]);
+  });
+
+  it("has a « ... » menu everywhere but on one's own profile", () => {
+    expect(profileMenuActions("SELF")).toEqual([]);
+    expect(profileMenuActions("NONE")).toEqual(["report", "block"]);
+    expect(profileMenuActions("FOLLOWING")).toEqual(["report", "block"]);
   });
 });

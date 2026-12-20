@@ -1,15 +1,24 @@
 package com.gymio.social;
 
+import com.gymio.achievement.AchievementService;
+import com.gymio.achievement.dto.AchievementResponse;
+import com.gymio.common.enums.AchievementCategory;
 import com.gymio.common.enums.SessionStatus;
+import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.performance.PerformanceService;
+import com.gymio.session.WeeklyProgressService;
 import com.gymio.session.WorkoutSessionRepository;
+import com.gymio.social.dto.FeedItemResponse;
+import com.gymio.social.dto.FollowStatsResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
+import com.gymio.social.dto.PublicBadgeResponse;
 import com.gymio.social.dto.PublicMuscleResponse;
 import com.gymio.social.dto.PublicProfileResponse;
 import com.gymio.social.dto.PublicProfileSettingsRequest;
 import com.gymio.social.dto.PublicProfileSettingsResponse;
 import com.gymio.social.dto.PublicRecordResponse;
+import com.gymio.social.dto.PublicWeekResponse;
 import com.gymio.statistics.StatisticsService;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
@@ -17,6 +26,10 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,14 +39,21 @@ import org.springframework.transaction.annotation.Transactional;
  * by an accepted follower (GYM-166), adds exactly the items its owner ticked. Accounts that
  * blocked each other neither see nor find each other. Body weight and measurements are never read
  * by this service.
+ *
+ * <p>GYM-210 (profile of a friend): follower counts, the 12-week evolution (sessions and duration,
+ * never volume or weight), the unlocked badges (body tracking excluded), the shared sessions of
+ * the Activités tab (accepted followers only, like the feed) and the profile report.
  */
 @Service
 public class PublicProfileService {
+
+    private static final Logger log = LoggerFactory.getLogger(PublicProfileService.class);
 
     static final int SEARCH_MIN_LENGTH = 2;
     static final int SEARCH_MAX_LENGTH = 50;
     static final int PUBLIC_RECORDS_LIMIT = 5;
     static final int MUSCLES_WINDOW_DAYS = 30;
+    static final int EVOLUTION_WEEKS = 12;
 
     private final UserRepository userRepository;
     private final WorkoutSessionRepository workoutSessionRepository;
@@ -41,6 +61,10 @@ public class PublicProfileService {
     private final StatisticsService statisticsService;
     private final FollowService followService;
     private final UserBlockRepository userBlockRepository;
+    private final WeeklyProgressService weeklyProgressService;
+    private final AchievementService achievementService;
+    private final FeedService feedService;
+    private final ProfileReportRepository profileReportRepository;
 
     public PublicProfileService(
             UserRepository userRepository,
@@ -48,13 +72,21 @@ public class PublicProfileService {
             PerformanceService performanceService,
             StatisticsService statisticsService,
             FollowService followService,
-            UserBlockRepository userBlockRepository) {
+            UserBlockRepository userBlockRepository,
+            WeeklyProgressService weeklyProgressService,
+            AchievementService achievementService,
+            FeedService feedService,
+            ProfileReportRepository profileReportRepository) {
         this.userRepository = userRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.performanceService = performanceService;
         this.statisticsService = statisticsService;
         this.followService = followService;
         this.userBlockRepository = userBlockRepository;
+        this.weeklyProgressService = weeklyProgressService;
+        this.achievementService = achievementService;
+        this.feedService = feedService;
+        this.profileReportRepository = profileReportRepository;
     }
 
     @Transactional(readOnly = true)
@@ -102,17 +134,12 @@ public class PublicProfileService {
      */
     @Transactional(readOnly = true)
     public PublicProfileResponse getProfile(UUID viewerId, String username) {
-        User user = userRepository
-                .findByDisplayNameIgnoreCase(username == null ? "" : username.trim())
-                .filter(User::isProfileComplete)
-                .filter(found -> !followService.isBlockedBetween(viewerId, found.getId()))
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+        User user = requireVisibleUser(viewerId, username);
 
         ViewerRelation relation = followService.relation(viewerId, user);
         boolean contentVisible = user.isPublicProfile() || relation == ViewerRelation.FOLLOWING;
         if (!contentVisible) {
-            return new PublicProfileResponse(
-                    user.getDisplayName(), user.getAvatarUrl(), user.isPublicProfile(), false, relation, null, null, null);
+            return PublicProfileResponse.locked(user.getDisplayName(), user.getAvatarUrl(), user.isPublicProfile(), relation);
         }
 
         Long completedSessions = user.isPublicShowSessions()
@@ -133,6 +160,14 @@ public class PublicProfileService {
                         .map(m -> new PublicMuscleResponse(m.muscleCode(), m.muscleName(), m.setsCount()))
                         .toList()
                 : null;
+        // GYM-210: regularity only (sessions and duration), and only when the sessions are shown.
+        // The badges come from the sessions too, so they follow the same choice.
+        List<PublicWeekResponse> evolution = user.isPublicShowSessions()
+                ? weeklyProgressService.getWeeklyProgress(user.getId(), EVOLUTION_WEEKS).weeks().stream()
+                        .map(w -> new PublicWeekResponse(w.weekStart(), w.sessions(), w.durationSeconds()))
+                        .toList()
+                : null;
+        FollowStatsResponse stats = followService.stats(user.getId());
 
         return new PublicProfileResponse(
                 user.getDisplayName(),
@@ -142,7 +177,65 @@ public class PublicProfileService {
                 relation,
                 completedSessions,
                 records,
-                muscles);
+                muscles,
+                stats.followers(),
+                stats.following(),
+                evolution,
+                user.isPublicShowSessions() ? badges(user.getId()) : null);
+    }
+
+    /**
+     * Shared sessions of a profile (GYM-210, Activités tab), most recent first. Same rule as the
+     * feed and the comments (GYM-167, GYM-168): the owner and their accepted followers only. Anyone
+     * else gets an empty page, even on a public profile: sharing a session targets the followers.
+     */
+    @Transactional(readOnly = true)
+    public Page<FeedItemResponse> getActivities(UUID viewerId, String username, int page, int size) {
+        User user = requireVisibleUser(viewerId, username);
+        ViewerRelation relation = followService.relation(viewerId, user);
+        if (relation != ViewerRelation.SELF && relation != ViewerRelation.FOLLOWING) {
+            return Page.empty(Pageable.ofSize(Math.min(Math.max(size, 1), FeedService.MAX_PAGE_SIZE)));
+        }
+        return feedService.getActivitiesOf(viewerId, user.getId(), page, size);
+    }
+
+    /**
+     * Reports a profile (GYM-210). Reporting one's own profile is refused; a second report of the
+     * same profile by the same person changes nothing. The report is logged for moderation.
+     */
+    @Transactional
+    public void reportProfile(UUID viewerId, String username, String reason) {
+        User user = requireVisibleUser(viewerId, username);
+        if (user.getId().equals(viewerId)) {
+            throw new BusinessRuleException("social.report-own-profile", "You cannot report your own profile");
+        }
+        if (profileReportRepository.existsByReportedIdAndReporterId(user.getId(), viewerId)) {
+            return;
+        }
+        String text = reason == null || reason.isBlank() ? null : reason.trim();
+        profileReportRepository.save(new ProfileReport(user.getId(), viewerId, text));
+        log.warn(
+                "Profile reported (moderation): profile={} reports={}",
+                user.getId(),
+                profileReportRepository.countByReportedId(user.getId()));
+    }
+
+    /** Unlocked achievements, body tracking left out: a badge about weighing oneself stays private. */
+    private List<PublicBadgeResponse> badges(UUID userId) {
+        return achievementService.getAchievements(userId).stream()
+                .filter(AchievementResponse::unlocked)
+                .filter(a -> a.category() != AchievementCategory.BODY_TRACKING)
+                .map(a -> new PublicBadgeResponse(a.code(), a.category(), a.tier(), a.threshold()))
+                .toList();
+    }
+
+    /** A completed profile by user name, unless one of the two accounts blocked the other. */
+    private User requireVisibleUser(UUID viewerId, String username) {
+        return userRepository
+                .findByDisplayNameIgnoreCase(username == null ? "" : username.trim())
+                .filter(User::isProfileComplete)
+                .filter(found -> !followService.isBlockedBetween(viewerId, found.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
     }
 
     private PublicProfileSettingsResponse toSettings(User user) {

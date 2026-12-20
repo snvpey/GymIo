@@ -1,4 +1,5 @@
-import { FeedItem, PublicProfile, SessionComment, ViewerRelation } from "@/services/socialService";
+import { FeedItem, PublicBadge, PublicProfile, PublicWeek, SessionComment, ViewerRelation } from "@/services/socialService";
+import type { WeekProgress } from "@/performance/progress/weeklyProgress";
 import { formatDecimal } from "@/utils/format";
 import i18n from "@/i18n";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
@@ -98,4 +99,76 @@ export function commentActions(comment: SessionComment): CommentAction[] {
   if (comment.canDelete) actions.push("delete");
   if (!comment.mine) actions.push("report", "blockAuthor");
   return actions;
+}
+
+// GYM-210: profile of a friend (header counts, tabs, « ... » menu).
+
+export type ProfileTab = "activities" | "evolution" | "badges";
+
+/**
+ * Tabs of a profile. None while the content is locked: a private profile not followed shows only
+ * photo, name and Suivre. Activités is always there once visible (the API answers with an empty
+ * list to a viewer who does not follow). Évolution appears when its owner shows something in it
+ * (12-week chart, sessions count, records or muscles), Badges when the badges are shown.
+ * Posts come with GYM-202.
+ */
+export function profileTabs(profile: PublicProfile): ProfileTab[] {
+  if (!profile.contentVisible) return [];
+  const tabs: ProfileTab[] = ["activities"];
+  const sections = publicProfileSections(profile);
+  if (Array.isArray(profile.evolution) || sections.sessions || sections.records || sections.muscles) {
+    tabs.push("evolution");
+  }
+  if (Array.isArray(profile.badges)) tabs.push("badges");
+  return tabs;
+}
+
+/** Follower and follow counts of the header, null when locked or not sent (never shown as 0). */
+export function followCounts(profile: PublicProfile): { followers: number; following: number } | null {
+  if (!profile.contentVisible) return null;
+  if (typeof profile.followers !== "number" || typeof profile.following !== "number") return null;
+  return { followers: profile.followers, following: profile.following };
+}
+
+/** The weeks of the Évolution tab in the shape of the Progrès chart; no volume, ever. */
+export function evolutionWeeks(evolution: PublicWeek[]): WeekProgress[] {
+  return evolution.map((week) => ({
+    weekStart: week.weekStart,
+    sessions: week.sessions,
+    durationSeconds: week.durationSeconds,
+    volumeKg: null,
+  }));
+}
+
+/**
+ * Sessions and duration over the weeks of the Évolution tab. Only weeks with data count; with no
+ * week of data at all, both are null (shown as "Pas de donnée", never 0).
+ */
+export function evolutionTotals(evolution: PublicWeek[]): { sessions: number | null; durationSeconds: number | null } {
+  const known = evolution.filter((week) => week.sessions !== null);
+  if (known.length === 0) return { sessions: null, durationSeconds: null };
+  return {
+    sessions: known.reduce((sum, week) => sum + (week.sessions ?? 0), 0),
+    durationSeconds: known.reduce((sum, week) => sum + (week.durationSeconds ?? 0), 0),
+  };
+}
+
+const BADGE_CATEGORY_ORDER = ["WORKOUT_COUNT", "STREAK_WEEKS", "EXERCISE_VARIETY", "STRENGTH_VOLUME"];
+
+/** The highest badge of each category, in a fixed order. Body tracking is dropped even if sent. */
+export function highestBadges(badges: PublicBadge[]): PublicBadge[] {
+  const best = new Map<string, PublicBadge>();
+  for (const badge of badges) {
+    if (!BADGE_CATEGORY_ORDER.includes(badge.category)) continue;
+    const current = best.get(badge.category);
+    if (!current || badge.threshold > current.threshold) best.set(badge.category, badge);
+  }
+  return BADGE_CATEGORY_ORDER.flatMap((category) => (best.has(category) ? [best.get(category)!] : []));
+}
+
+export type ProfileMenuAction = "report" | "block";
+
+/** The « ... » menu of a profile: nothing on one's own profile. */
+export function profileMenuActions(relation: ViewerRelation): ProfileMenuAction[] {
+  return relation === "SELF" ? [] : ["report", "block"];
 }

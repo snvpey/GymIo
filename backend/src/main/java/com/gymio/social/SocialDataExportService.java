@@ -3,6 +3,7 @@ package com.gymio.social;
 import com.gymio.session.WorkoutSessionRepository;
 import com.gymio.social.dto.SocialExportResponse;
 import com.gymio.social.dto.SocialExportResponse.Comment;
+import com.gymio.social.dto.SocialExportResponse.ProfileReportEntry;
 import com.gymio.social.dto.SocialExportResponse.Relation;
 import com.gymio.social.dto.SocialExportResponse.Report;
 import com.gymio.user.User;
@@ -28,6 +29,7 @@ public class SocialDataExportService {
     private final SessionKudosRepository kudosRepository;
     private final SessionCommentRepository commentRepository;
     private final CommentReportRepository reportRepository;
+    private final ProfileReportRepository profileReportRepository;
     private final UserRepository userRepository;
 
     public SocialDataExportService(
@@ -38,6 +40,7 @@ public class SocialDataExportService {
             SessionKudosRepository kudosRepository,
             SessionCommentRepository commentRepository,
             CommentReportRepository reportRepository,
+            ProfileReportRepository profileReportRepository,
             UserRepository userRepository) {
         this.publicProfileService = publicProfileService;
         this.followRepository = followRepository;
@@ -46,6 +49,7 @@ public class SocialDataExportService {
         this.kudosRepository = kudosRepository;
         this.commentRepository = commentRepository;
         this.reportRepository = reportRepository;
+        this.profileReportRepository = profileReportRepository;
         this.userRepository = userRepository;
     }
 
@@ -54,11 +58,13 @@ public class SocialDataExportService {
         List<Follow> outgoing = followRepository.findByFollowerId(userId);
         List<Follow> incoming = followRepository.findByFollowedId(userId);
         List<UserBlock> blocks = userBlockRepository.findByBlockerId(userId);
+        List<ProfileReport> profileReports = profileReportRepository.findByReporterIdOrderByCreatedAtAsc(userId);
 
         java.util.Set<UUID> otherIds = new java.util.HashSet<>();
         outgoing.forEach(f -> otherIds.add(f.getFollowedId()));
         incoming.forEach(f -> otherIds.add(f.getFollowerId()));
         blocks.forEach(b -> otherIds.add(b.getBlockedId()));
+        profileReports.forEach(r -> otherIds.add(r.getReportedId()));
         Map<UUID, String> names = usernames(otherIds);
 
         return new SocialExportResponse(
@@ -78,6 +84,9 @@ public class SocialDataExportService {
                         .toList(),
                 reportRepository.findByReporterId(userId).stream()
                         .map(r -> new Report(r.getCommentId(), r.getReason(), r.getCreatedAt()))
+                        .toList(),
+                profileReports.stream()
+                        .map(r -> new ProfileReportEntry(names.get(r.getReportedId()), r.getReason(), r.getCreatedAt()))
                         .toList());
     }
 

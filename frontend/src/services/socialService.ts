@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient";
+import type { AchievementCategory } from "./achievementService";
 import { resolveOptionalMediaUrl } from "./mediaService";
 
 /**
@@ -35,9 +36,25 @@ export interface PublicMuscle {
 /** Where the signed-in user stands with a profile (GYM-166). */
 export type ViewerRelation = "SELF" | "NONE" | "REQUESTED" | "FOLLOWING";
 
+/** GYM-210: one week of the Évolution tab. Null fields: a week before the account (no data, not 0). */
+export interface PublicWeek {
+  weekStart: string;
+  sessions: number | null;
+  durationSeconds: number | null;
+}
+
+/** GYM-210: an unlocked achievement shown on a profile (body tracking badges are never sent). */
+export interface PublicBadge {
+  code: string;
+  category: AchievementCategory;
+  tier: number;
+  threshold: number;
+}
+
 /**
  * null on an item means "not shown by its owner", never 0. Without contentVisible (private
  * profile, viewer not an accepted follower) only the user name and the avatar are filled.
+ * GYM-210 fields are optional: an older backend does not send them (absent, never 0).
  */
 export interface PublicProfile {
   username: string;
@@ -48,6 +65,10 @@ export interface PublicProfile {
   completedSessions: number | null;
   records: PublicRecord[] | null;
   musclesLast30Days: PublicMuscle[] | null;
+  followers?: number | null;
+  following?: number | null;
+  evolution?: PublicWeek[] | null;
+  badges?: PublicBadge[] | null;
 }
 
 /** Same rule as the backend: shorter queries find nothing, so they are not even sent. */
@@ -146,6 +167,17 @@ export const socialService = {
     apiClient
       .get<PublicProfile>(`/profiles/by-username?${byUsername(username)}`)
       .then((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) })),
+  /** GYM-210: shared sessions of a profile (owner and accepted followers only, empty otherwise). */
+  getActivities: (username: string, page = 0, size = FEED_PAGE_SIZE) =>
+    apiClient
+      .get<FeedPage>(`/profiles/activities?${byUsername(username)}&page=${page}&size=${size}`)
+      .then((feed) => ({
+        ...feed,
+        content: feed.content.map((item) => ({ ...item, avatarUrl: resolveOptionalMediaUrl(item.avatarUrl) })),
+      })),
+  /** GYM-210: reports a profile, from the « ... » menu. */
+  reportProfile: (username: string, reason?: string) =>
+    apiClient.post<void>(`/profiles/report?${byUsername(username)}`, { reason: reason ?? null }),
 
   // GYM-166: follows, requests and blocks. A public account is followed at once (FOLLOWING), a
   // private one gets a request (REQUESTED).
