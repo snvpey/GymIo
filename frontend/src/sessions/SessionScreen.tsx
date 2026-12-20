@@ -25,6 +25,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
+import { CelebrationOverlay } from "@/components/motion/CelebrationOverlay";
 import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
 import i18n from "@/i18n";
 import { formatDecimal } from "@/utils/format";
@@ -159,7 +160,7 @@ export function SessionScreen({
   };
 
   if (finished) {
-    return <SessionFinishedView sessionId={sessionId} summary={finished} onDone={() => onComplete?.()} />;
+    return <SessionFinishedFlow sessionId={sessionId} summary={finished} onDone={() => onComplete?.()} />;
   }
   if (detailQuery.isLoading) {
     return <LoadingState message={t("common.loading")} />;
@@ -425,6 +426,13 @@ function ShareSessionToggle({ sessionId }: { sessionId: string }) {
       />
     </View>
   );
+}
+
+/** GYM-209: the celebration plays once per finished session, then the recap. */
+export function SessionFinishedFlow(props: React.ComponentProps<typeof SessionFinishedView>) {
+  const [celebrating, setCelebrating] = useState(true);
+  if (celebrating) return <CelebrationOverlay onDone={() => setCelebrating(false)} />;
+  return <SessionFinishedView {...props} />;
 }
 
 /** Basic-Fit's "Well done" screen, in GymIo's colors: what was done, then back to the list. */

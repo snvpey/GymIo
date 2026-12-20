@@ -948,6 +948,10 @@ export default {
     measurementProfileWeightedTime: "Gewicht + Zeit",
   },
   session: {
+    // GYM-209 : animation de fin de séance.
+    celebration: "Feier zum Trainingsende",
+    celebrationSkip: "Tippen zum Überspringen",
+    celebrationTitle: "Gut gemacht!",
     inProgress: "Läuft",
     completed: "Abgeschlossen",
     cancelled: "Abgebrochen",
