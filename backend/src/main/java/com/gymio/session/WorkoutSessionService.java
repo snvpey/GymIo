@@ -463,6 +463,7 @@ public class WorkoutSessionService {
                 session.getStartedAt(),
                 session.getEndedAt(),
                 exercises,
-                CalorieEstimator.sum(exercises.stream().map(SessionExerciseResponse::estimatedCalories).toList()));
+                CalorieEstimator.sum(exercises.stream().map(SessionExerciseResponse::estimatedCalories).toList()),
+                session.getPhotoUrl());
     }
 }

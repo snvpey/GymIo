@@ -112,3 +112,13 @@ export async function pickAvatar(source: "library" | "camera"): Promise<AvatarPi
   const result = source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   return toPickResult(result);
 }
+
+/**
+ * GYM-208: photo at the end of a session, taken with the phone's camera (full-screen system
+ * viewfinder). No crop, compressed like the profile photo. A refused permission is reported so the
+ * step can link to the Settings; backing out of the camera is "cancelled".
+ */
+export async function takeSessionPhoto(): Promise<MediaPickResult> {
+  if (!(await ensureCameraPermission())) return { kind: "denied" };
+  return toPickResult(await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.7 }));
+}

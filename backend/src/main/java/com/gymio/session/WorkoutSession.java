@@ -52,6 +52,10 @@ public class WorkoutSession {
     @Column(name = "shared", nullable = false)
     private boolean shared;
 
+    /** Photo taken at the end of the session (GYM-208), canonical media reference, null when skipped. */
+    @Column(name = "photo_url")
+    private String photoUrl;
+
     public UUID getId() {
         return id;
     }
@@ -102,5 +106,13 @@ public class WorkoutSession {
 
     public void setStatus(SessionStatus status) {
         this.status = status;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl;
+    }
+
+    public void setPhotoUrl(String photoUrl) {
+        this.photoUrl = photoUrl;
     }
 }

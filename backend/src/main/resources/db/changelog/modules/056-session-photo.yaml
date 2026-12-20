@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 056-session-photo
+      author: gymio
+      comment: >
+        Photo de fin de séance (GYM-208). workout_sessions.photo_url : la photo prise à la fin de
+        la séance, référence canonique /api/media/files/<uuid>.<ext> du module media (jamais
+        signée). Toujours facultative : vide quand l'utilisateur passe. Elle n'est visible par
+        les abonnés que si la séance est partagée dans le fil, et elle est dans l'export RGPD.
+      changes:
+        - addColumn:
+            tableName: workout_sessions
+            columns:
+              - column:
+                  name: photo_url
+                  type: varchar(512)
+      rollback:
+        - dropColumn:
+            tableName: workout_sessions
+            columnName: photo_url

@@ -1,10 +1,13 @@
 package com.gymio.session;
 
 import com.gymio.auth.security.AuthenticatedUser;
+import com.gymio.media.MediaUrlSigner;
 import com.gymio.session.dto.CalendarSummaryResponse;
 import com.gymio.session.dto.AddSessionExerciseRequest;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SessionFrequencyResponse;
+import com.gymio.session.dto.SessionPhotoRequest;
+import com.gymio.session.dto.SessionPhotoResponse;
 import com.gymio.session.dto.SessionSummaryResponse;
 import com.gymio.session.dto.StartSessionRequest;
 import com.gymio.session.dto.StreakResponse;
@@ -34,16 +37,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkoutSessionController {
 
     private final WorkoutSessionService workoutSessionService;
+    private final SessionPhotoService sessionPhotoService;
+    private final MediaUrlSigner mediaUrlSigner;
 
-    public WorkoutSessionController(WorkoutSessionService workoutSessionService) {
+    public WorkoutSessionController(
+            WorkoutSessionService workoutSessionService,
+            SessionPhotoService sessionPhotoService,
+            MediaUrlSigner mediaUrlSigner) {
         this.workoutSessionService = workoutSessionService;
+        this.sessionPhotoService = sessionPhotoService;
+        this.mediaUrlSigner = mediaUrlSigner;
+    }
+
+    /** The session photo (GYM-208) is stored unsigned and signed on the way out (KAN-107). */
+    private SessionDetailResponse signed(SessionDetailResponse response) {
+        return response.withPhotoUrl(mediaUrlSigner::toClientUrl);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SessionDetailResponse start(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody StartSessionRequest request) {
-        return workoutSessionService.start(authenticatedUser.id(), request);
+        return signed(workoutSessionService.start(authenticatedUser.id(), request));
     }
 
     @GetMapping
@@ -89,34 +104,51 @@ public class WorkoutSessionController {
     public ResponseEntity<SessionDetailResponse> getCurrent(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         return workoutSessionService
                 .getCurrent(authenticatedUser.id())
+                .map(this::signed)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{id}")
     public SessionDetailResponse getDetail(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
-        return workoutSessionService.getDetail(authenticatedUser.id(), id);
+        return signed(workoutSessionService.getDetail(authenticatedUser.id(), id));
     }
 
     @PutMapping("/{id}/complete")
     public SessionDetailResponse complete(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
-        return workoutSessionService.complete(authenticatedUser.id(), id);
+        return signed(workoutSessionService.complete(authenticatedUser.id(), id));
     }
 
     @PutMapping("/{id}/cancel")
     public SessionDetailResponse cancel(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
-        return workoutSessionService.cancel(authenticatedUser.id(), id);
+        return signed(workoutSessionService.cancel(authenticatedUser.id(), id));
     }
 
     @PutMapping("/{id}/exclude")
     public SessionDetailResponse exclude(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
-        return workoutSessionService.excludeFromStats(authenticatedUser.id(), id);
+        return signed(workoutSessionService.excludeFromStats(authenticatedUser.id(), id));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
-        workoutSessionService.delete(authenticatedUser.id(), id);
+        // Through the photo service so the session photo file (GYM-208) goes with the session.
+        sessionPhotoService.deleteSession(authenticatedUser.id(), id);
+    }
+
+    /**
+     * Photo taken at the end of a completed session (GYM-208): the URL returned by
+     * {@code POST /api/media/uploads}, or null to remove it. Seen by followers only when the
+     * session is shared in the feed.
+     */
+    @PutMapping("/{id}/photo")
+    public SessionPhotoResponse setPhoto(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @PathVariable UUID id,
+            @Valid @RequestBody SessionPhotoRequest request) {
+        return sessionPhotoService
+                .setPhoto(authenticatedUser.id(), id, request.photoUrl())
+                .withPhotoUrl(mediaUrlSigner::toClientUrl);
     }
 
     @PostMapping("/{id}/session-exercises")
@@ -125,7 +157,7 @@ public class WorkoutSessionController {
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable UUID id,
             @Valid @RequestBody AddSessionExerciseRequest request) {
-        return workoutSessionService.addExercise(authenticatedUser.id(), id, request);
+        return signed(workoutSessionService.addExercise(authenticatedUser.id(), id, request));
     }
 
     @DeleteMapping("/{id}/session-exercises/{sessionExerciseId}")
@@ -133,6 +165,6 @@ public class WorkoutSessionController {
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable UUID id,
             @PathVariable UUID sessionExerciseId) {
-        return workoutSessionService.removeExercise(authenticatedUser.id(), id, sessionExerciseId);
+        return signed(workoutSessionService.removeExercise(authenticatedUser.id(), id, sessionExerciseId));
     }
 }

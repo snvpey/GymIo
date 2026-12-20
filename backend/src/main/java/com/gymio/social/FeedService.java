@@ -211,7 +211,8 @@ public class FeedService {
                 kudosCount,
                 viewerGaveKudos,
                 commentsCount,
-                mine);
+                mine,
+                session.getPhotoUrl());
     }
 
     /** Sum of reps x external load, null when no set carries an external load (unknown, not 0). */
