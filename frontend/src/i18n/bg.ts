@@ -531,6 +531,9 @@ export default {
     increase: "Увеличи: {{goal}}",
   },
   progress: {
+    // GYM-204 : Progrès sans séance.
+    empty: "Все още няма тренировка: напредъкът ти ще се покаже тук.",
+    emptyAction: "Започни тренировка",
     thisWeek: "Тази седмица",
     thisWeekShort: "Тази седм.",
     metricSessions: "Тренировки",
@@ -1217,6 +1220,11 @@ export default {
     startStepWorkout: "Избери първата си тренировка",
     startStepSession: "Направи първата си тренировка",
     startStepWeight: "Добави теглото си",
+    // GYM-204 : checklist « Pour bien démarrer ».
+    startStepFollow: "Последвай 3 души",
+    startStepPhoto: "Добави профилна снимка",
+    startStepGoal: "Задай целта си за седмицата",
+    startStepWeightPrivate: "Добави теглото си (лично)",
     startPickProgram: "Виж готовите програми",
     startCreateOwn: "Създай своя",
     startGenerate: "Създай програма",

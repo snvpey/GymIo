@@ -531,6 +531,9 @@ export default {
     increase: "Artır: {{goal}}",
   },
   progress: {
+    // GYM-204 : Progrès sans séance.
+    empty: "Henüz antrenman yok: ilerlemen burada görünecek.",
+    emptyAction: "Antrenman başlat",
     thisWeek: "Bu hafta",
     thisWeekShort: "Bu hafta",
     metricSessions: "Antrenman",
@@ -1217,6 +1220,11 @@ export default {
     startStepWorkout: "İlk antrenmanını seç",
     startStepSession: "İlk antrenmanını yap",
     startStepWeight: "Kilonu ekle",
+    // GYM-204 : checklist « Pour bien démarrer ».
+    startStepFollow: "3 kişiyi takip et",
+    startStepPhoto: "Profil fotoğrafı ekle",
+    startStepGoal: "Haftalık hedefini belirle",
+    startStepWeightPrivate: "Kilonu ekle (gizli)",
     startPickProgram: "Hazır programları gör",
     startCreateOwn: "Kendiminkini oluştur",
     startGenerate: "Program oluştur",

@@ -1,0 +1,41 @@
+/** GYM-204: steps of the « Pour bien démarrer » checklist, in order. */
+export type StartStepKey = "session" | "follow" | "photo" | "goal" | "weight";
+
+export const START_STEPS: StartStepKey[] = ["session", "follow", "photo", "goal", "weight"];
+export const FOLLOW_TARGET = 3;
+
+/** What the checklist reads; undefined: not loaded yet. */
+export interface StartChecklistData {
+  sessionsCount: number | undefined;
+  following: number | undefined;
+  avatarUrl: string | null | undefined;
+  weeklyGoal: number | null | undefined;
+  latestWeightKg: number | null | undefined;
+}
+
+export interface StartChecklist {
+  /** Every source answered: before that the card is not shown (never a false 0/5). */
+  loaded: boolean;
+  done: Record<StartStepKey, boolean>;
+  doneCount: number;
+  allDone: boolean;
+}
+
+/** Progress of the checklist, computed from data the app already has. */
+export function startChecklist(data: StartChecklistData): StartChecklist {
+  const loaded =
+    data.sessionsCount !== undefined &&
+    data.following !== undefined &&
+    data.avatarUrl !== undefined &&
+    data.weeklyGoal !== undefined &&
+    data.latestWeightKg !== undefined;
+  const done: Record<StartStepKey, boolean> = {
+    session: (data.sessionsCount ?? 0) > 0,
+    follow: (data.following ?? 0) >= FOLLOW_TARGET,
+    photo: !!data.avatarUrl,
+    goal: data.weeklyGoal !== null && data.weeklyGoal !== undefined,
+    weight: data.latestWeightKg !== null && data.latestWeightKg !== undefined,
+  };
+  const doneCount = START_STEPS.filter((key) => done[key]).length;
+  return { loaded, done, doneCount, allDone: doneCount === START_STEPS.length };
+}

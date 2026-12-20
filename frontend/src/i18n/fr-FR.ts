@@ -532,6 +532,9 @@ export default {
     increase: "Augmenter : {{goal}}",
   },
   progress: {
+    // GYM-204 : Progrès sans séance.
+    empty: "Pas encore de séance : ta progression s'affichera ici.",
+    emptyAction: "Démarrer une séance",
     thisWeek: "Cette semaine",
     thisWeekShort: "Cette sem.",
     metricSessions: "Séances",
@@ -1216,11 +1219,16 @@ export default {
     streakLogToday: "Enregistrer une séance",
     vaultEmptyHint: "Tes records apparaîtront après tes premières séries avec charge.",
     ghostCaption: "Ta première séance remplira cette carte.",
-    startTitle: "Bien démarrer",
+    startTitle: "Pour bien démarrer",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "Choisis ton premier workout",
     startStepSession: "Fais ta première séance",
     startStepWeight: "Ajoute ton poids",
+    // GYM-204 : checklist « Pour bien démarrer ».
+    startStepFollow: "Suis 3 personnes",
+    startStepPhoto: "Ajoute une photo de profil",
+    startStepGoal: "Fixe ton objectif de la semaine",
+    startStepWeightPrivate: "Ajoute ton poids (privé)",
     startPickProgram: "Voir les programmes prêts",
     startCreateOwn: "Créer le mien",
     startGenerate: "Générer un programme",
