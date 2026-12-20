@@ -26,7 +26,7 @@ import { WeeksChart } from "@/performance/progress/ProgressView";
 import { showAlert } from "@/utils/alert";
 import { formatDecimal } from "@/utils/format";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
-import { FeedCard } from "./FeedScreen";
+import { FeedCard } from "./FeedCard";
 import {
   ProfileTab,
   evolutionTotals,

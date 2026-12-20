@@ -1,103 +1,22 @@
 import React, { useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { formatDate } from "@/utils/format";
-import { useNavigation } from "@react-navigation/native";
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { InlineEmptyState } from "@/components/InlineEmptyState";
-import { LoadingState } from "@/components/LoadingState";
-import { ScreenHeader } from "@/components/ScreenHeader";
+import { formatDate } from "@/utils/format";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
-import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
-import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
-import { muscleService } from "@/services/muscleService";
-import { FEED_PAGE_SIZE, FeedItem, socialService } from "@/services/socialService";
+import { FeedItem, socialService } from "@/services/socialService";
 import { showAlert } from "@/utils/alert";
 import { feedRecordNames, feedStats } from "./publicProfileFormat";
 
 /**
- * Activity feed (GYM-167): the sessions the accounts you follow chose to share, most recent first,
- * page by page. Offline, the pages already loaded stay on screen with a note. Only one card at a
- * time shows its 3D muscle model, to keep the list light.
+ * A shared session (GYM-167, GYM-168): author, workout, figures without health data, records,
+ * kudos, comments and the muscles worked on demand. Used by the home feed (GYM-201) and the
+ * Activités tab of a profile (GYM-210).
  */
-export function FeedScreen() {
-  const { t } = useTranslation();
-  const { tokens } = useTheme();
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-  const { isOffline } = useNetworkStatus();
-  const bodyLocked = useBodyGestureLock((state) => state.locked);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
-  const feedQuery = useInfiniteQuery({
-    queryKey: ["social", "feed"],
-    queryFn: ({ pageParam }) => socialService.getFeed(pageParam, FEED_PAGE_SIZE),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => (lastPage.last ? undefined : lastPage.number + 1),
-  });
-  const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll, enabled: !!expandedId });
-  const items = feedQuery.data?.pages.flatMap((page) => page.content) ?? [];
-
-  return (
-    <View style={{ flex: 1, backgroundColor: tokens.groupedBackground, paddingTop: insets.top }}>
-      <ScreenHeader title={t("social.feedTitle")} onBack={() => navigation.goBack()} />
-      {isOffline && <Text style={[styles.offline, { color: tokens.textSecondary }]}>{t("social.feedOffline")}</Text>}
-
-      {feedQuery.isLoading && <LoadingState message={t("common.loading")} />}
-      {feedQuery.isError && items.length === 0 && (
-        <InlineEmptyState
-          icon="cloud-offline-outline"
-          message={t("common.loadError")}
-          actionLabel={t("common.retry")}
-          onAction={() => feedQuery.refetch()}
-        />
-      )}
-      {feedQuery.isSuccess && items.length === 0 && (
-        <InlineEmptyState
-          icon="people-outline"
-          message={t("social.feedEmpty")}
-          actionLabel={t("social.searchAction")}
-          onAction={() => navigation.navigate("UserSearch" as never)}
-        />
-      )}
-
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.sessionId}
-        scrollEnabled={!bodyLocked}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + spacing.xl, gap: spacing.md }}
-        onEndReachedThreshold={0.5}
-        onEndReached={() => {
-          if (feedQuery.hasNextPage && !feedQuery.isFetchingNextPage && !isOffline) feedQuery.fetchNextPage();
-        }}
-        refreshControl={
-          <RefreshControl refreshing={feedQuery.isRefetching && !feedQuery.isFetchingNextPage} onRefresh={() => {
-              feedQuery.refetch();
-            }}
-          />
-        }
-        ListFooterComponent={feedQuery.isFetchingNextPage ? <LoadingState message={t("common.loading")} /> : undefined}
-        renderItem={({ item }) => (
-          <FeedCard
-            item={item}
-            expanded={expandedId === item.sessionId}
-            onToggleMuscles={() => setExpandedId((current) => (current === item.sessionId ? null : item.sessionId))}
-            onOpenProfile={() => (navigation as any).navigate("PublicProfile", { username: item.username })}
-            onOpenComments={() => (navigation as any).navigate("SessionComments", { sessionId: item.sessionId })}
-            muscles={musclesQuery.data}
-          />
-        )}
-      />
-    </View>
-  );
-}
-
-/** Also used by the Activités tab of a profile (GYM-210). */
 export function FeedCard({
   item,
   expanded,
@@ -237,7 +156,6 @@ export function FeedCard({
 }
 
 const styles = StyleSheet.create({
-  offline: { ...typography.caption, marginHorizontal: spacing.lg, marginBottom: spacing.sm },
   card: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   username: { ...typography.callout, fontWeight: "600" },

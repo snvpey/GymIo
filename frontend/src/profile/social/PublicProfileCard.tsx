@@ -126,13 +126,6 @@ export function PublicProfileCard({ username }: { username: string }) {
 
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <LinkRow
-          testID="public-profile-feed"
-          icon="newspaper-outline"
-          label={t("social.feedAction")}
-          onPress={() => navigation.navigate("Feed" as never)}
-        />
-        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
-        <LinkRow
           testID="public-profile-search"
           icon="search-outline"
           label={t("social.searchAction")}

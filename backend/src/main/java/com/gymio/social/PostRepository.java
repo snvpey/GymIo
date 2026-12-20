@@ -23,6 +23,14 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             @Param("excluded") Collection<UUID> excluded,
             Pageable pageable);
 
+    /** Home feed (GYM-201): posts of the given authors created before {@code before}, minus the ids given. */
+    @Query("select p from Post p where p.author.id in :authorIds and p.createdAt < :before and p.id not in :excluded")
+    List<Post> findFeedBefore(
+            @Param("authorIds") Collection<UUID> authorIds,
+            @Param("before") java.time.Instant before,
+            @Param("excluded") Collection<UUID> excluded,
+            Pageable pageable);
+
     List<Post> findByAuthor_IdOrderByCreatedAtAsc(UUID authorId);
 
     @Query("select p.imageUrl from Post p where p.author.id = :authorId and p.imageUrl is not null")
