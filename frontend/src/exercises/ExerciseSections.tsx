@@ -1,17 +1,19 @@
 import React, { useMemo } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { MEDIA_BACKDROP } from "@/theme/fixedColors";
 import { Button } from "@/components/Button";
+import { RibbonLoader } from "@/components/RibbonLoader";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
 import type { ExerciseSummary } from "@/services/exerciseService";
 import { exerciseEquipment, groupExercises, MuscleGroupKey } from "./muscleGroups";
+import { progressivePageSize, useProgressiveCount } from "./progressiveLoading";
 
-/** Cards shown in a row before "open the group" (GYM-207 will load more as the row scrolls). */
-export const ROW_PREVIEW_SIZE = 10;
+/** Cards a row shows first; more come as it scrolls (GYM-207). */
+export const ROW_PREVIEW_SIZE = progressivePageSize(0);
 
 export type ExerciseGroupId = MuscleGroupKey | "OWN";
 
@@ -76,6 +78,7 @@ function ExerciseRow({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const { count, hasMore, loadMore } = useProgressiveCount(exercises.length);
 
   return (
     <View style={styles.section}>
@@ -88,11 +91,29 @@ function ExerciseRow({
         <Text style={[styles.sectionTitle, { color: tokens.textPrimary }]}>{title}</Text>
         <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />
       </Pressable>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row} contentContainerStyle={styles.rowContent}>
-        {exercises.slice(0, ROW_PREVIEW_SIZE).map((exercise) => (
-          <ExerciseTile key={exercise.id} exercise={exercise} onPress={() => onPressExercise(exercise)} />
-        ))}
-      </ScrollView>
+      <FlatList
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.row}
+        contentContainerStyle={styles.rowContent}
+        data={exercises.slice(0, count)}
+        keyExtractor={(exercise) => exercise.id}
+        initialNumToRender={ROW_PREVIEW_SIZE}
+        renderItem={({ item }) => <ExerciseTile exercise={item} onPress={() => onPressExercise(item)} />}
+        // GYM-207: next 10, 20, 40, 80 cards when the end of the row comes near.
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={hasMore ? <ProgressiveLoader horizontal /> : undefined}
+      />
+    </View>
+  );
+}
+
+/** End-of-list indicator while more exercises are to come (GYM-207). */
+export function ProgressiveLoader({ horizontal = false }: { horizontal?: boolean }) {
+  return (
+    <View testID="progressive-loader" style={horizontal ? styles.loaderTile : styles.loaderRow}>
+      <RibbonLoader size={28} />
     </View>
   );
 }
@@ -146,6 +167,8 @@ const styles = StyleSheet.create({
   tileImage: { width: "100%", height: "100%" },
   tilePlaceholder: { alignItems: "center", justifyContent: "center" },
   tileText: { padding: spacing.sm, gap: 2, minHeight: 64 },
+  loaderTile: { width: 64, height: TILE_WIDTH, alignItems: "center", justifyContent: "center" },
+  loaderRow: { alignItems: "center", paddingVertical: spacing.lg },
   emptyOwn: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   pressed: { opacity: 0.7 },
 });

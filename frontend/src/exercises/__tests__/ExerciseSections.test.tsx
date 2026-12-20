@@ -1,7 +1,8 @@
 // GYM-206: one horizontal row per muscle group, the title opens the group, cards show name and
 // equipment, and an empty "Mes exercices perso" offers to create an exercise.
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { FlatList } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import "@/i18n";
 import fr from "@/i18n/fr-FR";
 import { ThemeProvider } from "@/theme/ThemeProvider";
@@ -62,11 +63,21 @@ describe("ExerciseSections", () => {
     expect(onPressExercise).toHaveBeenCalledWith(squat);
   });
 
-  it("keeps a row to its first cards", () => {
+  it("starts a row with its first cards and loads the next ones at its end (GYM-207)", () => {
     const many = Array.from({ length: ROW_PREVIEW_SIZE + 5 }, (_, i) => chest(i));
-    const { queryByText } = renderSections({ catalog: many });
+    const { queryByText, queryByTestId, UNSAFE_getAllByType } = renderSections({ catalog: many });
     expect(queryByText(`Écarté ${ROW_PREVIEW_SIZE - 1}`)).toBeTruthy();
     expect(queryByText(`Écarté ${ROW_PREVIEW_SIZE}`)).toBeNull();
+    expect(queryByTestId("progressive-loader")).toBeTruthy();
+
+    const chestRow = UNSAFE_getAllByType(FlatList)[0];
+    act(() => {
+      chestRow.props.onEndReached({ distanceFromEnd: 0 });
+      chestRow.props.onEndReached({ distanceFromEnd: 0 });
+    });
+    // The next page brings the five left into the row and the loader goes away.
+    expect(UNSAFE_getAllByType(FlatList)[0].props.data).toHaveLength(ROW_PREVIEW_SIZE + 5);
+    expect(queryByTestId("progressive-loader")).toBeNull();
   });
 
   it("offers to create an exercise when the user has none", () => {
