@@ -139,6 +139,23 @@ public class PostService {
         return posts.map(post -> toResponse(post, viewerId));
     }
 
+    /**
+     * Posts of the given authors created before {@code before}, most recent first (GYM-201, home
+     * feed). The caller passes only the viewer and the accounts they follow (accepted), who may
+     * read every post of theirs; posts the viewer reported are left out.
+     */
+    @Transactional(readOnly = true)
+    public List<PostResponse> feedBefore(UUID viewerId, List<UUID> authorIds, java.time.Instant before, int limit) {
+        List<UUID> excluded = new ArrayList<>(reportRepository.findPostIdsReportedBy(viewerId));
+        if (excluded.isEmpty()) {
+            excluded.add(NO_ID);
+        }
+        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return postRepository.findFeedBefore(authorIds, before, excluded, pageable).stream()
+                .map(post -> toResponse(post, viewerId))
+                .toList();
+    }
+
     @Transactional
     public void report(UUID viewerId, UUID postId, String reason) {
         Post post = postRepository.findById(postId).orElseThrow(() -> new ResourceNotFoundException("Post not found"));

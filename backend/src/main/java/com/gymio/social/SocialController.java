@@ -9,13 +9,16 @@ import com.gymio.social.dto.KudosResponse;
 import com.gymio.social.dto.ReportRequest;
 import com.gymio.social.dto.FollowStateResponse;
 import com.gymio.social.dto.FollowStatsResponse;
+import com.gymio.social.dto.HomeFeedResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.SessionSharingRequest;
 import com.gymio.social.dto.SessionSharingResponse;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,16 +43,19 @@ public class SocialController {
     private final FollowService followService;
     private final FeedService feedService;
     private final SessionInteractionService interactionService;
+    private final HomeFeedService homeFeedService;
     private final MediaUrlSigner mediaUrlSigner;
 
     public SocialController(
             FollowService followService,
             FeedService feedService,
             SessionInteractionService interactionService,
+            HomeFeedService homeFeedService,
             MediaUrlSigner mediaUrlSigner) {
         this.followService = followService;
         this.feedService = feedService;
         this.interactionService = interactionService;
+        this.homeFeedService = homeFeedService;
         this.mediaUrlSigner = mediaUrlSigner;
     }
 
@@ -105,6 +111,18 @@ public class SocialController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return feedService.getFeed(user.id(), page, size).map(item -> item.withAvatarUrl(mediaUrlSigner::toClientUrl));
+    }
+
+    /**
+     * Home feed (GYM-201): shared sessions, notes and articles of the accounts followed and of the
+     * user, most recent first. {@code before}: the {@code nextBefore} of the previous page.
+     */
+    @GetMapping("/home-feed")
+    public HomeFeedResponse homeFeed(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant before,
+            @RequestParam(defaultValue = "20") int size) {
+        return homeFeedService.getHomeFeed(user.id(), before, size).withMediaUrls(mediaUrlSigner::toClientUrl);
     }
 
     /** Shares one of the user's own completed sessions in the feed, or takes it back (GYM-167). */

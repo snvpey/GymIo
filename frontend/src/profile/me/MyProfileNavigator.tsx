@@ -8,6 +8,7 @@ import { SocialConnectionsScreen } from "@/profile/social/SocialConnectionsScree
 import { UserSearchScreen } from "@/profile/social/UserSearchScreen";
 import { PostComposerScreen } from "@/profile/posts/PostComposerScreen";
 import { PostDetailScreen } from "@/profile/posts/PostDetailScreen";
+import { SessionCommentsScreen } from "@/profile/social/SessionCommentsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -39,6 +40,8 @@ export function MyProfileNavigator() {
       {/* GYM-202: publish, read, edit a post. */}
       <Stack.Screen name="PostComposer" component={PostComposerScreen} options={{ title: t("posts.newTitle") }} />
       <Stack.Screen name="PostDetail" component={PostDetailScreen} options={{ title: t("posts.note") }} />
+      {/* GYM-201: comments of a session opened from the home feed. */}
+      <Stack.Screen name="SessionComments" component={SessionCommentsScreen} options={{ title: t("social.commentsTitle") }} />
     </Stack.Navigator>
   );
 }

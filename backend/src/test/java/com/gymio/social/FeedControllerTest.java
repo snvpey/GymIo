@@ -140,6 +140,64 @@ class FeedControllerTest {
         assertThat(feed(requester, 0, 20).get("content")).isEmpty();
     }
 
+    @Test
+    void homeFeed_mixesSessionsNotesAndArticles_ofFollowedAccounts_page_by_page() throws Exception {
+        String owner = registerAndGetToken("home-a@example.com", "HomeOwnerA");
+        String follower = registerAndGetToken("home-b@example.com", "HomeFollowerB");
+        String stranger = registerAndGetToken("home-c@example.com", "HomeStrangerC");
+        updateSettings(owner, new PublicProfileSettingsRequest(true, false, false, false, true));
+        follow(follower, "HomeOwnerA");
+
+        completeBenchSession(owner, "80");
+        String noteId = createPost(owner, Map.of("type", "NOTE", "body", "Jambes faites"));
+        completeBenchSession(owner, "90");
+        createPost(owner, Map.of("type", "ARTICLE", "title", "Mon programme", "body", "Trois séances."));
+
+        JsonNode all = homeFeed(follower, null, 20);
+        JsonNode items = all.get("items");
+        assertThat(items).hasSize(4);
+        assertThat(all.get("nextBefore").isNull()).isTrue();
+        // Most recent first: article, session, note, session.
+        assertThat(items.get(0).get("kind").asText()).isEqualTo("POST");
+        assertThat(items.get(0).get("post").get("type").asText()).isEqualTo("ARTICLE");
+        assertThat(items.get(0).get("post").get("readingMinutes").asInt()).isEqualTo(1);
+        assertThat(items.get(1).get("kind").asText()).isEqualTo("SESSION");
+        assertThat(items.get(1).get("session").get("username").asText()).isEqualTo("HomeOwnerA");
+        assertThat(items.get(1).get("session").has("latestWeightKg")).isFalse();
+        assertThat(items.get(2).get("post").get("type").asText()).isEqualTo("NOTE");
+        assertThat(items.get(3).get("kind").asText()).isEqualTo("SESSION");
+
+        // Two by two: the cursor gives the rest, without a repeat.
+        JsonNode first = homeFeed(follower, null, 2);
+        assertThat(first.get("items")).hasSize(2);
+        String cursor = first.get("nextBefore").asText();
+        JsonNode second = homeFeed(follower, cursor, 2);
+        assertThat(second.get("items")).hasSize(2);
+        assertThat(second.get("items").get(0).get("post").get("type").asText()).isEqualTo("NOTE");
+        assertThat(second.get("nextBefore").isNull()).isTrue();
+
+        // Not followed: nothing. Reported note: gone for the reporter.
+        assertThat(homeFeed(stranger, null, 20).get("items")).isEmpty();
+        restTemplate.exchange(
+                url("/api/posts/" + noteId + "/report"), HttpMethod.POST, authorized(follower, Map.of()), String.class);
+        assertThat(homeFeed(follower, null, 20).get("items")).hasSize(3);
+    }
+
+    private String createPost(String token, Map<String, Object> request) throws Exception {
+        ResponseEntity<String> response =
+                restTemplate.exchange(url("/api/posts"), HttpMethod.POST, authorized(token, request), String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        return objectMapper.readTree(response.getBody()).get("id").asText();
+    }
+
+    private JsonNode homeFeed(String token, String before, int size) throws Exception {
+        String query = "/api/social/home-feed?size=" + size
+                + (before == null ? "" : "&before=" + java.net.URLEncoder.encode(before, java.nio.charset.StandardCharsets.UTF_8));
+        ResponseEntity<String> response = restTemplate.exchange(url(query), HttpMethod.GET, authorized(token), String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return objectMapper.readTree(response.getBody());
+    }
+
     private UUID completeBenchSession(String token, String loadKg) {
         String benchPressId = LegacyExerciseFixtures.idOf(jdbcTemplate, "BENCH_PRESS");
         var workoutRequest = new CreateOrUpdateWorkoutRequest(

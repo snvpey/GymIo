@@ -75,9 +75,7 @@ public class FeedService {
 
     @Transactional(readOnly = true)
     public Page<FeedItemResponse> getFeed(UUID viewerId, int page, int size) {
-        List<UUID> authorIds = new java.util.ArrayList<>(followRepository.findFollowedIds(viewerId, FollowStatus.ACCEPTED));
-        authorIds.add(viewerId);
-        return sharedSessionsOf(viewerId, authorIds, page, size);
+        return sharedSessionsOf(viewerId, feedAuthorIds(viewerId), page, size);
     }
 
     /**
@@ -97,19 +95,46 @@ public class FeedService {
         if (sessions.isEmpty()) {
             return Page.empty(pageable);
         }
+        List<FeedItemResponse> items = toItems(viewerId, sessions.getContent());
+        return new org.springframework.data.domain.PageImpl<>(items, pageable, sessions.getTotalElements());
+    }
+
+    /**
+     * Shared sessions of the given authors ended before {@code before}, most recent first
+     * (GYM-201, home feed). The caller passes only the viewer and the accounts they follow.
+     */
+    @Transactional(readOnly = true)
+    public List<FeedItemResponse> sharedSessionsBefore(UUID viewerId, List<UUID> authorIds, java.time.Instant before, int limit) {
+        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "endedAt"));
+        List<WorkoutSession> sessions = workoutSessionRepository.findByUser_IdInAndStatusAndSharedTrueAndEndedAtBefore(
+                authorIds, SessionStatus.COMPLETED, before, pageable);
+        return sessions.isEmpty() ? List.of() : toItems(viewerId, sessions);
+    }
+
+    /** Ids of the accounts the viewer follows (accepted), plus the viewer. */
+    @Transactional(readOnly = true)
+    public List<UUID> feedAuthorIds(UUID viewerId) {
+        List<UUID> authorIds = new java.util.ArrayList<>(followRepository.findFollowedIds(viewerId, FollowStatus.ACCEPTED));
+        authorIds.add(viewerId);
+        return authorIds;
+    }
+
+    private List<FeedItemResponse> toItems(UUID viewerId, List<WorkoutSession> sessions) {
         Map<UUID, String> exerciseNames = exerciseTranslationRepository.findByLocale(LOCALE).stream()
                 .collect(Collectors.toMap(t -> t.getExercise().getId(), t -> t.getName(), (a, b) -> a));
-        List<UUID> sessionIds = sessions.getContent().stream().map(WorkoutSession::getId).toList();
+        List<UUID> sessionIds = sessions.stream().map(WorkoutSession::getId).toList();
         Map<UUID, Long> kudos = counts(kudosRepository.countBySessionIds(sessionIds));
         Map<UUID, Long> comments = counts(commentRepository.countBySessionIds(sessionIds));
         java.util.Set<UUID> given = new java.util.HashSet<>(kudosRepository.findSessionIdsGivenBy(viewerId, sessionIds));
-        return sessions.map(session -> toItem(
-                session,
-                exerciseNames,
-                kudos.getOrDefault(session.getId(), 0L),
-                given.contains(session.getId()),
-                comments.getOrDefault(session.getId(), 0L),
-                session.getUser().getId().equals(viewerId)));
+        return sessions.stream()
+                .map(session -> toItem(
+                        session,
+                        exerciseNames,
+                        kudos.getOrDefault(session.getId(), 0L),
+                        given.contains(session.getId()),
+                        comments.getOrDefault(session.getId(), 0L),
+                        session.getUser().getId().equals(viewerId)))
+                .toList();
     }
 
     /** Changes whether one of the user's own completed sessions is in the feed. */

@@ -32,6 +32,10 @@ public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, 
     Page<WorkoutSession> findByUser_IdInAndStatusAndSharedTrue(
             java.util.Collection<UUID> userIds, SessionStatus status, Pageable pageable);
 
+    /** Home feed (GYM-201): shared sessions ended before {@code before}, order and size from the pageable. */
+    List<WorkoutSession> findByUser_IdInAndStatusAndSharedTrueAndEndedAtBefore(
+            java.util.Collection<UUID> userIds, SessionStatus status, Instant before, Pageable pageable);
+
     List<WorkoutSession> findByUserIdAndStatusAndStartedAtBetween(
             UUID userId, SessionStatus status, Instant from, Instant to);
 }

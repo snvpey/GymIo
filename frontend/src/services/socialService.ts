@@ -1,5 +1,6 @@
 import { apiClient } from "./apiClient";
 import type { AchievementCategory } from "./achievementService";
+import type { Post } from "./postService";
 import { resolveOptionalMediaUrl } from "./mediaService";
 
 /**
@@ -147,6 +148,17 @@ export interface FeedPage {
 
 export const FEED_PAGE_SIZE = 20;
 
+/** GYM-201: one card of the home feed, a shared session or a note or article. */
+export type HomeFeedItem =
+  | { kind: "SESSION"; at: string; session: FeedItem; post: null }
+  | { kind: "POST"; at: string; session: null; post: Post };
+
+/** GYM-201: nextBefore is the cursor of the next page, null on the last one. */
+export interface HomeFeedPage {
+  items: HomeFeedItem[];
+  nextBefore: string | null;
+}
+
 function withResolvedAvatars(profiles: ProfileSummary[]): ProfileSummary[] {
   return profiles.map((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) }));
 }
@@ -204,6 +216,25 @@ export const socialService = {
       ...feed,
       content: feed.content.map((item) => ({ ...item, avatarUrl: resolveOptionalMediaUrl(item.avatarUrl) })),
     })),
+  // GYM-201: home feed, sessions and posts mixed, paged by a time cursor.
+  getHomeFeed: (before: string | null, size = FEED_PAGE_SIZE) =>
+    apiClient
+      .get<HomeFeedPage>(`/social/home-feed?size=${size}${before ? `&before=${encodeURIComponent(before)}` : ""}`)
+      .then((page) => ({
+        ...page,
+        items: page.items.map((item) =>
+          item.kind === "SESSION"
+            ? { ...item, session: { ...item.session, avatarUrl: resolveOptionalMediaUrl(item.session.avatarUrl) } }
+            : {
+                ...item,
+                post: {
+                  ...item.post,
+                  authorAvatarUrl: resolveOptionalMediaUrl(item.post.authorAvatarUrl),
+                  imageUrl: resolveOptionalMediaUrl(item.post.imageUrl),
+                },
+              },
+        ),
+      })),
   setSessionSharing: (sessionId: string, shared: boolean) =>
     apiClient.put<{ sessionId: string; shared: boolean }>(`/social/sessions/${sessionId}/sharing`, { shared }),
 

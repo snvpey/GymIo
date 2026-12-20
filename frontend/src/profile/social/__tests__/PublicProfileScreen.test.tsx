@@ -27,7 +27,7 @@ jest.mock("@/performance/progress/ProgressView", () => {
   const { View } = jest.requireActual("react-native");
   return { WeeksChart: () => <View testID="weeks-chart" /> };
 });
-jest.mock("@/profile/social/FeedScreen", () => {
+jest.mock("@/profile/social/FeedCard", () => {
   const { Text } = jest.requireActual("react-native");
   return { FeedCard: ({ item }: { item: { workoutName: string } }) => <Text>{item.workoutName}</Text> };
 });
