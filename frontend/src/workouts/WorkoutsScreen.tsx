@@ -31,6 +31,7 @@ import { WorkoutForm } from "./WorkoutForm";
 import { workoutMetaLine } from "./workoutFormat";
 import { WorkoutsIntent, WorkoutsSection, sectionForIntent, workoutsSectionOptions } from "./workoutsSections";
 import { ExercisesScreen } from "@/exercises/ExercisesScreen";
+import { WEEKLY_PROGRESS_KEY } from "@/performance/progress/ProgressView";
 
 type Mode = "list" | "detail" | "edit" | "session" | "builder";
 export type { WorkoutsIntent } from "./workoutsSections";
@@ -182,6 +183,8 @@ export function WorkoutsScreen() {
   const finishSessionAndReturn = () => {
     useActiveSessionStore.getState().clear();
     queryClient.invalidateQueries({ queryKey: ["profile", "lifetimeSessionsCount"] });
+    // GYM-211: the Progrès screen counts the session that just ended.
+    queryClient.invalidateQueries({ queryKey: WEEKLY_PROGRESS_KEY });
     returnToList();
   };
 

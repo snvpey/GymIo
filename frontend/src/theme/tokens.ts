@@ -29,6 +29,11 @@ export interface ThemeTokens {
   /** GYM-156: numbers worth celebrating (records, streak). Plain text color except in Débutant. */
   highlight: string;
   /**
+   * GYM-211: bars and lines of the charts. Never red or orange (kept for the muscle states, the
+   * destructive actions and a downward trend); at least 3:1 on the surfaces.
+   */
+  chart: string;
+  /**
    * GYM-181: shades of the accent, so a screen is not a single flat accent on a flat background.
    * accentStrong: deeper (darker on a light background, brighter on a dark one) for emphasis;
    * accentMuted: half-way to the background, for secondary states and mid levels;
@@ -139,6 +144,7 @@ export const lightTheme: ThemeTokens = withShades({
   onAccent: "#FFFFFF",
   positive: "#23845B",
   highlight: "#000000",
+  chart: "#0B7A8F",
 });
 
 export const darkTheme: ThemeTokens = withShades({
@@ -158,6 +164,7 @@ export const darkTheme: ThemeTokens = withShades({
   positive: "#30D158",
   onAccent: "#000000", // black text on the near-white accent — was hardcoded #FFFFFF, unreadable here
   highlight: "#FFFFFF",
+  chart: "#5AC8E0",
 });
 
 // GYM-156: dark backgrounds and texts, a short vivid palette to motivate someone who starts out.
@@ -176,6 +183,7 @@ export const beginnerTheme: ThemeTokens = withShades({
   onAccent: "#000000",
   positive: "#3BE8B0",
   highlight: "#3BE8B0",
+  chart: "#3BE8B0",
 });
 
 /** GYM-181: the two colors a user picks for a custom theme. */
@@ -219,6 +227,7 @@ export function buildTheme({ background, accent }: CustomThemeColors): ThemeToke
     onAccent: onColor(accentOnSurface),
     positive: light ? "#23845B" : "#30D158",
     highlight,
+    chart: accentOnSurface,
   });
 }
 
