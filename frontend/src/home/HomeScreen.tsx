@@ -22,6 +22,7 @@ import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { HomeFeedSection } from "./HomeFeedSection";
+import { HomeHeaderActions } from "./HomeHeaderActions";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const ACTIVITY_WEEKS = 7;
@@ -322,6 +323,8 @@ export function HomeScreen() {
       {/* Rendered last so it paints above the scroll content instead of relying only on zIndex,
           which some RN/platform combinations don't honor against later siblings. */}
       <ProfileHeaderButton hideProgress={hideProgress} />
+      {/* GYM-200: publish, search and notifications around the avatar. */}
+      <HomeHeaderActions hideProgress={hideProgress} />
     </View>
   );
 }

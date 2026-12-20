@@ -503,6 +503,23 @@ export default {
     publishAction: "Публикувай",
     myPostsEmpty: "Все още не си публикувал нищо.",
   },
+  // GYM-200 : en-tête de l'Accueil et notifications.
+  homeHeader: {
+    publish: "Публикувай",
+    search: "Търси профили",
+    notifications: "Известия",
+    notificationsUnread_one: "Известия, {{count}} непрочетено",
+    notificationsUnread_other: "Известия, {{count}} непрочетени",
+  },
+  notifications: {
+    title: "Известия",
+    empty: "Засега няма нищо ново.",
+    unread: "Непрочетено",
+    followed: "{{username}} те следва",
+    followRequest: "{{username}} иска да те следва",
+    kudos: "{{username}} поздрави тренировката ти",
+    comment: "{{username}} коментира тренировката ти",
+  },
   goals: {
     perWeek: "На седмица",
     perMonth: "На месец",

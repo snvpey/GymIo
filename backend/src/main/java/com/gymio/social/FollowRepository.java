@@ -53,4 +53,7 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
             @Param("accepted") FollowStatus accepted,
             @Param("pending") FollowStatus pending,
             @Param("now") Instant now);
+
+    /** GYM-200: follow requests received and not answered yet, most recent first. */
+    List<Follow> findByFollowedIdAndStatusOrderByCreatedAtDesc(UUID followedId, FollowStatus status);
 }

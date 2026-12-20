@@ -50,4 +50,8 @@ public class SessionKudos {
     public UUID getUserId() {
         return userId;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

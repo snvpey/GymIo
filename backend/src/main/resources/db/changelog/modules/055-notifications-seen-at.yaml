@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 055-notifications-seen-at
+      author: gymio
+      comment: >
+        Notifications dans l'app (GYM-200) : date à laquelle l'utilisateur a ouvert sa liste de
+        notifications pour la dernière fois. Ce qui est arrivé après compte comme non lu (pastille
+        de l'en-tête de l'Accueil). Les notifications elles-mêmes ne sont pas stockées : elles
+        sont lues dans les abonnements, demandes, bravos et commentaires existants. Vide tant que
+        la liste n'a jamais été ouverte.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: notifications_seen_at
+                  type: timestamp with time zone
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: notifications_seen_at
