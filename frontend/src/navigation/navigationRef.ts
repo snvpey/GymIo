@@ -1,4 +1,5 @@
 import { CommonActions, createNavigationContainerRef } from "@react-navigation/native";
+import type { WorkoutsIntent } from "@/workouts/workoutsSections";
 
 /**
  * Lets components rendered OUTSIDE the navigator tree (the WorkoutInProgressBanner floats above
@@ -15,8 +16,8 @@ export function navigateToSession(sessionId: string): void {
   }
 }
 
-/** GYM-149: empty states point to the Workouts tab (optionally straight to "Exemples"). */
-export function navigateToWorkouts(intent?: "examples" | "create" | "builder"): void {
+/** GYM-149: empty states point to the Workouts tab (optionally straight to a section or mode). */
+export function navigateToWorkouts(intent?: WorkoutsIntent): void {
   if (navigationRef.isReady()) {
     navigationRef.dispatch(CommonActions.navigate({ name: "Workouts", params: intent ? { intent } : undefined }));
   }

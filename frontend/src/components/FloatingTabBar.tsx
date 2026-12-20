@@ -6,23 +6,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { SHADOW_COLOR } from "@/theme/fixedColors";
+import { mainTabIcon } from "@/navigation/mainTabs";
 
 const BAR_PADDING = spacing.sm;
-
-const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Home: "home",
-  Workouts: "barbell",
-  Exercises: "fitness",
-  Performance: "bar-chart",
-  Profile: "person",
-};
-const TAB_ICONS_OUTLINE: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Home: "home-outline",
-  Workouts: "barbell-outline",
-  Exercises: "fitness-outline",
-  Performance: "bar-chart-outline",
-  Profile: "person-outline",
-};
 
 /**
  * Extra bottom clearance a screen's scrollable content needs to fully clear the floating bar
@@ -42,7 +28,7 @@ export const FLOATING_TAB_BAR_CLEARANCE = FLOATING_TAB_BAR_HEIGHT + spacing.md +
  * A screen with its own full-width mode (an edit form, a live session, the builder wizard) can
  * hide this bar entirely — instead of needing bottom clearance of its own — by calling
  * `navigation.setOptions({ tabBarStyle: { display: "none" } })` for that mode; see
- * WorkoutsScreen/ExercisesScreen for the pattern.
+ * WorkoutsScreen for the pattern.
  */
 export function FloatingTabBar({ state, descriptors, navigation, position }: MaterialTopTabBarProps) {
   const { tokens, previewColors } = useTheme();
@@ -92,7 +78,7 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
           const { options } = descriptors[route.key];
           const label = (options.title ?? route.name) as string;
           const focused = state.index === index;
-          const iconName = focused ? TAB_ICONS[route.name] : TAB_ICONS_OUTLINE[route.name];
+          const iconName = mainTabIcon(route.name, focused);
           const color = focused ? tokens.textPrimary : tokens.textSecondary;
 
           const onPress = () => {
