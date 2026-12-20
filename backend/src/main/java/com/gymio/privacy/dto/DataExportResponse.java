@@ -6,6 +6,7 @@ import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SessionSummaryResponse;
 import com.gymio.social.dto.SocialExportResponse;
 import com.gymio.user.dto.BodyMeasurementResponse;
+import com.gymio.user.dto.SessionGoalsResponse;
 import com.gymio.user.dto.UserProfileResponse;
 import com.gymio.workout.dto.WorkoutSummaryResponse;
 import java.time.Instant;
@@ -22,6 +23,9 @@ import java.util.function.UnaryOperator;
  *
  * <p>formatVersion 3 (GYM-178) adds {@code social}: public profile settings, follows, requests,
  * blocks, shared sessions, kudos given, comments written and reports sent.
+ *
+ * <p>formatVersion 4 (GYM-212) adds {@code goals}: sessions per week, month and year, null when
+ * not set.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -35,9 +39,10 @@ public record DataExportResponse(
         List<ExportedMediaResponse> media,
         List<ConsentResponse> consents,
         SocialExportResponse social,
+        SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 3;
+    public static final int FORMAT_VERSION = 4;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -53,6 +58,7 @@ public record DataExportResponse(
                 media.stream().map(item -> item.withUrl(mapper)).toList(),
                 consents,
                 social,
+                goals,
                 exportedAt);
     }
 }

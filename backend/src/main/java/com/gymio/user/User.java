@@ -136,6 +136,16 @@ public class User {
     @Column(name = "share_sessions_by_default", nullable = false)
     private boolean shareSessionsByDefault;
 
+    /** Session goals (GYM-212), each optional: null means no goal. */
+    @Column(name = "goal_sessions_per_week")
+    private Integer goalSessionsPerWeek;
+
+    @Column(name = "goal_sessions_per_month")
+    private Integer goalSessionsPerMonth;
+
+    @Column(name = "goal_sessions_per_year")
+    private Integer goalSessionsPerYear;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -375,6 +385,24 @@ public class User {
 
     public void setShareSessionsByDefault(boolean shareSessionsByDefault) {
         this.shareSessionsByDefault = shareSessionsByDefault;
+    }
+
+    public Integer getGoalSessionsPerWeek() {
+        return goalSessionsPerWeek;
+    }
+
+    public Integer getGoalSessionsPerMonth() {
+        return goalSessionsPerMonth;
+    }
+
+    public Integer getGoalSessionsPerYear() {
+        return goalSessionsPerYear;
+    }
+
+    public void setSessionGoals(Integer perWeek, Integer perMonth, Integer perYear) {
+        this.goalSessionsPerWeek = perWeek;
+        this.goalSessionsPerMonth = perMonth;
+        this.goalSessionsPerYear = perYear;
     }
 
     public boolean isProfileComplete() {

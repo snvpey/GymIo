@@ -87,6 +87,7 @@ public class DataExportService {
                 media(profile, customExercises),
                 consentRepository.findByUserId(userId).stream().map(ConsentResponse::from).toList(),
                 socialDataExportService.export(userId),
+                userService.getSessionGoals(userId),
                 Instant.now());
     }
 

@@ -8,6 +8,8 @@ import com.gymio.common.enums.ExperienceLevel;
 import com.gymio.common.enums.Sex;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
+import com.gymio.user.dto.SessionGoalsRequest;
+import com.gymio.user.dto.SessionGoalsResponse;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
 import java.math.BigDecimal;
@@ -195,6 +197,50 @@ class UserControllerTest {
 
         assertThat(profileB.getBody().displayName()).isEqualTo("Jack");
         assertThat(profileB.getBody().email()).isEqualTo("jack@example.com");
+    }
+
+    @Test
+    void sessionGoals_areOptional_readAndReplaced() {
+        String token = registerAndGetToken("kate@example.com", "Kate");
+
+        SessionGoalsResponse none = restTemplate
+                .exchange(url("/api/users/me/goals"), HttpMethod.GET, authorized(token), SessionGoalsResponse.class)
+                .getBody();
+        assertThat(none.sessionsPerWeek()).isNull();
+        assertThat(none.sessionsPerMonth()).isNull();
+        assertThat(none.sessionsPerYear()).isNull();
+
+        ResponseEntity<SessionGoalsResponse> saved = restTemplate.exchange(
+                url("/api/users/me/goals"),
+                HttpMethod.PUT,
+                authorized(token, new SessionGoalsRequest(3, null, 150)),
+                SessionGoalsResponse.class);
+        assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(saved.getBody()).isEqualTo(new SessionGoalsResponse(3, null, 150));
+
+        // The request replaces all three goals: a null one is removed.
+        restTemplate.exchange(
+                url("/api/users/me/goals"),
+                HttpMethod.PUT,
+                authorized(token, new SessionGoalsRequest(null, 12, null)),
+                SessionGoalsResponse.class);
+        SessionGoalsResponse replaced = restTemplate
+                .exchange(url("/api/users/me/goals"), HttpMethod.GET, authorized(token), SessionGoalsResponse.class)
+                .getBody();
+        assertThat(replaced).isEqualTo(new SessionGoalsResponse(null, 12, null));
+    }
+
+    @Test
+    void sessionGoals_rejectOutOfRangeValues() {
+        String token = registerAndGetToken("liam@example.com", "Liam");
+
+        ResponseEntity<String> zero = restTemplate.exchange(
+                url("/api/users/me/goals"), HttpMethod.PUT, authorized(token, new SessionGoalsRequest(0, null, null)), String.class);
+        ResponseEntity<String> tooMany = restTemplate.exchange(
+                url("/api/users/me/goals"), HttpMethod.PUT, authorized(token, new SessionGoalsRequest(15, null, null)), String.class);
+
+        assertThat(zero.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(tooMany.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     private String registerAndGetToken(String email, String displayName) {

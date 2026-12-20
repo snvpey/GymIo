@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 052-user-session-goals
+      author: gymio
+      comment: >
+        Objectifs de séances (GYM-212) : séances par semaine, par mois et par an, chacun
+        facultatif (NULL = pas d'objectif). Fixés à l'onboarding ou depuis Progrès, inclus dans
+        l'export RGPD.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: goal_sessions_per_week
+                  type: integer
+              - column:
+                  name: goal_sessions_per_month
+                  type: integer
+              - column:
+                  name: goal_sessions_per_year
+                  type: integer
+        - sql:
+            sql: >
+              ALTER TABLE users ADD CONSTRAINT ck_users_goal_week CHECK (goal_sessions_per_week IS NULL OR goal_sessions_per_week BETWEEN 1 AND 14);
+              ALTER TABLE users ADD CONSTRAINT ck_users_goal_month CHECK (goal_sessions_per_month IS NULL OR goal_sessions_per_month BETWEEN 1 AND 62);
+              ALTER TABLE users ADD CONSTRAINT ck_users_goal_year CHECK (goal_sessions_per_year IS NULL OR goal_sessions_per_year BETWEEN 1 AND 400);
+      rollback:
+        - sql:
+            sql: >
+              ALTER TABLE users DROP CONSTRAINT IF EXISTS ck_users_goal_week;
+              ALTER TABLE users DROP CONSTRAINT IF EXISTS ck_users_goal_month;
+              ALTER TABLE users DROP CONSTRAINT IF EXISTS ck_users_goal_year;
+        - dropColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: goal_sessions_per_week
+              - column:
+                  name: goal_sessions_per_month
+              - column:
+                  name: goal_sessions_per_year

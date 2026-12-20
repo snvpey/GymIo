@@ -8,6 +8,8 @@ import com.gymio.privacy.ConsentRepository;
 import com.gymio.privacy.ConsentTypes;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
+import com.gymio.user.dto.SessionGoalsRequest;
+import com.gymio.user.dto.SessionGoalsResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
@@ -182,6 +184,25 @@ public class UserService {
         return bodyMeasurementRepository
                 .findByUserIdOrderByMeasuredAtDesc(userId, pageable)
                 .map(BodyMeasurementResponse::from);
+    }
+
+    /** Session goals of the user (GYM-212). */
+    @Transactional(readOnly = true)
+    public SessionGoalsResponse getSessionGoals(UUID userId) {
+        return toGoalsResponse(requireUser(userId));
+    }
+
+    /** Replaces the three session goals; a null goal is removed (GYM-212). */
+    @Transactional
+    public SessionGoalsResponse updateSessionGoals(UUID userId, SessionGoalsRequest request) {
+        User user = requireUser(userId);
+        user.setSessionGoals(request.sessionsPerWeek(), request.sessionsPerMonth(), request.sessionsPerYear());
+        return toGoalsResponse(user);
+    }
+
+    private static SessionGoalsResponse toGoalsResponse(User user) {
+        return new SessionGoalsResponse(
+                user.getGoalSessionsPerWeek(), user.getGoalSessionsPerMonth(), user.getGoalSessionsPerYear());
     }
 
     private User requireUser(UUID userId) {

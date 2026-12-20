@@ -16,6 +16,8 @@ import { isValidPastDate } from "@/utils/validators";
 import { useAuthStore } from "./useAuthStore";
 import { accountErrorMessage } from "./accountErrors";
 import { clearOnboardingProgress, loadOnboardingProgress, saveOnboardingProgress } from "./onboardingProgress";
+import { NO_GOALS, SessionGoals, hasAnyGoal } from "@/goals/sessionGoals";
+import { SessionGoalsEditor } from "@/goals/SessionGoalsEditor";
 import {
   AuthChoiceRow,
   AuthField,
@@ -32,7 +34,7 @@ import {
  * Each step is saved on the device, so leaving the app reopens it on the same step. The names
  * Apple or Google returned at the first sign-in (kept by the backend) prefill the identity step.
  *
- * Steps: user name, identity, birth date, measurements, level.
+ * Steps: user name, identity, birth date, measurements, level, session goals (optional, GYM-212).
  */
 
 export type OnboardingForm = {
@@ -45,6 +47,7 @@ export type OnboardingForm = {
   heightCm: string;
   bodyDataConsent: boolean;
   declaredLevel: ExperienceLevel | null;
+  goals: SessionGoals;
 };
 
 const INITIAL_FORM: OnboardingForm = {
@@ -57,9 +60,10 @@ const INITIAL_FORM: OnboardingForm = {
   heightCm: "",
   bodyDataConsent: false,
   declaredLevel: null,
+  goals: NO_GOALS,
 };
 
-const STEP_COUNT = 5;
+const STEP_COUNT = 6;
 const LAST_STEP = STEP_COUNT - 1;
 
 function toNumber(text: string): number | null {
@@ -139,10 +143,16 @@ export function OnboardingScreen() {
 
   const goBack = () => goToStep(Math.max(0, step - 1), -1);
 
-  const submit = async () => {
+  /** `withGoals` false: "Passer" on the goals step, nothing is saved for the goals. */
+  const submit = async (withGoals = true) => {
     setError(null);
     setSubmitting(true);
     try {
+      // GYM-212: optional, and never a reason to block the end of the onboarding (they can be set
+      // again from Progrès).
+      if (withGoals && hasAnyGoal(form.goals)) {
+        await userService.updateSessionGoals(form.goals).catch(() => undefined);
+      }
       await completeOnboarding({
         displayName: form.displayName.trim(),
         firstName: form.firstName.trim() || null,
@@ -178,6 +188,7 @@ export function OnboardingScreen() {
     { title: t("auth.registerStep3Title"), description: t("auth.registerStep3Description") },
     { title: t("auth.registerStep4Title"), description: t("auth.registerStep4Description") },
     { title: t("auth.registerStep5Title"), description: t("auth.registerStep5Description") },
+    { title: t("auth.registerStep6Title"), description: t("auth.registerStep6Description") },
   ][step];
 
   const primaryDisabled =
@@ -362,6 +373,10 @@ export function OnboardingScreen() {
               </View>
             )}
 
+            {step === 5 && (
+              <SessionGoalsEditor goals={form.goals} onChange={(goals) => setForm((c) => ({ ...c, goals }))} />
+            )}
+
             {submitting && (
               <View style={styles.savingRow}>
                 <ActivityIndicator color={tokens.textSecondary} />
@@ -381,6 +396,18 @@ export function OnboardingScreen() {
             onPrimaryPress={goNext}
             primaryDisabled={primaryDisabled}
           />
+          {/* GYM-212: the goals are optional, "Passer" ends the onboarding without them. */}
+          {step === LAST_STEP && (
+            <Pressable
+              testID="onboarding-skip-goals"
+              onPress={() => void submit(false)}
+              disabled={submitting}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={{ alignItems: "center" }}>
+              <Text style={{ color: tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>{t("auth.skip")}</Text>
+            </Pressable>
+          )}
           {/* Wrong Apple or Google account picked: the only way out of the onboarding. */}
           {step === 0 && (
             <Pressable onPress={logout} hitSlop={8} style={{ alignItems: "center" }}>

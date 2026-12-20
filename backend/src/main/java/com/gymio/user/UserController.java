@@ -4,6 +4,8 @@ import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.media.MediaUrlSigner;
 import com.gymio.user.dto.BodyMeasurementRequest;
 import com.gymio.user.dto.BodyMeasurementResponse;
+import com.gymio.user.dto.SessionGoalsRequest;
+import com.gymio.user.dto.SessionGoalsResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
@@ -50,6 +52,18 @@ public class UserController {
     public UserProfileResponse updateAvatar(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody UpdateAvatarRequest request) {
         return userService.updateAvatar(authenticatedUser.id(), request).withAvatarUrl(mediaUrlSigner::toClientUrl);
+    }
+
+    /** Session goals per week, month and year, each optional (GYM-212). */
+    @GetMapping("/goals")
+    public SessionGoalsResponse getSessionGoals(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return userService.getSessionGoals(authenticatedUser.id());
+    }
+
+    @PutMapping("/goals")
+    public SessionGoalsResponse updateSessionGoals(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody SessionGoalsRequest request) {
+        return userService.updateSessionGoals(authenticatedUser.id(), request);
     }
 
     @PostMapping("/body-measurements")
