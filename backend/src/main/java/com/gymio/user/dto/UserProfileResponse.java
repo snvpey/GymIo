@@ -19,12 +19,14 @@ public record UserProfileResponse(
         ExperienceLevel calculatedLevel,
         BigDecimal latestWeightKg,
         BigDecimal latestHeightCm,
-        String avatarUrl) {
+        String avatarUrl,
+        /** GYM-218: short public text of the profile, null when not written. */
+        String bio) {
 
     /** Copy with {@code avatarUrl} mapped, used to sign the avatar URL (KAN-107). */
     public UserProfileResponse withAvatarUrl(UnaryOperator<String> mapper) {
         return new UserProfileResponse(
                 id, email, displayName, firstName, lastName, birthDate, sex, declaredLevel, calculatedLevel,
-                latestWeightKg, latestHeightCm, mapper.apply(avatarUrl));
+                latestWeightKg, latestHeightCm, mapper.apply(avatarUrl), bio);
     }
 }

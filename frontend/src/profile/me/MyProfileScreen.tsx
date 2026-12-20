@@ -18,12 +18,15 @@ import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard"
 import type { ConnectionsTab } from "@/profile/social/SocialConnectionsScreen";
 import { followChange } from "./followStats";
 import { MyPostsSection } from "@/profile/posts/MyPostsSection";
+import { BioEditorSheet } from "./BioEditorSheet";
+import { MySharedSessionsSection } from "./MySharedSessionsSection";
 
 const AVATAR_SIZE = 88;
 
 /**
  * Profil tab (GYM-214): the view others have of oneself. Photo, user name, followers and follows
  * with their change over the last 7 days, and buttons that help fill it in (photo, edit, share).
+ * GYM-218 adds the bio, then the user's posts and shared sessions under the header.
  * The account settings themselves are in the Réglages tab (GYM-213).
  */
 export function MyProfileScreen() {
@@ -32,6 +35,7 @@ export function MyProfileScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [bioOpen, setBioOpen] = useState(false);
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const statsQuery = useQuery({ queryKey: ["social", "stats"], queryFn: socialService.getFollowStats });
@@ -102,6 +106,31 @@ export function MyProfileScreen() {
             </View>
           </View>
 
+          {profile &&
+            (profile.bio ? (
+              <View style={styles.bio}>
+                <Text testID="my-profile-bio" style={{ color: tokens.textPrimary, ...typography.callout }}>
+                  {profile.bio}
+                </Text>
+                <Button
+                  testID="my-profile-edit-bio"
+                  compact
+                  variant="plain"
+                  label={t("myProfile.editBio")}
+                  onPress={() => setBioOpen(true)}
+                  style={styles.bioEdit}
+                />
+              </View>
+            ) : (
+              <Button
+                testID="my-profile-write-bio"
+                compact
+                variant="secondary"
+                label={t("myProfile.writeBio")}
+                onPress={() => setBioOpen(true)}
+              />
+            ))}
+
           <View style={[styles.statsRow, { borderTopColor: tokens.separator }]}>
             <FollowStat
               testID="my-profile-followers"
@@ -139,6 +168,7 @@ export function MyProfileScreen() {
         </View>
 
         {username !== "" && <MyPostsSection username={username} />}
+        {username !== "" && <MySharedSessionsSection username={username} />}
 
         <Text style={[styles.sectionTitle, { color: tokens.textSecondary }]}>{t("myProfile.completeTitle")}</Text>
         <View style={[styles.card, styles.prompts, { backgroundColor: tokens.surface }]}>
@@ -162,6 +192,7 @@ export function MyProfileScreen() {
       </ScrollView>
 
       {profile && <AvatarPickerSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} profile={profile} />}
+      {profile && <BioEditorSheet visible={bioOpen} bio={profile.bio ?? null} onClose={() => setBioOpen(false)} />}
     </View>
   );
 }
@@ -255,6 +286,8 @@ const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   identityText: { flex: 1, gap: spacing.xs },
   visibility: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  bio: { gap: spacing.xs },
+  bioEdit: { alignSelf: "flex-start" },
   avatarSkeleton: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 },
   nameSkeleton: { width: 140, height: 22, borderRadius: radius.sm },
   statsRow: { flexDirection: "row", alignItems: "stretch", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md },

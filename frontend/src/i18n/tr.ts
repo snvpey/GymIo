@@ -441,6 +441,16 @@ export default {
     completeTitle: "Profilini tamamla",
     addPhoto: "Fotoğraf ekle",
     findAccounts: "Takip edilecek hesaplar bul",
+    writeBio: "Biyografi yaz",
+    editBio: "Biyografiyi düzenle",
+    bioTitle: "Biyografin",
+    bioPlaceholder: "Ne çalıştığın, hedeflerin, salonun…",
+    bioHint: "{{count}}/{{max}} karakter, profilinde görünür.",
+    bioSave: "Kaydet",
+    bioError: "Biyografi kaydedilmedi, tekrar dene.",
+    sharedSessions: "Paylaştığım antrenmanlar",
+    sharedSessionsEmpty: "Henüz antrenman paylaşmadın.",
+    seeAll: "Tümünü gör",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

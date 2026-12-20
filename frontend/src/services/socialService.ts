@@ -70,6 +70,8 @@ export interface PublicProfile {
   following?: number | null;
   evolution?: PublicWeek[] | null;
   badges?: PublicBadge[] | null;
+  /** GYM-218: null when not written or while the content is locked. */
+  bio?: string | null;
 }
 
 /** Same rule as the backend: shorter queries find nothing, so they are not even sent. */

@@ -13,6 +13,8 @@ import java.util.function.UnaryOperator;
  * <p>GYM-210 adds the follower and follow counts, the {@code evolution} of the last 12 weeks
  * (sessions and duration) and the unlocked {@code badges}, both only when the owner shows their
  * sessions, all null while the content is locked.
+ *
+ * <p>GYM-218 adds the {@code bio}, null when not written or while the content is locked.
  */
 public record PublicProfileResponse(
         String username,
@@ -26,13 +28,14 @@ public record PublicProfileResponse(
         Long followers,
         Long following,
         List<PublicWeekResponse> evolution,
-        List<PublicBadgeResponse> badges) {
+        List<PublicBadgeResponse> badges,
+        String bio) {
 
     /** What a locked profile shows: user name and avatar only. */
     public static PublicProfileResponse locked(
             String username, String avatarUrl, boolean publicProfile, ViewerRelation relation) {
         return new PublicProfileResponse(
-                username, avatarUrl, publicProfile, false, relation, null, null, null, null, null, null, null);
+                username, avatarUrl, publicProfile, false, relation, null, null, null, null, null, null, null, null);
     }
 
     public PublicProfileResponse withAvatarUrl(UnaryOperator<String> mapper) {
@@ -48,6 +51,7 @@ public record PublicProfileResponse(
                 followers,
                 following,
                 evolution,
-                badges);
+                badges,
+                bio);
     }
 }

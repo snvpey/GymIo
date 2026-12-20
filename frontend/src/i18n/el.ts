@@ -441,6 +441,16 @@ export default {
     completeTitle: "Συμπλήρωσε το προφίλ σου",
     addPhoto: "Προσθήκη φωτογραφίας",
     findAccounts: "Βρες λογαριασμούς για να ακολουθήσεις",
+    writeBio: "Γράψε βιογραφικό",
+    editBio: "Επεξεργασία βιογραφικού",
+    bioTitle: "Το βιογραφικό σου",
+    bioPlaceholder: "Τι προπονείς, οι στόχοι σου, το γυμναστήριό σου…",
+    bioHint: "{{count}}/{{max}} χαρακτήρες, εμφανίζεται στο προφίλ σου.",
+    bioSave: "Αποθήκευση",
+    bioError: "Το βιογραφικό δεν αποθηκεύτηκε, δοκίμασε ξανά.",
+    sharedSessions: "Οι κοινοποιημένες προπονήσεις μου",
+    sharedSessionsEmpty: "Δεν έχεις κοινοποιήσει ακόμα προπόνηση.",
+    seeAll: "Δες όλες",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

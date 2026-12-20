@@ -34,6 +34,8 @@ import java.util.function.UnaryOperator;
  *
  * <p>formatVersion 7 (GYM-208) adds {@code sessionDetails[].photoUrl}, the photo taken at the end
  * of a session (signed), and lists those photos in {@code media} with the usage SESSION_PHOTO.
+ *
+ * <p>formatVersion 8 (GYM-218) adds {@code profile.bio}, the short public text of the profile.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -50,7 +52,7 @@ public record DataExportResponse(
         SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 7;
+    public static final int FORMAT_VERSION = 8;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {

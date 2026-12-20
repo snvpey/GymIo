@@ -95,6 +95,20 @@ class PublicProfileControllerTest {
     }
 
     @Test
+    void bio_isShownWithTheContent_andHiddenOnALockedProfile() {
+        String ownerToken = registerAndGetToken("bianca@example.com", "Bianca");
+        String viewerToken = registerAndGetToken("carlo@example.com", "Carlo");
+        restTemplate.exchange(
+                url("/api/users/me/bio"), HttpMethod.PUT, authorized(ownerToken, Map.of("bio", "Jambes le lundi.")), String.class);
+
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(false, true, true, true, false));
+        assertThat(getProfileAsMap(viewerToken, "Bianca").getBody().get("bio")).isNull();
+
+        updateSettings(ownerToken, new PublicProfileSettingsRequest(true, true, true, true, false));
+        assertThat(getProfileAsMap(viewerToken, "Bianca").getBody()).containsEntry("bio", "Jambes le lundi.");
+    }
+
+    @Test
     void publicProfile_showsOnlyTheTickedItems() {
         String ownerToken = registerAndGetToken("quentin@example.com", "Quentin");
         String viewerToken = registerAndGetToken("rose@example.com", "Rose");
