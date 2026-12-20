@@ -1,6 +1,7 @@
-// GYM-209: finishing a session first plays the celebration, then shows the recap.
+// GYM-209: finishing a session first plays the celebration, then GYM-208's optional photo, then
+// shows the recap.
 import React from "react";
-import { act, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/i18n";
 import { ThemeProvider } from "@/theme/ThemeProvider";
@@ -22,7 +23,7 @@ describe("SessionFinishedFlow (GYM-209)", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it("celebrates first, then shows the recap", () => {
+  it("celebrates first, offers the photo, then shows the recap", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     const screen = render(
       <QueryClientProvider client={client}>
@@ -40,6 +41,9 @@ describe("SessionFinishedFlow (GYM-209)", () => {
     expect(screen.queryByTestId("session-finished")).toBeNull();
     act(() => jest.advanceTimersByTime(CELEBRATION_DURATION_MS + 50));
     expect(screen.queryByTestId("celebration")).toBeNull();
+    expect(screen.getByTestId("session-photo-step")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("session-photo-skip"));
     expect(screen.getByTestId("session-finished")).toBeTruthy();
+    expect(screen.queryByTestId("session-finished-photo")).toBeNull();
   });
 });

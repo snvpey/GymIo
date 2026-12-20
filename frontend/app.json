@@ -29,7 +29,7 @@
         "expo-image-picker",
         {
           "photosPermission": "GymIo accède à tes photos pour que tu choisisses ta photo de profil et les photos ou vidéos de tes exercices.",
-          "cameraPermission": "GymIo utilise l'appareil photo pour que tu prennes ta photo de profil."
+          "cameraPermission": "GymIo utilise l'appareil photo pour que tu prennes ta photo de profil et, si tu le veux, une photo à la fin de ta séance."
         }
       ],
       "expo-video",

@@ -1,3 +1,4 @@
+import { resolveOptionalMediaUrl } from "./mediaService";
 import type { WeeklyProgress } from "@/performance/progress/weeklyProgress";
 import { apiClient } from "./apiClient";
 
@@ -62,6 +63,8 @@ export interface SessionSummary {
 export interface SessionDetail extends SessionSummary {
   exercises: SessionExercise[];
   estimatedCalories?: number | null;
+  /** GYM-208: photo taken at the end of the session, null without one. */
+  photoUrl?: string | null;
 }
 
 // KAN-62: estimated calories over a period (inclusive yyyy-MM-dd bounds, UTC days).
@@ -110,6 +113,11 @@ export const sessionService = {
     apiClient.get<Page<SessionSummary>>("/workout-sessions?size=1").then((page) => page.totalElements),
   getDetail: (id: string) => apiClient.get<SessionDetail>(`/workout-sessions/${id}`),
   complete: (id: string) => apiClient.put<SessionDetail>(`/workout-sessions/${id}/complete`, {}),
+  // GYM-208: photo of a finished session (URL from mediaService.upload), null removes it.
+  setPhoto: (id: string, photoUrl: string | null) =>
+    apiClient
+      .put<{ sessionId: string; photoUrl: string | null }>(`/workout-sessions/${id}/photo`, { photoUrl })
+      .then((result) => ({ ...result, photoUrl: resolveOptionalMediaUrl(result.photoUrl) })),
   cancel: (id: string) => apiClient.put<SessionDetail>(`/workout-sessions/${id}/cancel`, {}),
   remove: (id: string) => apiClient.delete<void>(`/workout-sessions/${id}`),
   // "exclure des statistiques" from a day-detail card (item 15) - keeps the session and its

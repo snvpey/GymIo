@@ -117,6 +117,13 @@ export interface FeedItem {
   commentsCount: number;
   /** The viewer's own session (shown in their feed so they can read and moderate its comments). */
   mine: boolean;
+  /** GYM-208: photo taken at the end of the session, null without one. Absent on older backends. */
+  photoUrl?: string | null;
+}
+
+/** Signed relative media paths of a feed session made absolute (avatar, session photo). */
+function withResolvedFeedMedia(item: FeedItem): FeedItem {
+  return { ...item, avatarUrl: resolveOptionalMediaUrl(item.avatarUrl), photoUrl: resolveOptionalMediaUrl(item.photoUrl) };
 }
 
 /** A comment as the viewer sees it (GYM-168). */
@@ -185,7 +192,7 @@ export const socialService = {
       .get<FeedPage>(`/profiles/activities?${byUsername(username)}&page=${page}&size=${size}`)
       .then((feed) => ({
         ...feed,
-        content: feed.content.map((item) => ({ ...item, avatarUrl: resolveOptionalMediaUrl(item.avatarUrl) })),
+        content: feed.content.map(withResolvedFeedMedia),
       })),
   /** GYM-210: reports a profile, from the « ... » menu. */
   reportProfile: (username: string, reason?: string) =>
@@ -214,7 +221,7 @@ export const socialService = {
   getFeed: (page = 0, size = FEED_PAGE_SIZE) =>
     apiClient.get<FeedPage>(`/social/feed?page=${page}&size=${size}`).then((feed) => ({
       ...feed,
-      content: feed.content.map((item) => ({ ...item, avatarUrl: resolveOptionalMediaUrl(item.avatarUrl) })),
+      content: feed.content.map(withResolvedFeedMedia),
     })),
   // GYM-201: home feed, sessions and posts mixed, paged by a time cursor.
   getHomeFeed: (before: string | null, size = FEED_PAGE_SIZE) =>
@@ -224,7 +231,7 @@ export const socialService = {
         ...page,
         items: page.items.map((item) =>
           item.kind === "SESSION"
-            ? { ...item, session: { ...item.session, avatarUrl: resolveOptionalMediaUrl(item.session.avatarUrl) } }
+            ? { ...item, session: withResolvedFeedMedia(item.session) }
             : {
                 ...item,
                 post: {

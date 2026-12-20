@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -75,6 +75,17 @@ export function FeedCard({
       </Pressable>
 
       <Text style={[styles.workout, { color: tokens.textPrimary }]}>{item.workoutName}</Text>
+
+      {/* GYM-208: the photo taken at the end of the session (the feed only lists shared sessions). */}
+      {item.photoUrl ? (
+        <Image
+          testID={`feed-item-photo-${item.sessionId}`}
+          source={{ uri: item.photoUrl }}
+          style={[styles.photo, { backgroundColor: tokens.surfaceSecondary }]}
+          resizeMode="cover"
+          accessibilityLabel={t("session.photo.previewLabel")}
+        />
+      ) : null}
 
       <View style={styles.stats}>
         {feedStats(item).map((stat) => (
@@ -161,6 +172,7 @@ const styles = StyleSheet.create({
   username: { ...typography.callout, fontWeight: "600" },
   date: { ...typography.footnote },
   workout: { ...typography.headline },
+  photo: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md },
   stats: { flexDirection: "row", gap: spacing.xl },
   stat: { gap: 2 },
   statValue: { ...typography.headline, fontVariant: ["tabular-nums"] },

@@ -28,6 +28,11 @@ public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, 
             "select s.id from WorkoutSession s where s.user.id = :userId and s.shared = true order by s.startedAt")
     List<UUID> findIdsByUserIdAndSharedTrue(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
+    /** Photos of the user's sessions (GYM-208), for the account deletion. */
+    @org.springframework.data.jpa.repository.Query(
+            "select s.photoUrl from WorkoutSession s where s.user.id = :userId and s.photoUrl is not null")
+    List<String> findPhotoUrlsByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
+
     /** Activity feed (GYM-167): shared sessions with the given status of the given users. */
     Page<WorkoutSession> findByUser_IdInAndStatusAndSharedTrue(
             java.util.Collection<UUID> userIds, SessionStatus status, Pageable pageable);

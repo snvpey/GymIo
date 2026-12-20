@@ -13,6 +13,8 @@ import java.util.function.UnaryOperator;
  * comment counts come with GYM-168; {@code mine} marks the viewer's own sessions.
  * {@code recordsBrokenCodes} (GYM-190) holds the exercise codes of {@code recordsBroken}, in the
  * same order, null for an exercise without code, so the app can translate the names.
+ * {@code photoUrl} (GYM-208): the photo taken at the end of the session, null when there is none;
+ * the feed only lists shared sessions, so it is only seen when the owner shared the session.
  */
 public record FeedItemResponse(
         UUID sessionId,
@@ -30,8 +32,10 @@ public record FeedItemResponse(
         long kudosCount,
         boolean viewerGaveKudos,
         long commentsCount,
-        boolean mine) {
+        boolean mine,
+        String photoUrl) {
 
+    /** Signs the avatar and the session photo (the name predates the photo). */
     public FeedItemResponse withAvatarUrl(UnaryOperator<String> mapper) {
         return new FeedItemResponse(
                 sessionId,
@@ -49,6 +53,7 @@ public record FeedItemResponse(
                 kudosCount,
                 viewerGaveKudos,
                 commentsCount,
-                mine);
+                mine,
+                photoUrl == null ? null : mapper.apply(photoUrl));
     }
 }

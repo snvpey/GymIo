@@ -11,6 +11,7 @@ import com.gymio.privacy.dto.ConsentResponse;
 import com.gymio.privacy.dto.DataExportResponse;
 import com.gymio.privacy.dto.ExportedMediaResponse;
 import com.gymio.session.WorkoutSessionService;
+import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.user.UserService;
 import com.gymio.user.dto.UserProfileResponse;
 import com.gymio.social.SocialDataExportService;
@@ -33,6 +34,7 @@ public class DataExportService {
 
     static final String AVATAR = "AVATAR";
     static final String EXERCISE_PHOTO = "EXERCISE_PHOTO";
+    static final String SESSION_PHOTO = "SESSION_PHOTO";
     static final String EXERCISE_VIDEO = "EXERCISE_VIDEO";
 
     private final UserService userService;
@@ -75,6 +77,8 @@ public class DataExportService {
                 .map(exercise -> exerciseService.getDetail(userId, exercise.getId()))
                 .toList();
 
+        List<SessionDetailResponse> sessionDetails = workoutSessionService.listDetails(userId);
+
         return new DataExportResponse(
                 DataExportResponse.FORMAT_VERSION,
                 profile,
@@ -82,21 +86,26 @@ public class DataExportService {
                 physicalConstraintService.storedBodyAreas(userId),
                 workoutService.list(userId, Pageable.unpaged()).getContent(),
                 workoutSessionService.list(userId, Pageable.unpaged()).getContent(),
-                workoutSessionService.listDetails(userId),
+                sessionDetails,
                 customExercises,
-                media(profile, customExercises),
+                media(profile, customExercises, sessionDetails),
                 consentRepository.findByUserId(userId).stream().map(ConsentResponse::from).toList(),
                 socialDataExportService.export(userId),
                 userService.getSessionGoals(userId),
                 Instant.now());
     }
 
-    private List<ExportedMediaResponse> media(UserProfileResponse profile, List<ExerciseDetailResponse> customExercises) {
+    private List<ExportedMediaResponse> media(
+            UserProfileResponse profile, List<ExerciseDetailResponse> customExercises, List<SessionDetailResponse> sessions) {
         List<ExportedMediaResponse> media = new ArrayList<>();
         addIfLocal(media, profile.avatarUrl(), AVATAR, null);
         for (ExerciseDetailResponse exercise : customExercises) {
             addIfLocal(media, exercise.photoUrl(), EXERCISE_PHOTO, exercise.id());
             addIfLocal(media, exercise.videoUrl(), EXERCISE_VIDEO, exercise.id());
+        }
+        // GYM-208: the session is found through sessionDetails[].photoUrl, exerciseId stays null.
+        for (SessionDetailResponse session : sessions) {
+            addIfLocal(media, session.photoUrl(), SESSION_PHOTO, null);
         }
         return media;
     }

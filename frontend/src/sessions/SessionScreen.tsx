@@ -26,6 +26,7 @@ import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { CelebrationOverlay } from "@/components/motion/CelebrationOverlay";
+import { SessionPhotoStep } from "@/sessions/SessionPhotoStep";
 import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
 import i18n from "@/i18n";
 import { formatDecimal } from "@/utils/format";
@@ -428,21 +429,39 @@ function ShareSessionToggle({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** GYM-209: the celebration plays once per finished session, then the recap. */
-export function SessionFinishedFlow(props: React.ComponentProps<typeof SessionFinishedView>) {
-  const [celebrating, setCelebrating] = useState(true);
-  if (celebrating) return <CelebrationOverlay onDone={() => setCelebrating(false)} />;
-  return <SessionFinishedView {...props} />;
+/**
+ * GYM-209: the celebration plays once per finished session, then GYM-208's optional photo, then
+ * the recap (with the photo when one was kept).
+ */
+export function SessionFinishedFlow(props: Omit<React.ComponentProps<typeof SessionFinishedView>, "photoUrl">) {
+  const [stage, setStage] = useState<"celebration" | "photo" | "recap">("celebration");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  if (stage === "celebration") return <CelebrationOverlay onDone={() => setStage("photo")} />;
+  if (stage === "photo") {
+    return (
+      <SessionPhotoStep
+        sessionId={props.sessionId}
+        onDone={(url) => {
+          setPhotoUrl(url);
+          setStage("recap");
+        }}
+      />
+    );
+  }
+  return <SessionFinishedView {...props} photoUrl={photoUrl} />;
 }
 
 /** Basic-Fit's "Well done" screen, in GymIo's colors: what was done, then back to the list. */
 function SessionFinishedView({
   sessionId,
   summary,
+  photoUrl,
   onDone,
 }: {
   sessionId: string;
   summary: FinishedSummary;
+  /** GYM-208: the photo kept at the end of the session, shown in place of the trophy. */
+  photoUrl: string | null;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -469,7 +488,11 @@ function SessionFinishedView({
       style={[styles.finished, { backgroundColor: tokens.accent, paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.lg }]}>
       <View style={styles.finishedCenter}>
         <Animated.View style={[styles.trophy, { borderColor: tokens.onAccent, opacity: appear, transform: [{ scale }] }]}>
-          <Ionicons name="trophy-outline" size={56} color={tokens.onAccent} />
+          {photoUrl ? (
+            <Image testID="session-finished-photo" source={{ uri: photoUrl }} style={styles.finishedPhoto} accessibilityLabel={t("session.photo.previewLabel")} />
+          ) : (
+            <Ionicons name="trophy-outline" size={56} color={tokens.onAccent} />
+          )}
         </Animated.View>
         <Text style={[styles.finishedTitle, { color: tokens.onAccent }]} accessibilityRole="header">
           {t("session.finishedTitle")}
@@ -1051,7 +1074,8 @@ const styles = StyleSheet.create({
   videoPlayer: { width: "100%", aspectRatio: 16 / 9, backgroundColor: VIDEO_BACKDROP },
   finished: { flex: 1, paddingHorizontal: spacing.xl, justifyContent: "space-between" },
   finishedCenter: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md },
-  trophy: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
+  trophy: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, alignItems: "center", justifyContent: "center", marginBottom: spacing.md, overflow: "hidden" },
+  finishedPhoto: { width: "100%", height: "100%" },
   finishedTitle: { fontSize: 34, fontWeight: "800", textAlign: "center" },
   finishedStats: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.xl },
   finishedStat: { alignItems: "center", gap: 4 },
