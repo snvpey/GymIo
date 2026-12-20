@@ -26,6 +26,8 @@ import java.util.function.UnaryOperator;
  *
  * <p>formatVersion 4 (GYM-212) adds {@code goals}: sessions per week, month and year, null when
  * not set.
+ *
+ * <p>formatVersion 5 (GYM-210) adds {@code social.profileReports}: the profiles the user reported.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -42,7 +44,7 @@ public record DataExportResponse(
         SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 4;
+    public static final int FORMAT_VERSION = 5;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {

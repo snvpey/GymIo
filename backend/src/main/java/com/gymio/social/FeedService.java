@@ -75,10 +75,23 @@ public class FeedService {
 
     @Transactional(readOnly = true)
     public Page<FeedItemResponse> getFeed(UUID viewerId, int page, int size) {
-        Pageable pageable = PageRequest.of(
-                Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "endedAt"));
         List<UUID> authorIds = new java.util.ArrayList<>(followRepository.findFollowedIds(viewerId, FollowStatus.ACCEPTED));
         authorIds.add(viewerId);
+        return sharedSessionsOf(viewerId, authorIds, page, size);
+    }
+
+    /**
+     * Shared sessions of one account (GYM-210, Activités tab of a profile). The caller checks that
+     * the viewer may see them (owner or accepted follower).
+     */
+    @Transactional(readOnly = true)
+    public Page<FeedItemResponse> getActivitiesOf(UUID viewerId, UUID authorId, int page, int size) {
+        return sharedSessionsOf(viewerId, List.of(authorId), page, size);
+    }
+
+    private Page<FeedItemResponse> sharedSessionsOf(UUID viewerId, List<UUID> authorIds, int page, int size) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "endedAt"));
         Page<WorkoutSession> sessions =
                 workoutSessionRepository.findByUser_IdInAndStatusAndSharedTrue(authorIds, SessionStatus.COMPLETED, pageable);
         if (sessions.isEmpty()) {

@@ -2,17 +2,23 @@ package com.gymio.social;
 
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.media.MediaUrlSigner;
+import com.gymio.social.dto.FeedItemResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.PublicProfileResponse;
 import com.gymio.social.dto.PublicProfileSettingsRequest;
 import com.gymio.social.dto.PublicProfileSettingsResponse;
+import com.gymio.social.dto.ReportRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -65,5 +71,27 @@ public class PublicProfileController {
         return publicProfileService
                 .getProfile(authenticatedUser.id(), username)
                 .withAvatarUrl(mediaUrlSigner::toClientUrl);
+    }
+
+    /** Shared sessions of a profile (GYM-210, Activités tab): owner and accepted followers only. */
+    @GetMapping("/api/profiles/activities")
+    public Page<FeedItemResponse> activities(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @RequestParam String username,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return publicProfileService
+                .getActivities(authenticatedUser.id(), username, page, size)
+                .map(item -> item.withAvatarUrl(mediaUrlSigner::toClientUrl));
+    }
+
+    /** Reports a profile (GYM-210), from the « ... » menu of the profile. */
+    @PostMapping("/api/profiles/report")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void report(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @RequestParam String username,
+            @Valid @RequestBody(required = false) ReportRequest request) {
+        publicProfileService.reportProfile(authenticatedUser.id(), username, request == null ? null : request.reason());
     }
 }
