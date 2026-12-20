@@ -503,6 +503,23 @@ export default {
     publishAction: "Yayınla",
     myPostsEmpty: "Henüz bir şey yayınlamadın.",
   },
+  // GYM-200 : en-tête de l'Accueil et notifications.
+  homeHeader: {
+    publish: "Yayınla",
+    search: "Hesap ara",
+    notifications: "Bildirimler",
+    notificationsUnread_one: "Bildirimler, {{count}} okunmamış",
+    notificationsUnread_other: "Bildirimler, {{count}} okunmamış",
+  },
+  notifications: {
+    title: "Bildirimler",
+    empty: "Şimdilik yeni bir şey yok.",
+    unread: "Okunmamış",
+    followed: "{{username}} seni takip ediyor",
+    followRequest: "{{username}} seni takip etmek istiyor",
+    kudos: "{{username}} antrenmanını alkışladı",
+    comment: "{{username}} antrenmanına yorum yaptı",
+  },
   goals: {
     perWeek: "Haftada",
     perMonth: "Ayda",

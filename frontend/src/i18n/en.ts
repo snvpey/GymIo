@@ -503,6 +503,23 @@ export default {
     publishAction: "Publish",
     myPostsEmpty: "You haven't posted anything yet.",
   },
+  // GYM-200 : en-tête de l'Accueil et notifications.
+  homeHeader: {
+    publish: "Publish",
+    search: "Search accounts",
+    notifications: "Notifications",
+    notificationsUnread_one: "Notifications, {{count}} unread",
+    notificationsUnread_other: "Notifications, {{count}} unread",
+  },
+  notifications: {
+    title: "Notifications",
+    empty: "Nothing new for now.",
+    unread: "Unread",
+    followed: "{{username}} follows you",
+    followRequest: "{{username}} wants to follow you",
+    kudos: "{{username}} gave your session kudos",
+    comment: "{{username}} commented on your session",
+  },
   goals: {
     perWeek: "Per week",
     perMonth: "Per month",

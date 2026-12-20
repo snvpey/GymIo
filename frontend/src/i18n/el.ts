@@ -503,6 +503,23 @@ export default {
     publishAction: "Δημοσίευση",
     myPostsEmpty: "Δεν έχεις δημοσιεύσει τίποτα ακόμη.",
   },
+  // GYM-200 : en-tête de l'Accueil et notifications.
+  homeHeader: {
+    publish: "Δημοσίευση",
+    search: "Αναζήτηση λογαριασμών",
+    notifications: "Ειδοποιήσεις",
+    notificationsUnread_one: "Ειδοποιήσεις, {{count}} μη αναγνωσμένη",
+    notificationsUnread_other: "Ειδοποιήσεις, {{count}} μη αναγνωσμένες",
+  },
+  notifications: {
+    title: "Ειδοποιήσεις",
+    empty: "Τίποτα νέο προς το παρόν.",
+    unread: "Μη αναγνωσμένη",
+    followed: "Ο/Η {{username}} σε ακολουθεί",
+    followRequest: "Ο/Η {{username}} θέλει να σε ακολουθήσει",
+    kudos: "Ο/Η {{username}} επιβράβευσε την προπόνησή σου",
+    comment: "Ο/Η {{username}} σχολίασε την προπόνησή σου",
+  },
   goals: {
     perWeek: "Ανά εβδομάδα",
     perMonth: "Ανά μήνα",

@@ -17,4 +17,8 @@ public interface FollowEventRepository extends JpaRepository<FollowEvent, UUID> 
     @Query("select count(e) from FollowEvent e where e.followerId = :userId and e.type = :type and e.occurredAt >= :since")
     long countOnFollowing(
             @Param("userId") UUID userId, @Param("type") FollowEventType type, @Param("since") Instant since);
+
+    /** GYM-200: follows received since {@code since}, most recent first. */
+    java.util.List<FollowEvent> findByFollowedIdAndTypeAndOccurredAtAfterOrderByOccurredAtDesc(
+            UUID followedId, FollowEventType type, java.time.Instant since, org.springframework.data.domain.Pageable pageable);
 }

@@ -101,3 +101,5 @@ databaseChangeLog:
       file: db/changelog/modules/053-profile-reports.yaml
   - include:
       file: db/changelog/modules/054-posts.yaml
+  - include:
+      file: db/changelog/modules/055-notifications-seen-at.yaml

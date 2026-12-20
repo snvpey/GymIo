@@ -120,6 +120,10 @@ public class User {
     @Column(name = "public_profile", nullable = false)
     private boolean publicProfile;
 
+    /** GYM-200: last time the in-app notifications were opened; null when never. */
+    @Column(name = "notifications_seen_at")
+    private Instant notificationsSeenAt;
+
     /** Public profile shows the number of completed sessions (GYM-165). */
     @Column(name = "public_show_sessions", nullable = false)
     private boolean publicShowSessions;
@@ -349,6 +353,14 @@ public class User {
 
     public boolean isPublicProfile() {
         return publicProfile;
+    }
+
+    public Instant getNotificationsSeenAt() {
+        return notificationsSeenAt;
+    }
+
+    public void setNotificationsSeenAt(Instant notificationsSeenAt) {
+        this.notificationsSeenAt = notificationsSeenAt;
     }
 
     public void setPublicProfile(boolean publicProfile) {

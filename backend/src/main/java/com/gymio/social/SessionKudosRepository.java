@@ -26,4 +26,12 @@ public interface SessionKudosRepository extends JpaRepository<SessionKudos, UUID
     long countBySessionId(UUID sessionId);
 
     List<SessionKudos> findByUserId(UUID userId);
+
+    /** GYM-200: kudos given by others on the sessions of {@code ownerId} since {@code since}, most recent first. */
+    @Query("select k from SessionKudos k, WorkoutSession s where s.id = k.sessionId "
+            + "and s.user.id = :ownerId and k.userId <> :ownerId and k.createdAt > :since order by k.createdAt desc")
+    List<SessionKudos> findReceived(
+            @Param("ownerId") UUID ownerId,
+            @Param("since") java.time.Instant since,
+            org.springframework.data.domain.Pageable pageable);
 }
