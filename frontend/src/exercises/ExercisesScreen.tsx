@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  FlatList,
   Image,
   Modal,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,7 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -22,7 +21,6 @@ import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { EmptyState } from "@/components/EmptyState";
 import { DetailSkeleton } from "@/components/ScreenSkeletons";
 import { ScreenTransition } from "@/components/ScreenTransition";
-import { RibbonLoader } from "@/components/RibbonLoader";
 import { ExerciseCardSkeletonGrid, ExerciseRowSkeletonList } from "./ExerciseSkeletons";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { Card } from "@/components/Card";
@@ -33,7 +31,9 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { RowDivider, Section } from "@/components/Section";
 import { ExerciseHistorySummary } from "@/exercises/ExerciseHistorySummary";
 import { ExerciseSearchResult, useExerciseSearch, useNoEquipmentExercises } from "./exerciseSearch";
-import { invalidateExerciseQueries } from "./localCatalog";
+import { invalidateExerciseQueries, useLocalCatalog } from "./localCatalog";
+import { ExerciseGroupId, ExerciseSections } from "./ExerciseSections";
+import { exerciseEquipment, exercisesInGroup, MUSCLE_GROUPS } from "./muscleGroups";
 import { isNoEquipmentExercise } from "./noEquipment";
 import { Chip } from "@/components/Chip";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
@@ -86,8 +86,10 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
   // across every mode (Rules of Hooks) — mirrors the same fix in WorkoutsScreen.
   const insets = useSafeAreaInsets();
 
-  const [mode, setMode] = useState<"list" | "detail" | "create">("list");
+  const [mode, setMode] = useState<"list" | "group" | "detail" | "create">("list");
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
+  // GYM-206: muscle group (or own exercises) whose full list is open, also where detail goes back to.
+  const [openGroup, setOpenGroup] = useState<ExerciseGroupId | null>(null);
 
   const [bodyMapView, setBodyMapView] = useState<BodyMapView>("front");
   const [selection, setSelection] = useState<Record<string, MuscleSelectionState>>({});
@@ -114,22 +116,15 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
     enabled: hasSelection,
   });
 
-  // Figma "Exercices - liste" (19:250) browses every exercise as a photo list by default — only
-  // switches to the muscle-tier results above once the body map has an active selection. The
-  // catalog is 1300+ exercises, so this pages 10 at a time instead of fetching it all at once —
-  // fetchNextPage is triggered from the ScrollView's onScroll handler below once the user nears
-  // the bottom of what's currently loaded.
-  const allExercisesQuery = useInfiniteQuery({
-    queryKey: ["exercises-all"],
-    queryFn: ({ pageParam }) => exerciseService.search({}, pageParam, EXERCISE_PAGE_SIZE),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => (lastPage.last ? undefined : lastPage.number + 1),
-    enabled: !hasSelection && !noEquipment,
-  });
-  const allExercises = useMemo(
-    () => allExercisesQuery.data?.pages.flatMap((page) => page.content) ?? [],
-    [allExercisesQuery.data],
-  );
+  // GYM-206: without a filter the catalog is browsed by muscle group, read straight from the local
+  // catalog (GYM-198), so the rows are there at once, offline too.
+  const catalog = useLocalCatalog((state) => state.catalog);
+  const ownExercises = useLocalCatalog((state) => state.own);
+  const groupList = useMemo(() => {
+    if (openGroup === "OWN") return ownExercises;
+    const group = MUSCLE_GROUPS.find((g) => g.key === openGroup);
+    return group ? exercisesInGroup(catalog, group) : [];
+  }, [catalog, openGroup, ownExercises]);
 
   // Body map results, kept to the no-equipment exercises when that filter is on.
   const muscleResults = useMemo(
@@ -138,17 +133,6 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
   );
 
   const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
-
-  const SCROLL_END_THRESHOLD = 240;
-  const onExercisesScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    onHeaderScroll(event);
-    if (hasSelection || noEquipment || !allExercisesQuery.hasNextPage || allExercisesQuery.isFetchingNextPage) return;
-    const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
-    const distanceToBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
-    if (distanceToBottom < SCROLL_END_THRESHOLD) {
-      allExercisesQuery.fetchNextPage();
-    }
-  };
 
   const toggleMuscle = (code: string) => {
     setSelection((current) => {
@@ -176,6 +160,16 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
     setMode("detail");
   };
 
+  const openGroupList = (group: ExerciseGroupId) => {
+    setOpenGroup(group);
+    setMode("group");
+  };
+
+  const closeGroupList = () => {
+    setOpenGroup(null);
+    setMode("list");
+  };
+
   // The floating pill nav only fits the browsing list — detail and create have their own
   // full-width layouts, so hide it there.
   // Also disable the swipe-between-tabs gesture outside "list" mode - otherwise a stray
@@ -197,8 +191,27 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
           isLoading={detailQuery.isLoading}
           muscles={allMuscles}
           muscleName={muscleName}
-          onBack={() => setMode("list")}
+          onBack={() => setMode(openGroup ? "group" : "list")}
         />
+      </ScreenTransition>
+    );
+  }
+
+  if (mode === "group" && openGroup) {
+    const title = openGroup === "OWN" ? t("exercises.myExercises") : t(`exercises.muscleGroups.${openGroup}`);
+    return (
+      <ScreenTransition transitionKey={mode}>
+        <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
+          <ScreenHeader title={title} onBack={closeGroupList} />
+          <FlatList
+            data={groupList}
+            keyExtractor={(exercise) => exercise.id}
+            initialNumToRender={EXERCISE_PAGE_SIZE}
+            contentContainerStyle={[styles.list, styles.exoList, { paddingBottom: insets.bottom + spacing.xl }]}
+            ListEmptyComponent={<EmptyState icon="search-outline" message={t("exercises.noResults")} />}
+            renderItem={({ item }) => <ExoCard exercise={item} onPress={() => openDetail(item)} />}
+          />
+        </View>
       </ScreenTransition>
     );
   }
@@ -250,15 +263,17 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
         <ScrollView
           scrollEnabled={!bodyLocked}
           contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE }]}
-          onScroll={onExercisesScroll}
+          onScroll={onHeaderScroll}
           scrollEventThrottle={16}>
           <BodyMap muscles={muscleLeaves} selection={selection} onToggle={toggleMuscle} view={bodyMapView} onViewChange={setBodyMapView} />
 
           <Button label={t("exercises.createCustom")} onPress={() => setMode("create")} style={styles.createButton} />
 
-          <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: spacing.sm }}>
-            {t(noEquipment ? "exercises.noEquipmentExercises" : "exercises.allExercises")}
-          </Text>
+          {(noEquipment || hasSelection) && (
+            <Text style={{ color: tokens.textSecondary, ...typography.caption, marginTop: spacing.sm }}>
+              {t(noEquipment ? "exercises.noEquipmentExercises" : "exercises.allExercises")}
+            </Text>
+          )}
 
           {noEquipment && !hasSelection ? (
             <>
@@ -289,24 +304,13 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
               </View>
             </>
           ) : (
-            <>
-              {allExercisesQuery.isLoading && <ExerciseCardSkeletonGrid />}
-              {allExercisesQuery.data && allExercises.length === 0 && (
-                <EmptyState icon="search-outline" message={t("exercises.noResults")} />
-              )}
-              <View style={styles.exoList}>
-                {allExercises.map((exercise, index) => (
-                  <FadeSlideIn key={exercise.id} index={index % EXERCISE_PAGE_SIZE}>
-                    <ExoCard exercise={exercise} onPress={() => openDetail(exercise)} />
-                  </FadeSlideIn>
-                ))}
-              </View>
-              {allExercisesQuery.isFetchingNextPage && (
-                <View style={styles.loadMoreRow}>
-                  <RibbonLoader size={32} />
-                </View>
-              )}
-            </>
+            <ExerciseSections
+              catalog={catalog}
+              own={ownExercises}
+              onOpenGroup={openGroupList}
+              onPressExercise={openDetail}
+              onCreateExercise={() => setMode("create")}
+            />
           )}
         </ScrollView>
 
@@ -341,7 +345,9 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
  * blank photo slot.
  */
 function ExoCard({ exercise, onPress }: { exercise: ExerciseSummary; onPress: () => void }) {
+  const { t } = useTranslation();
   const { tokens } = useTheme();
+  const equipment = exerciseEquipment(exercise);
 
   return (
     <Pressable
@@ -356,9 +362,16 @@ function ExoCard({ exercise, onPress }: { exercise: ExerciseSummary; onPress: ()
           </View>
         )}
       </View>
-      <Text numberOfLines={2} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", lineHeight: 20, flex: 1 }}>
-        {exerciseDisplayName(exercise.code, exercise.name)}
-      </Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={2} style={{ color: tokens.textPrimary, fontSize: 15, fontWeight: "500", lineHeight: 20 }}>
+          {exerciseDisplayName(exercise.code, exercise.name)}
+        </Text>
+        {equipment && (
+          <Text numberOfLines={1} style={{ color: tokens.textSecondary, ...typography.caption }}>
+            {t(`exercises.equipment.${equipment}`)}
+          </Text>
+        )}
+      </View>
     </Pressable>
   );
 }
