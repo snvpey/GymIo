@@ -8,7 +8,9 @@ import com.gymio.support.LegacyExerciseFixtures;
 import com.gymio.common.enums.MeasurementProfile;
 import com.gymio.common.enums.MuscleRole;
 import com.gymio.exercise.dto.CreateExerciseRequest;
+import com.gymio.exercise.dto.ExerciseCatalogResponse;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
+import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleTargetRequest;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +122,45 @@ class ExerciseControllerTest {
         ResponseEntity<String> otherUserView = restTemplate.exchange(
                 url("/api/exercises/" + exerciseId), HttpMethod.GET, authorized(tokenB), String.class);
         assertThat(otherUserView.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void publicCatalog_listsOnlySystemExercises_andIsEmptyWhenTheAppIsUpToDate() {
+        // GYM-198: no token, the app downloads it in the background.
+        ResponseEntity<ExerciseCatalogResponse> first =
+                restTemplate.getForEntity(url("/api/exercises/catalog"), ExerciseCatalogResponse.class);
+        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(first.getBody().version()).hasSize(16);
+        assertThat(first.getBody().exercises()).isNotEmpty().allMatch(ExerciseSummaryResponse::systemExercise);
+
+        ResponseEntity<ExerciseCatalogResponse> upToDate = restTemplate.getForEntity(
+                url("/api/exercises/catalog?version=" + first.getBody().version()), ExerciseCatalogResponse.class);
+        assertThat(upToDate.getBody().version()).isEqualTo(first.getBody().version());
+        assertThat(upToDate.getBody().exercises()).isNull();
+    }
+
+    @Test
+    void mine_listsOnlyTheUsersOwnExercises() {
+        String tokenA = registerAndGetToken("olga@example.com", "Olga");
+        String tokenB = registerAndGetToken("paul@example.com", "Paul");
+        CreateExerciseRequest request = new CreateExerciseRequest(
+                "Exercice d'Olga",
+                null,
+                "PUSH",
+                null,
+                Set.of(MeasurementProfile.WEIGHTED_REPS),
+                List.of(new MuscleTargetRequest("CHEST", MuscleRole.PRIMARY)),
+                null,
+                null);
+        restTemplate.exchange(url("/api/exercises"), HttpMethod.POST, authorized(tokenA, request), ExerciseDetailResponse.class);
+
+        ResponseEntity<ExerciseSummaryResponse[]> mineA = restTemplate.exchange(
+                url("/api/exercises/mine"), HttpMethod.GET, authorized(tokenA), ExerciseSummaryResponse[].class);
+        ResponseEntity<ExerciseSummaryResponse[]> mineB = restTemplate.exchange(
+                url("/api/exercises/mine"), HttpMethod.GET, authorized(tokenB), ExerciseSummaryResponse[].class);
+
+        assertThat(mineA.getBody()).extracting(ExerciseSummaryResponse::name).containsExactly("Exercice d'Olga");
+        assertThat(mineB.getBody()).isEmpty();
     }
 
     private String registerAndGetToken(String email, String displayName) {

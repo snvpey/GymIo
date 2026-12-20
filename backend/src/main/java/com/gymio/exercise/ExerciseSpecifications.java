@@ -16,6 +16,17 @@ final class ExerciseSpecifications {
                 cb.isTrue(root.get("systemExercise")), cb.equal(root.get("ownerUser").get("id"), userId));
     }
 
+    /** GYM-198: the catalog shipped with the app. */
+    static Specification<Exercise> systemOnly() {
+        return (root, query, cb) -> cb.isTrue(root.get("systemExercise"));
+    }
+
+    /** GYM-198: the exercises this user created (never part of the shipped catalog). */
+    static Specification<Exercise> ownedBy(UUID userId) {
+        return (root, query, cb) -> cb.and(
+                cb.isFalse(root.get("systemExercise")), cb.equal(root.get("ownerUser").get("id"), userId));
+    }
+
     static Specification<Exercise> hasMuscle(String muscleCode) {
         return (root, query, cb) -> {
             var subquery = query.subquery(UUID.class);

@@ -22,6 +22,7 @@ import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
 import { sessionService } from "@/services/sessionService";
 import { prefetchMainData } from "@/services/prefetch";
+import { clearOwnExercises, syncExerciseCatalog } from "@/exercises/localCatalog";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -97,12 +98,19 @@ export function RootNavigator() {
   // so wipe it or the next account on this device would start from the previous one's profile,
   // consents and Home cards.
   useEffect(() => {
-    if (status === "unauthenticated") queryClient.clear();
+    if (status === "unauthenticated") {
+      queryClient.clear();
+      clearOwnExercises();
+    }
   }, [status, queryClient]);
 
   // First connection: nothing is cached yet, so fetch the main tabs' data now (GYM-123).
   useEffect(() => {
-    if (status === "authenticated") prefetchMainData(queryClient);
+    if (status === "authenticated") {
+      prefetchMainData(queryClient);
+      // GYM-198: the catalog is already on the phone; only what changed is fetched, in the background.
+      syncExerciseCatalog(queryClient).catch(() => {});
+    }
   }, [status, queryClient]);
 
   const navigationTheme = {

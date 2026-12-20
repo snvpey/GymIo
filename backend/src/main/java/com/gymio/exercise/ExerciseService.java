@@ -6,6 +6,7 @@ import com.gymio.common.enums.MuscleRole;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.exercise.dto.CreateExerciseRequest;
+import com.gymio.exercise.dto.ExerciseCatalogResponse;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
 import com.gymio.exercise.dto.ExerciseSummaryResponse;
 import com.gymio.exercise.dto.MuscleSearchResultResponse;
@@ -16,7 +17,14 @@ import com.gymio.muscle.Muscle;
 import com.gymio.muscle.MuscleRepository;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,6 +47,8 @@ public class ExerciseService {
 
     private static final String LOCALE = "fr-FR";
     private static final int MAX_CODES_PER_LOOKUP = 50;
+    /** GYM-198: the catalog only changes with a migration, rebuilt at most this often per instance. */
+    private static final Duration CATALOG_REFRESH = Duration.ofMinutes(10);
 
     private final ExerciseRepository exerciseRepository;
     private final ExerciseTranslationRepository exerciseTranslationRepository;
@@ -46,6 +56,9 @@ public class ExerciseService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
     private final UserRepository userRepository;
+
+    private volatile ExerciseCatalogResponse catalogSnapshot;
+    private volatile Instant catalogBuiltAt = Instant.EPOCH;
 
     public ExerciseService(
             ExerciseRepository exerciseRepository,
@@ -178,14 +191,73 @@ public class ExerciseService {
                 .toList();
     }
 
+    /**
+     * GYM-198. Every system exercise, in a stable order, with a version that changes whenever any
+     * field the app shows changes (names, muscles, profiles, media). The app ships a copy and only
+     * downloads the list again when its version differs.
+     */
+    @Transactional(readOnly = true)
+    public ExerciseCatalogResponse catalog() {
+        ExerciseCatalogResponse snapshot = catalogSnapshot;
+        if (snapshot != null && Instant.now().isBefore(catalogBuiltAt.plus(CATALOG_REFRESH))) {
+            return snapshot;
+        }
+        List<Exercise> system = exerciseRepository.findAll(ExerciseSpecifications.systemOnly(), Sort.by("id"));
+        SummaryLookups lookups = loadSummaryLookups(system.stream().map(Exercise::getId).toList());
+        List<ExerciseSummaryResponse> exercises = system.stream().map(exercise -> toSummary(exercise, lookups)).toList();
+        snapshot = new ExerciseCatalogResponse(catalogVersion(exercises), exercises);
+        catalogSnapshot = snapshot;
+        catalogBuiltAt = Instant.now();
+        return snapshot;
+    }
+
+    /** GYM-198: the exercises this user created, kept next to the shipped catalog by the app. */
+    @Transactional(readOnly = true)
+    public List<ExerciseSummaryResponse> listOwn(UUID userId) {
+        List<Exercise> own = exerciseRepository.findAll(ExerciseSpecifications.ownedBy(userId), Sort.by("id"));
+        SummaryLookups lookups = loadSummaryLookups(own.stream().map(Exercise::getId).toList());
+        return own.stream().map(exercise -> toSummary(exercise, lookups)).toList();
+    }
+
+    /** First 16 hex digits of a SHA-256 over every shown field, sets sorted so the order never matters. */
+    static String catalogVersion(List<ExerciseSummaryResponse> exercises) {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
+        for (ExerciseSummaryResponse exercise : exercises) {
+            StringBuilder line = new StringBuilder()
+                    .append(exercise.id()).append('|')
+                    .append(exercise.code()).append('|')
+                    .append(exercise.name()).append('|')
+                    .append(exercise.movementType()).append('|');
+            exercise.measurementProfiles().stream().map(Enum::name).sorted().forEach(p -> line.append(p).append(','));
+            line.append('|');
+            exercise.muscles().stream()
+                    .map(m -> m.muscleCode() + ":" + m.role())
+                    .sorted()
+                    .forEach(m -> line.append(m).append(','));
+            line.append('|').append(exercise.photoUrl())
+                    .append('|').append(exercise.videoUrl())
+                    .append('|').append(exercise.mediaAttribution())
+                    .append('\n');
+            digest.update(line.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        return HexFormat.of().formatHex(digest.digest()).substring(0, 16);
+    }
+
     private record SummaryLookups(
             Map<UUID, String> namesById,
             Map<UUID, List<MeasurementProfile>> profilesById,
             Map<UUID, List<MuscleTargetResponse>> musclesById) {}
 
     private SummaryLookups loadSummaryLookups(List<UUID> exerciseIds) {
+        // A set: the whole catalog (1300+ ids) goes through here for GYM-198.
+        Set<UUID> wanted = new HashSet<>(exerciseIds);
         Map<UUID, String> namesById = exerciseTranslationRepository.findByLocale(LOCALE).stream()
-                .filter(t -> exerciseIds.contains(t.getExercise().getId()))
+                .filter(t -> wanted.contains(t.getExercise().getId()))
                 .collect(Collectors.toMap(t -> t.getExercise().getId(), ExerciseTranslation::getName));
         Map<UUID, List<MeasurementProfile>> profilesById = exerciseMeasurementProfileRepository
                 .findByExerciseIdIn(exerciseIds)

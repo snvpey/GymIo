@@ -1,5 +1,6 @@
 import { apiClient } from "./apiClient";
 import { resolveOptionalMediaUrl } from "./mediaService";
+import { addOwnExercise, findLocalByCodes, searchLocalByMuscles, searchLocalExercises } from "@/exercises/localCatalog";
 
 export type MeasurementProfile = "BODYWEIGHT_REPS" | "WEIGHTED_REPS" | "TIME" | "WEIGHTED_TIME";
 export type MuscleRole = "PRIMARY" | "SECONDARY";
@@ -76,38 +77,39 @@ function withResolvedMedia<T extends ExerciseSummary>(exercise: T): T {
 }
 
 export const exerciseService = {
-  // The catalog is ~1300+ exercises (see 017-opengym-exercise-import.yaml) - fetched 10 at a
-  // time via infinite scroll (see ExercisesScreen) rather than all at once.
-  search: (filters: ExerciseSearchFilters = {}, page = 0, size = EXERCISE_PAGE_SIZE) => {
-    const params = new URLSearchParams();
-    if (filters.muscle) params.set("muscle", filters.muscle);
-    if (filters.measurementProfile) params.set("measurementProfile", filters.measurementProfile);
-    if (filters.q) params.set("q", filters.q);
-    params.set("page", String(page));
-    params.set("size", String(size));
-
-    return apiClient
-      .get<Page<ExerciseSummary>>(`/exercises?${params.toString()}`)
-      .then((page) => ({ ...page, content: page.content.map(withResolvedMedia) }));
-  },
+  // GYM-198: the catalog (1300+ exercises) and the user's own exercises are on the phone (see
+  // exercises/localCatalog.ts), so the list, the searches and the ready-made workouts answer at
+  // once, offline or with the backend asleep. Same filters and order as GET /exercises.
+  search: async (filters: ExerciseSearchFilters = {}, page = 0, size = EXERCISE_PAGE_SIZE): Promise<Page<ExerciseSummary>> =>
+    searchLocalExercises(filters, page, size),
   getDetail: (id: string) => apiClient.get<ExerciseDetail>(`/exercises/${id}`).then(withResolvedMedia),
   // GYM-150: the ready-made workouts are lists of catalog codes. Order is kept, unknown codes skipped.
   // GYM-157: the backend reads at most 50 codes per call, so longer lists are sent in chunks.
+  // GYM-198: read on the phone; only codes the phone does not know yet (an exercise added to the
+  // catalog after the last sync) are asked to the backend, and skipped if it cannot answer.
   getByCodes: async (codes: string[]) => {
+    const { found, missing } = findLocalByCodes(codes);
+    if (missing.length === 0) return found;
     const chunks: string[][] = [];
-    for (let i = 0; i < codes.length; i += BY_CODES_CHUNK) chunks.push(codes.slice(i, i + BY_CODES_CHUNK));
-    const pages = await Promise.all(
-      chunks.map((chunk) => apiClient.get<ExerciseSummary[]>(`/exercises/by-codes?codes=${chunk.map(encodeURIComponent).join(",")}`)),
+    for (let i = 0; i < missing.length; i += BY_CODES_CHUNK) chunks.push(missing.slice(i, i + BY_CODES_CHUNK));
+    const fetched = await Promise.all(
+      chunks.map((chunk) =>
+        apiClient
+          .get<ExerciseSummary[]>(`/exercises/by-codes?codes=${chunk.map(encodeURIComponent).join(",")}`)
+          .catch(() => [] as ExerciseSummary[]),
+      ),
     );
-    return pages.flat().map(withResolvedMedia);
+    const byCode = new Map([...found, ...fetched.flat().map(withResolvedMedia)].map((e) => [e.code, e]));
+    return codes.map((code) => byCode.get(code.trim())).filter((e): e is ExerciseSummary => e !== undefined);
   },
-  create: (input: CreateExerciseInput) => apiClient.post<ExerciseDetail>("/exercises", input).then(withResolvedMedia),
-  searchByMuscles: (main: string[], sub: string[]) => {
-    const params = new URLSearchParams();
-    if (main.length > 0) params.set("main", main.join(","));
-    if (sub.length > 0) params.set("sub", sub.join(","));
-    return apiClient
-      .get<MuscleSearchResult[]>(`/exercises/by-muscles?${params.toString()}`)
-      .then((results) => results.map((r) => ({ ...r, exercise: withResolvedMedia(r.exercise) })));
-  },
+  create: (input: CreateExerciseInput) =>
+    apiClient
+      .post<ExerciseDetail>("/exercises", input)
+      .then(withResolvedMedia)
+      .then((exercise) => {
+        addOwnExercise(exercise);
+        return exercise;
+      }),
+  // GYM-198: same tiers as GET /exercises/by-muscles (MuscleMatchRanking), computed on the phone.
+  searchByMuscles: async (main: string[], sub: string[]): Promise<MuscleSearchResult[]> => searchLocalByMuscles(main, sub),
 };

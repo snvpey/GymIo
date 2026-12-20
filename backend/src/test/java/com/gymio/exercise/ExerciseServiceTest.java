@@ -208,4 +208,26 @@ class ExerciseServiceTest {
 
         assertThat(response.code()).isEqualTo("BENCH_PRESS");
     }
+
+    @Test
+    void catalogVersion_ignoresOrderInsideSets_butChangesWithAnyShownField() {
+        // GYM-198: the app downloads the catalog again only when this version changes.
+        UUID id = UUID.randomUUID();
+        var chest = new com.gymio.exercise.dto.MuscleTargetResponse("CHEST", MuscleRole.PRIMARY);
+        var triceps = new com.gymio.exercise.dto.MuscleTargetResponse("TRICEPS", MuscleRole.SECONDARY);
+        ExerciseSummaryResponse a = new ExerciseSummaryResponse(
+                id, "bench", "Développé couché", true, "PUSH",
+                Set.of(MeasurementProfile.WEIGHTED_REPS), List.of(chest, triceps), "https://x/p.jpg", null, "Gym visual");
+        ExerciseSummaryResponse sameOtherOrder = new ExerciseSummaryResponse(
+                id, "bench", "Développé couché", true, "PUSH",
+                Set.of(MeasurementProfile.WEIGHTED_REPS), List.of(triceps, chest), "https://x/p.jpg", null, "Gym visual");
+        ExerciseSummaryResponse renamed = new ExerciseSummaryResponse(
+                id, "bench", "Développé couché barre", true, "PUSH",
+                Set.of(MeasurementProfile.WEIGHTED_REPS), List.of(chest, triceps), "https://x/p.jpg", null, "Gym visual");
+
+        String version = ExerciseService.catalogVersion(List.of(a));
+        assertThat(version).hasSize(16);
+        assertThat(ExerciseService.catalogVersion(List.of(sameOtherOrder))).isEqualTo(version);
+        assertThat(ExerciseService.catalogVersion(List.of(renamed))).isNotEqualTo(version);
+    }
 }
