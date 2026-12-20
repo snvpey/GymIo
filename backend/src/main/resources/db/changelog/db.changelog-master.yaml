@@ -109,3 +109,5 @@ databaseChangeLog:
       file: db/changelog/modules/057-user-bio.yaml
   - include:
       file: db/changelog/modules/058-post-kudos-comments.yaml
+  - include:
+      file: db/changelog/modules/059-direct-messages.yaml

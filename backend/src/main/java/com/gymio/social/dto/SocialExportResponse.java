@@ -13,7 +13,9 @@ import java.util.function.UnaryOperator;
  * {@code postReports} (GYM-202, export format 6): the notes and articles written and the posts
  * reported. {@code kudosGivenPostIds}, {@code postComments} and {@code postCommentReports}
  * (GYM-220, export format 9): the « Bravo » given to posts, the comments written on posts and the
- * post comments reported.
+ * post comments reported. {@code messages} and {@code messageReports} (GYM-203, export format 10):
+ * every private message of the user's conversations, sent or received, with the other account's
+ * user name, and the messages reported.
  */
 public record SocialExportResponse(
         PublicProfileSettingsResponse settings,
@@ -31,7 +33,9 @@ public record SocialExportResponse(
         List<PostReportEntry> postReports,
         List<UUID> kudosGivenPostIds,
         List<PostCommentEntry> postComments,
-        List<Report> postCommentReports) {
+        List<Report> postCommentReports,
+        List<ExportedMessage> messages,
+        List<MessageReportEntry> messageReports) {
 
     /** Copy with the post image URLs mapped, used to sign them on the way out (KAN-107). */
     public SocialExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -51,7 +55,9 @@ public record SocialExportResponse(
                 postReports,
                 kudosGivenPostIds,
                 postComments,
-                postCommentReports);
+                postCommentReports,
+                messages,
+                messageReports);
     }
 
     /** {@code since}: acceptance date for a follow, request or block date otherwise. */
@@ -83,4 +89,9 @@ public record SocialExportResponse(
     public record PostReportEntry(UUID postId, String reason, Instant createdAt) {}
 
     public record PostCommentEntry(UUID id, UUID postId, String body, Instant createdAt) {}
+
+    /** {@code withUsername}: the other participant, null when the account no longer has a name. */
+    public record ExportedMessage(UUID id, String withUsername, boolean sentByMe, String body, Instant createdAt) {}
+
+    public record MessageReportEntry(UUID messageId, String reason, Instant createdAt) {}
 }

@@ -1,0 +1,150 @@
+databaseChangeLog:
+  - changeSet:
+      id: 059-direct-messages
+      author: gymio
+      comment: >
+        Messages privés (GYM-203) : conversations à deux, uniquement entre comptes qui se suivent
+        mutuellement. conversations : une par paire (user_a_id < user_b_id). direct_messages :
+        messages de 1000 caractères au plus, read_at rempli quand le destinataire ouvre la
+        conversation (non lus). message_reports : signalement d'un message, un par personne et
+        par message. Tout suit la suppression du compte (ON DELETE CASCADE) ; bloquer coupe la
+        conversation sans la supprimer.
+      changes:
+        - createTable:
+            tableName: conversations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_a_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_conversations_user_a
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: user_b_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_conversations_user_b
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_message_at
+                  type: timestamp with time zone
+        - addUniqueConstraint:
+            tableName: conversations
+            columnNames: user_a_id, user_b_id
+            constraintName: uq_conversations_pair
+        - sql:
+            sql: ALTER TABLE conversations ADD CONSTRAINT ck_conversations_order CHECK (user_a_id < user_b_id);
+        - createIndex:
+            tableName: conversations
+            indexName: idx_conversations_user_b
+            columns:
+              - column:
+                  name: user_b_id
+        - createTable:
+            tableName: direct_messages
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: conversation_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_direct_messages_conversation
+                    references: conversations(id)
+                    deleteCascade: true
+              - column:
+                  name: sender_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_direct_messages_sender
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: body
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: read_at
+                  type: timestamp with time zone
+        - createIndex:
+            tableName: direct_messages
+            indexName: idx_direct_messages_conversation
+            columns:
+              - column:
+                  name: conversation_id
+              - column:
+                  name: created_at
+        - createTable:
+            tableName: message_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: message_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_message_reports_message
+                    references: direct_messages(id)
+                    deleteCascade: true
+              - column:
+                  name: reporter_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_message_reports_reporter
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: reason
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: message_reports
+            columnNames: message_id, reporter_id
+            constraintName: uq_message_reports_pair
+      rollback:
+        - dropTable:
+            tableName: message_reports
+        - dropTable:
+            tableName: direct_messages
+        - dropTable:
+            tableName: conversations
