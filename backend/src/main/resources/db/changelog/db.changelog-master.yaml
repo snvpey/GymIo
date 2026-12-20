@@ -105,3 +105,5 @@ databaseChangeLog:
       file: db/changelog/modules/055-notifications-seen-at.yaml
   - include:
       file: db/changelog/modules/056-session-photo.yaml
+  - include:
+      file: db/changelog/modules/057-user-bio.yaml

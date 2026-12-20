@@ -33,6 +33,9 @@ public class UserService {
     static final Set<String> AVATAR_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "heic", "heif");
     /** The app crops and compresses the photo first, so a real avatar stays far below this. */
     static final long AVATAR_MAX_BYTES = 5L * 1024 * 1024;
+    /** GYM-218: same limit as the users.bio column (057). */
+    static final int BIO_MAX_LENGTH = 160;
+    static final int BIO_MAX_LINES = 4;
     /** Generated avatar drawn by the app: variant number, then the seed (display name, no control chars). */
     static final String GENERATED_AVATAR_PREFIX = "gymio-avatar:";
     private static final Pattern GENERATED_AVATAR = Pattern.compile("^gymio-avatar:\\d{1,6}:[^\\p{Cntrl}]{1,120}$");
@@ -228,6 +231,25 @@ public class UserService {
                 calculatedLevelService.calculate(user.getId()),
                 latest != null ? latest.getWeightKg() : null,
                 latest != null ? latest.getHeightCm() : null,
-                user.getAvatarUrl());
+                user.getAvatarUrl(),
+                user.getBio());
+    }
+
+    /**
+     * Bio of the profile (GYM-218): trimmed, at most {@link #BIO_MAX_LENGTH} characters and
+     * {@link #BIO_MAX_LINES} lines, blank removes it.
+     */
+    @Transactional
+    public UserProfileResponse updateBio(UUID userId, String bio) {
+        User user = requireUser(userId);
+        String trimmed = bio == null ? "" : bio.strip();
+        if (trimmed.length() > BIO_MAX_LENGTH) {
+            throw new BusinessRuleException("user.bio-too-long", "The bio is longer than " + BIO_MAX_LENGTH + " characters");
+        }
+        if (trimmed.lines().count() > BIO_MAX_LINES) {
+            throw new BusinessRuleException("user.bio-too-many-lines", "The bio has more than " + BIO_MAX_LINES + " lines");
+        }
+        user.setBio(trimmed.isEmpty() ? null : trimmed);
+        return toProfileResponse(user);
     }
 }

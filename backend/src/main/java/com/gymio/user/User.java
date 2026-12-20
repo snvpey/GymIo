@@ -60,6 +60,10 @@ public class User {
     @Column(name = "avatar_url", columnDefinition = "text")
     private String avatarUrl;
 
+    /** Short public text of the profile (GYM-218), null when not written. */
+    @Column(name = "bio", length = 160)
+    private String bio;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "sex")
     private Sex sex;
@@ -237,6 +241,14 @@ public class User {
 
     public void setAvatarUrl(String avatarUrl) {
         this.avatarUrl = avatarUrl;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
     }
 
     public Sex getSex() {

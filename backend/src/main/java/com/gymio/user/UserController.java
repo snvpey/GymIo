@@ -7,6 +7,7 @@ import com.gymio.user.dto.BodyMeasurementResponse;
 import com.gymio.user.dto.SessionGoalsRequest;
 import com.gymio.user.dto.SessionGoalsResponse;
 import com.gymio.user.dto.UpdateAvatarRequest;
+import com.gymio.user.dto.UpdateBioRequest;
 import com.gymio.user.dto.UpdateProfileRequest;
 import com.gymio.user.dto.UserProfileResponse;
 import jakarta.validation.Valid;
@@ -52,6 +53,13 @@ public class UserController {
     public UserProfileResponse updateAvatar(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody UpdateAvatarRequest request) {
         return userService.updateAvatar(authenticatedUser.id(), request).withAvatarUrl(mediaUrlSigner::toClientUrl);
+    }
+
+    /** Bio of the profile (GYM-218): at most 160 characters and 4 lines, blank removes it. */
+    @PutMapping("/bio")
+    public UserProfileResponse updateBio(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody UpdateBioRequest request) {
+        return userService.updateBio(authenticatedUser.id(), request.bio()).withAvatarUrl(mediaUrlSigner::toClientUrl);
     }
 
     /** Session goals per week, month and year, each optional (GYM-212). */

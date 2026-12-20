@@ -171,6 +171,12 @@ export function PublicProfileScreen() {
             <Text testID="public-profile-username" style={[styles.username, { color: tokens.textPrimary }]}>
               {profile.username}
             </Text>
+            {/* GYM-218: the bio, only sent while the content is visible. */}
+            {profile.bio ? (
+              <Text testID="public-profile-bio" style={[styles.bio, { color: tokens.textPrimary }]}>
+                {profile.bio}
+              </Text>
+            ) : null}
             {counts && (
               <Text testID="public-profile-counts" style={[styles.counts, { color: tokens.textSecondary }]}>
                 {t("myProfile.followers", { count: counts.followers })} · {t("myProfile.following", { count: counts.following })}
@@ -452,6 +458,7 @@ const styles = StyleSheet.create({
   identity: { alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
   username: { ...typography.title },
   counts: { ...typography.callout },
+  bio: { ...typography.callout, textAlign: "center" },
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
   followButton: { minWidth: 140 },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

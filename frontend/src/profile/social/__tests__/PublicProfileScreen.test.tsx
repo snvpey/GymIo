@@ -136,6 +136,16 @@ describe("PublicProfileScreen (GYM-210)", () => {
     expect(getActivities).toHaveBeenCalledWith("Wanda", 0, expect.any(Number));
   });
 
+  it("shows the bio when the backend sends it, nothing otherwise (GYM-218)", async () => {
+    const withBio = renderScreen({ ...visible, bio: "Jambes le lundi." });
+    expect((await withBio.findByTestId("public-profile-bio")).props.children).toBe("Jambes le lundi.");
+    withBio.unmount();
+
+    const lockedScreen = renderScreen(locked);
+    await lockedScreen.findByTestId("public-profile-username");
+    expect(lockedScreen.queryByTestId("public-profile-bio")).toBeNull();
+  });
+
   it("Évolution sums sessions and duration of the weeks with data, without volume", async () => {
     const screen = renderScreen(visible);
     fireEvent.press(await screen.findByText(fr.friendProfile.tab_evolution));

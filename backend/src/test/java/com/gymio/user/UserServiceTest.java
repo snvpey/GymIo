@@ -100,6 +100,30 @@ class UserServiceTest {
     }
 
     @Test
+    void updateBio_trimsAndStores_blankRemovesIt() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(bodyMeasurementRepository.findFirstByUserIdOrderByMeasuredAtDesc(any())).thenReturn(Optional.empty());
+
+        assertThat(userService.updateBio(user.getId(), "  Push, pull, jambes.  ").bio()).isEqualTo("Push, pull, jambes.");
+        assertThat(user.getBio()).isEqualTo("Push, pull, jambes.");
+        assertThat(userService.updateBio(user.getId(), "   ").bio()).isNull();
+        assertThat(userService.updateBio(user.getId(), null).bio()).isNull();
+    }
+
+    @Test
+    void updateBio_rejectsTooLongOrTooManyLines() {
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateBio(user.getId(), "a".repeat(161)))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(((BusinessRuleException) ex).getErrorCode()).isEqualTo("user.bio-too-long"));
+        assertThatThrownBy(() -> userService.updateBio(user.getId(), "1\n2\n3\n4\n5"))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(((BusinessRuleException) ex).getErrorCode()).isEqualTo("user.bio-too-many-lines"));
+        assertThat(user.getBio()).isNull();
+    }
+
+    @Test
     void recordBodyMeasurement_rejectsEmptyMeasurement() {
         assertThatThrownBy(() -> userService.recordBodyMeasurement(
                         user.getId(), new BodyMeasurementRequest(null, null, null, null, null)))

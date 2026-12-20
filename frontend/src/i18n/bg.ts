@@ -441,6 +441,16 @@ export default {
     completeTitle: "Допълни профила си",
     addPhoto: "Добави снимка",
     findAccounts: "Намери профили за следване",
+    writeBio: "Напиши био",
+    editBio: "Редактирай био",
+    bioTitle: "Твоето био",
+    bioPlaceholder: "Какво тренираш, целите ти, залата ти…",
+    bioHint: "{{count}}/{{max}} знака, видимо в профила ти.",
+    bioSave: "Запази",
+    bioError: "Биото не беше запазено, опитай отново.",
+    sharedSessions: "Моите споделени тренировки",
+    sharedSessionsEmpty: "Още не си споделил тренировка.",
+    seeAll: "Виж всички",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

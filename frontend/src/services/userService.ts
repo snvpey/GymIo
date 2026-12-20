@@ -22,7 +22,13 @@ export interface UserProfile {
   latestWeightKg: number | null;
   latestHeightCm: number | null;
   avatarUrl: string | null;
+  /** GYM-218: short public text of the profile, null when not written. Absent on older backends. */
+  bio?: string | null;
 }
+
+/** GYM-218: same limits as the backend (users.bio). */
+export const BIO_MAX_LENGTH = 160;
+export const BIO_MAX_LINES = 4;
 
 export interface UpdateProfileInput {
   displayName: string;
@@ -80,4 +86,6 @@ export const userService = {
   // avatarUrl: null clears the avatar (reverts to the default placeholder).
   updateAvatar: (avatarUrl: string | null) =>
     apiClient.put<UserProfile>("/users/me/avatar", { avatarUrl }).then(withResolvedAvatar),
+  /** GYM-218: blank removes the bio. */
+  updateBio: (bio: string) => apiClient.put<UserProfile>("/users/me/bio", { bio }).then(withResolvedAvatar),
 };

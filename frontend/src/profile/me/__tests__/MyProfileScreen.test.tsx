@@ -22,6 +22,7 @@ jest.mock("@/utils/secureStorage", () => ({
 jest.mock("@/components/avatar/AvatarPickerSheet", () => ({ AvatarPickerSheet: () => null }));
 jest.mock("@/components/avatar/UserAvatar", () => ({ UserAvatar: () => null }));
 jest.mock("@/profile/posts/MyPostsSection", () => ({ MyPostsSection: () => null }));
+jest.mock("../MySharedSessionsSection", () => ({ MySharedSessionsSection: () => null }));
 jest.mock("@/profile/social/PublicProfileCard", () => ({ PUBLIC_PROFILE_SETTINGS_KEY: ["public-profile-settings"] }));
 jest.mock("@/services/userService", () => ({
   userService: {
@@ -43,6 +44,7 @@ jest.mock("@/services/socialService", () => ({
 }));
 
 import { socialService } from "@/services/socialService";
+import { userService } from "@/services/userService";
 import { MyProfileScreen } from "../MyProfileScreen";
 
 const getFollowStats = socialService.getFollowStats as jest.Mock;
@@ -122,5 +124,41 @@ describe("MyProfileScreen", () => {
 
     fireEvent.press(getByTestId("my-profile-edit"));
     expect(mockNavigate).toHaveBeenCalledWith("Settings", { screen: "ProfileHome", params: { initialTab: "identity" } });
+  });
+
+  it("invites to write a bio when there is none, and opens the editor (GYM-218)", async () => {
+    const { getByTestId, queryByTestId } = await renderScreen({
+      followers: 0,
+      following: 0,
+      followersChange: 0,
+      followingChange: 0,
+      changeWindowDays: 7,
+    });
+    expect(queryByTestId("my-profile-bio")).toBeNull();
+    expect(queryByTestId("bio-editor")).toBeNull();
+    fireEvent.press(getByTestId("my-profile-write-bio"));
+    expect(getByTestId("bio-editor")).toBeTruthy();
+  });
+
+  it("shows the bio with an edit button (GYM-218)", async () => {
+    (userService.getProfile as jest.Mock).mockResolvedValueOnce({
+      id: "u1",
+      email: "alexis@gymio.test",
+      displayName: "snvpey",
+      firstName: "Alexis",
+      lastName: "Hummel",
+      avatarUrl: null,
+      bio: "Push, pull, jambes.",
+    });
+    const { getByTestId, queryByTestId } = await renderScreen({
+      followers: 0,
+      following: 0,
+      followersChange: 0,
+      followingChange: 0,
+      changeWindowDays: 7,
+    });
+    expect(getByTestId("my-profile-bio").props.children).toBe("Push, pull, jambes.");
+    expect(getByTestId("my-profile-edit-bio")).toBeTruthy();
+    expect(queryByTestId("my-profile-write-bio")).toBeNull();
   });
 });

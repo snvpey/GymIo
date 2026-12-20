@@ -181,7 +181,8 @@ public class PublicProfileService {
                 stats.followers(),
                 stats.following(),
                 evolution,
-                user.isPublicShowSessions() ? badges(user.getId()) : null);
+                user.isPublicShowSessions() ? badges(user.getId()) : null,
+                user.getBio());
     }
 
     /**

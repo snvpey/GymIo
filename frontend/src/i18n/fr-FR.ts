@@ -442,6 +442,16 @@ export default {
     completeTitle: "Compléter ton profil",
     addPhoto: "Ajouter une photo",
     findAccounts: "Trouver des comptes à suivre",
+    writeBio: "Écrire une bio",
+    editBio: "Modifier la bio",
+    bioTitle: "Ta bio",
+    bioPlaceholder: "Ce que tu travailles, tes objectifs, ta salle…",
+    bioHint: "{{count}}/{{max}} caractères, visible sur ton profil.",
+    bioSave: "Enregistrer",
+    bioError: "La bio n'a pas été enregistrée, réessaie.",
+    sharedSessions: "Mes séances partagées",
+    sharedSessionsEmpty: "Tu n'as pas encore partagé de séance.",
+    seeAll: "Tout voir",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

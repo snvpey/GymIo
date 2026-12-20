@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 057-user-bio
+      author: gymio
+      comment: >
+        Bio du profil (GYM-218) : texte court écrit par l'utilisateur, affiché sur son profil et,
+        quand le contenu du profil est visible, sur l'écran public vu par les autres (mêmes règles
+        que GYM-166 : un profil privé non suivi ne montre que photo et nom). Vide par défaut,
+        incluse dans l'export RGPD avec le profil, supprimée avec le compte.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: bio
+                  type: varchar(160)
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: bio
