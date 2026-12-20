@@ -8,6 +8,7 @@ import com.gymio.social.dto.FeedItemResponse;
 import com.gymio.social.dto.KudosResponse;
 import com.gymio.social.dto.ReportRequest;
 import com.gymio.social.dto.FollowStateResponse;
+import com.gymio.social.dto.FollowStatsResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.SessionSharingRequest;
 import com.gymio.social.dto.SessionSharingResponse;
@@ -125,6 +126,12 @@ public class SocialController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unfollow(@AuthenticationPrincipal AuthenticatedUser user, @RequestParam String username) {
         followService.unfollow(user.id(), username);
+    }
+
+    /** Followers and follows counts with their change over the last 7 days (GYM-214). */
+    @GetMapping("/me/stats")
+    public FollowStatsResponse stats(@AuthenticationPrincipal AuthenticatedUser user) {
+        return followService.stats(user.id());
     }
 
     @GetMapping("/following")

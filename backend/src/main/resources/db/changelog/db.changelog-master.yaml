@@ -93,3 +93,5 @@ databaseChangeLog:
       file: db/changelog/modules/049-session-sharing.yaml
   - include:
       file: db/changelog/modules/050-session-kudos-comments.yaml
+  - include:
+      file: db/changelog/modules/051-follow-events.yaml

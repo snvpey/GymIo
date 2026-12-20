@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
@@ -69,7 +69,9 @@ export function SocialConnectionsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<ConnectionsTab>("requests");
+  // GYM-214: the Profil tab opens it straight on the followers or the follows.
+  const route = useRoute<{ key: string; name: string; params?: { initialTab?: ConnectionsTab } }>();
+  const [tab, setTab] = useState<ConnectionsTab>(route.params?.initialTab ?? "requests");
   const config = CONNECTION_TABS[tab];
 
   const listQuery = useQuery({ queryKey: ["social", tab], queryFn: config.load });

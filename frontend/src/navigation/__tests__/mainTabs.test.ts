@@ -25,7 +25,7 @@ describe("tab bar (GYM-205)", () => {
 
 describe("Réglages tab (GYM-213)", () => {
   it("replaces the former Profil tab, with the gear icon", () => {
-    expect(MAIN_TABS.map((tab) => tab.name)).toEqual(["Home", "Workouts", "Performance", "Settings"]);
+    expect(MAIN_TABS.map((tab) => tab.name)).toContain("Settings");
     const settings = MAIN_TABS.find((tab) => tab.name === "Settings");
     expect(settings?.icon).toBe("settings");
     expect(lookup(settings?.titleKey ?? "")).toBe("Réglages");
@@ -56,5 +56,12 @@ describe("Workouts sections (GYM-205)", () => {
     expect(sectionForIntent("examples")).toBe("examples");
     expect(sectionForIntent("create")).toBeNull();
     expect(sectionForIntent("builder")).toBeNull();
+  });
+});
+
+describe("Profil tab (GYM-214)", () => {
+  it("gives the bar Accueil, Workouts, Performance, Profil, Réglages", () => {
+    expect(MAIN_TABS.map((tab) => lookup(tab.titleKey))).toEqual(["Accueil", "Workouts", "Stats", "Profil", "Réglages"]);
+    expect(MAIN_TABS.find((tab) => tab.name === "Profile")?.icon).toBe("person");
   });
 });

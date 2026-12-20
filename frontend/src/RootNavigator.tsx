@@ -8,6 +8,7 @@ import { HomeScreen } from "@/home/HomeScreen";
 import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
 import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
+import { MyProfileNavigator } from "@/profile/me/MyProfileNavigator";
 import { AuthGate } from "@/auth/AuthGate";
 import { OnboardingScreen } from "@/auth/OnboardingScreen";
 import { TermsGate } from "@/auth/TermsGate";
@@ -42,10 +43,11 @@ const TAB_SCREENS: Record<MainTabName, React.ComponentType<any>> = {
   Home: HomeScreen,
   Workouts: WorkoutsScreen,
   Performance: PerformanceScreen,
+  Profile: MyProfileNavigator,
   Settings: ProfileNavigator,
 };
 
-/** The tab bar (GYM-205, GYM-213): Accueil, Workouts (with Exercices inside), Performance, Réglages. */
+/** The tab bar (GYM-205, GYM-213, GYM-214): Accueil, Workouts (with Exercices inside), Performance, Profil, Réglages. */
 function MainTabs() {
   const { t } = useTranslation();
   // GYM-193: while a theme is tried on Home, the preview panel replaces the tab bar and the

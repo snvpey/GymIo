@@ -40,7 +40,6 @@ public class PublicProfileService {
     private final PerformanceService performanceService;
     private final StatisticsService statisticsService;
     private final FollowService followService;
-    private final FollowRepository followRepository;
     private final UserBlockRepository userBlockRepository;
 
     public PublicProfileService(
@@ -49,14 +48,12 @@ public class PublicProfileService {
             PerformanceService performanceService,
             StatisticsService statisticsService,
             FollowService followService,
-            FollowRepository followRepository,
             UserBlockRepository userBlockRepository) {
         this.userRepository = userRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.performanceService = performanceService;
         this.statisticsService = statisticsService;
         this.followService = followService;
-        this.followRepository = followRepository;
         this.userBlockRepository = userBlockRepository;
     }
 
@@ -70,7 +67,7 @@ public class PublicProfileService {
         User user = requireUser(userId);
         if (request.publicProfile() && !user.isPublicProfile()) {
             // A public account is followed without a request: pending ones become accepted (GYM-166).
-            followRepository.acceptAllPending(userId, FollowStatus.ACCEPTED, FollowStatus.PENDING, Instant.now());
+            followService.acceptAllPending(userId);
         }
         user.setPublicProfile(request.publicProfile());
         user.setPublicShowSessions(request.showSessions());

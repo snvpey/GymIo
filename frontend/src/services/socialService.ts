@@ -51,6 +51,16 @@ export interface PublicProfile {
 }
 
 /** Same rule as the backend: shorter queries find nothing, so they are not even sent. */
+/** GYM-214: followers and follows of the signed-in user, with their change over the last days. */
+export interface FollowStats {
+  followers: number;
+  following: number;
+  /** Accounts gained minus accounts lost over the last changeWindowDays days. */
+  followersChange: number;
+  followingChange: number;
+  changeWindowDays: number;
+}
+
 export const SEARCH_MIN_LENGTH = 2;
 
 export const DEFAULT_PUBLIC_PROFILE_SETTINGS: PublicProfileSettings = {
@@ -143,6 +153,7 @@ export const socialService = {
     apiClient.post<{ relation: ViewerRelation }>(`/social/follows?${byUsername(username)}`, {}),
   /** Stops following, or cancels a request not accepted yet. */
   unfollow: (username: string) => apiClient.delete<void>(`/social/follows?${byUsername(username)}`),
+  getFollowStats: () => apiClient.get<FollowStats>("/social/me/stats"),
   following: () => apiClient.get<ProfileSummary[]>("/social/following").then(withResolvedAvatars),
   followers: () => apiClient.get<ProfileSummary[]>("/social/followers").then(withResolvedAvatars),
   removeFollower: (username: string) => apiClient.delete<void>(`/social/followers?${byUsername(username)}`),

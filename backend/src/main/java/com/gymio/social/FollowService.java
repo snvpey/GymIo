@@ -3,10 +3,14 @@ package com.gymio.social;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
 import com.gymio.social.dto.FollowStateResponse;
+import com.gymio.social.dto.FollowStatsResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,26 +23,37 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FollowService {
 
+    /** Window of the change shown next to the followers and follows counts (GYM-214). */
+    static final int CHANGE_WINDOW_DAYS = 7;
+
     private final UserRepository userRepository;
     private final FollowRepository followRepository;
     private final UserBlockRepository userBlockRepository;
+    private final FollowEventRepository followEventRepository;
 
     public FollowService(
-            UserRepository userRepository, FollowRepository followRepository, UserBlockRepository userBlockRepository) {
+            UserRepository userRepository,
+            FollowRepository followRepository,
+            UserBlockRepository userBlockRepository,
+            FollowEventRepository followEventRepository) {
         this.userRepository = userRepository;
         this.followRepository = followRepository;
         this.userBlockRepository = userBlockRepository;
+        this.followEventRepository = followEventRepository;
     }
 
     @Transactional
     public FollowStateResponse follow(UUID viewerId, String username) {
         User target = requireVisibleTarget(viewerId, username);
-        Follow follow = followRepository
-                .findByFollowerIdAndFollowedId(viewerId, target.getId())
-                .orElseGet(() -> followRepository.save(new Follow(
-                        viewerId,
-                        target.getId(),
-                        target.isPublicProfile() ? FollowStatus.ACCEPTED : FollowStatus.PENDING)));
+        Optional<Follow> existing = followRepository.findByFollowerIdAndFollowedId(viewerId, target.getId());
+        if (existing.isPresent()) {
+            return new FollowStateResponse(toRelation(existing.get()));
+        }
+        Follow follow = followRepository.save(new Follow(
+                viewerId, target.getId(), target.isPublicProfile() ? FollowStatus.ACCEPTED : FollowStatus.PENDING));
+        if (follow.getStatus() == FollowStatus.ACCEPTED) {
+            recordEvent(viewerId, target.getId(), FollowEventType.FOLLOWED);
+        }
         return new FollowStateResponse(toRelation(follow));
     }
 
@@ -46,7 +61,7 @@ public class FollowService {
     @Transactional
     public void unfollow(UUID viewerId, String username) {
         User target = requireUser(username);
-        followRepository.deletePair(viewerId, target.getId());
+        removeFollow(viewerId, target.getId());
     }
 
     @Transactional
@@ -57,6 +72,15 @@ public class FollowService {
                 .filter(f -> f.getStatus() == FollowStatus.PENDING)
                 .orElseThrow(() -> new ResourceNotFoundException("Follow request not found"));
         follow.accept();
+        recordEvent(requester.getId(), viewerId, FollowEventType.FOLLOWED);
+    }
+
+    /** Accepts every pending request to {@code userId}, used when the profile goes public. */
+    @Transactional
+    public void acceptAllPending(UUID userId) {
+        List<UUID> requesters = followRepository.findFollowerIds(userId, FollowStatus.PENDING);
+        followRepository.acceptAllPending(userId, FollowStatus.ACCEPTED, FollowStatus.PENDING, Instant.now());
+        requesters.forEach(requesterId -> recordEvent(requesterId, userId, FollowEventType.FOLLOWED));
     }
 
     @Transactional
@@ -71,15 +95,15 @@ public class FollowService {
     @Transactional
     public void removeFollower(UUID viewerId, String username) {
         User follower = requireUser(username);
-        followRepository.deletePair(follower.getId(), viewerId);
+        removeFollow(follower.getId(), viewerId);
     }
 
     @Transactional
     public void block(UUID viewerId, String username) {
         User target = requireUser(username);
         requireNotSelf(viewerId, target);
-        followRepository.deletePair(viewerId, target.getId());
-        followRepository.deletePair(target.getId(), viewerId);
+        removeFollow(viewerId, target.getId());
+        removeFollow(target.getId(), viewerId);
         if (!userBlockRepository.existsByBlockerIdAndBlockedId(viewerId, target.getId())) {
             userBlockRepository.save(new UserBlock(viewerId, target.getId()));
         }
@@ -112,6 +136,25 @@ public class FollowService {
         return summaries(userBlockRepository.findBlockedUsers(viewerId));
     }
 
+    /**
+     * Counts of accepted followers and follows, and their change over the last
+     * {@link #CHANGE_WINDOW_DAYS} days (GYM-214): follows gained minus follows lost.
+     */
+    @Transactional(readOnly = true)
+    public FollowStatsResponse stats(UUID userId) {
+        Instant since = Instant.now().minus(CHANGE_WINDOW_DAYS, ChronoUnit.DAYS);
+        long followersChange = followEventRepository.countOnFollowers(userId, FollowEventType.FOLLOWED, since)
+                - followEventRepository.countOnFollowers(userId, FollowEventType.UNFOLLOWED, since);
+        long followingChange = followEventRepository.countOnFollowing(userId, FollowEventType.FOLLOWED, since)
+                - followEventRepository.countOnFollowing(userId, FollowEventType.UNFOLLOWED, since);
+        return new FollowStatsResponse(
+                followRepository.countByFollowedIdAndStatus(userId, FollowStatus.ACCEPTED),
+                followRepository.countByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED),
+                followersChange,
+                followingChange,
+                CHANGE_WINDOW_DAYS);
+    }
+
     /** Relation of {@code viewerId} toward {@code target}, for the profile page. */
     @Transactional(readOnly = true)
     public ViewerRelation relation(UUID viewerId, User target) {
@@ -127,6 +170,22 @@ public class FollowService {
     @Transactional(readOnly = true)
     public boolean isBlockedBetween(UUID a, UUID b) {
         return !a.equals(b) && userBlockRepository.existsBetween(a, b);
+    }
+
+    /** Deletes the follow, and records the unfollow when it had been accepted (a request leaves no trace). */
+    private void removeFollow(UUID followerId, UUID followedId) {
+        boolean wasAccepted = followRepository
+                .findByFollowerIdAndFollowedId(followerId, followedId)
+                .map(follow -> follow.getStatus() == FollowStatus.ACCEPTED)
+                .orElse(false);
+        followRepository.deletePair(followerId, followedId);
+        if (wasAccepted) {
+            recordEvent(followerId, followedId, FollowEventType.UNFOLLOWED);
+        }
+    }
+
+    private void recordEvent(UUID followerId, UUID followedId, FollowEventType type) {
+        followEventRepository.save(new FollowEvent(followerId, followedId, type));
     }
 
     private static ViewerRelation toRelation(Follow follow) {

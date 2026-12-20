@@ -166,7 +166,7 @@ function ProfileDropdown({ visible, onClose, top }: { visible: boolean; onClose:
   };
 
   const items: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; destructive?: boolean }[] = [
-    { key: "profile", icon: "person-outline", label: t("profile.menuMyProfile"), onPress: () => go(() => navigation.navigate("Settings", { screen: "ProfileHome" })) },
+    { key: "profile", icon: "person-outline", label: t("profile.menuMyProfile"), onPress: () => go(() => navigation.navigate("Profile", { screen: "MyProfile" })) },
     { key: "settings", icon: "settings-outline", label: t("profile.menuSettings"), onPress: () => go(() => navigation.navigate("Settings", { screen: "ProfileSettings" })) },
     { key: "logout", icon: "log-out-outline", label: t("auth.logout"), onPress: () => go(logout), destructive: true },
   ];

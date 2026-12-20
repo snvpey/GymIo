@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gymio.auth.dto.AuthResponse;
 import com.gymio.auth.dto.RegisterRequest;
 import com.gymio.social.dto.FollowStateResponse;
+import com.gymio.social.dto.FollowStatsResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.PublicProfileResponse;
 import com.gymio.social.dto.PublicProfileSettingsRequest;
@@ -159,6 +160,57 @@ class SocialControllerTest {
     }
 
     @Test
+    void followStats_countTheChangeOfTheLastSevenDays() {
+        String owner = registerAndGetToken("nora@example.com", "Nora");
+        String viewer = registerAndGetToken("oscar@example.com", "Oscar");
+        String other = registerAndGetToken("paul@example.com", "Paul");
+
+        FollowStatsResponse empty = stats(owner);
+        assertThat(empty.followers()).isZero();
+        assertThat(empty.followersChange()).isZero();
+        assertThat(empty.changeWindowDays()).isEqualTo(7);
+
+        // A request not accepted yet changes nothing.
+        follow(viewer, "Nora");
+        assertThat(stats(owner).followers()).isZero();
+        assertThat(stats(owner).followersChange()).isZero();
+        assertThat(stats(viewer).followingChange()).isZero();
+
+        assertThat(post(owner, "/api/social/follow-requests/accept?username=Oscar").getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+        updateSettings(owner, new PublicProfileSettingsRequest(true, false, false, false, false));
+        follow(other, "Nora");
+
+        FollowStatsResponse twoGained = stats(owner);
+        assertThat(twoGained.followers()).isEqualTo(2);
+        assertThat(twoGained.followersChange()).isEqualTo(2);
+        assertThat(stats(viewer).following()).isEqualTo(1);
+        assertThat(stats(viewer).followingChange()).isEqualTo(1);
+
+        // Losing a follower counts as a loss; following back then leaving nets nothing.
+        assertThat(delete(other, "/api/social/follows?username=Nora").getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        FollowStatsResponse oneLost = stats(owner);
+        assertThat(oneLost.followers()).isEqualTo(1);
+        assertThat(oneLost.followersChange()).isEqualTo(1);
+        assertThat(stats(other).following()).isZero();
+        assertThat(stats(other).followingChange()).isZero();
+    }
+
+    @Test
+    void followStats_countABlockAsALoss() {
+        String owner = registerAndGetToken("quentin@example.com", "Quentin");
+        String viewer = registerAndGetToken("rose@example.com", "Rose");
+        updateSettings(owner, new PublicProfileSettingsRequest(true, false, false, false, false));
+        follow(viewer, "Quentin");
+
+        assertThat(post(owner, "/api/social/blocks?username=Rose").getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+        assertThat(stats(owner).followers()).isZero();
+        assertThat(stats(owner).followersChange()).isZero();
+        assertThat(stats(viewer).followingChange()).isZero();
+    }
+
+    @Test
     void followingYourself_isRejected() {
         String token = registerAndGetToken("manon@example.com", "Manon");
 
@@ -176,6 +228,13 @@ class SocialControllerTest {
     private FollowStateResponse follow(String token, String username) {
         ResponseEntity<FollowStateResponse> response = restTemplate.exchange(
                 url("/api/social/follows?username=" + username), HttpMethod.POST, authorized(token), FollowStateResponse.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return response.getBody();
+    }
+
+    private FollowStatsResponse stats(String token) {
+        ResponseEntity<FollowStatsResponse> response = restTemplate.exchange(
+                url("/api/social/me/stats"), HttpMethod.GET, authorized(token), FollowStatsResponse.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         return response.getBody();
     }

@@ -1,7 +1,7 @@
 import type { Ionicons } from "@expo/vector-icons";
 
 /** Route names of the bottom tab bar, in display order. */
-export type MainTabName = "Home" | "Workouts" | "Performance" | "Settings";
+export type MainTabName = "Home" | "Workouts" | "Performance" | "Profile" | "Settings";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -21,6 +21,8 @@ export const MAIN_TABS: readonly MainTab[] = [
   { name: "Home", titleKey: "tabs.home", icon: "home", iconOutline: "home-outline" },
   { name: "Workouts", titleKey: "tabs.workouts", icon: "barbell", iconOutline: "barbell-outline" },
   { name: "Performance", titleKey: "tabs.performanceShort", icon: "bar-chart", iconOutline: "bar-chart-outline" },
+  // GYM-214: the view others have of oneself (photo, followers, follows).
+  { name: "Profile", titleKey: "tabs.profile", icon: "person", iconOutline: "person-outline" },
   // GYM-213: the former Profil tab (identity, measurements, privacy, account) is now Réglages.
   { name: "Settings", titleKey: "tabs.settings", icon: "settings", iconOutline: "settings-outline" },
 ];
