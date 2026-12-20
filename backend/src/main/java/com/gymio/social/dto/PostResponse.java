@@ -9,7 +9,8 @@ import java.util.function.UnaryOperator;
 /**
  * A post as the viewer sees it (GYM-202). {@code updatedAt} is null when never edited,
  * {@code readingMinutes} is null for a note. {@code mine}: the viewer wrote it (edit and delete
- * instead of report and block).
+ * instead of report and block). GYM-220: {@code kudosCount}, {@code viewerGaveKudos} and
+ * {@code commentsCount}, like a shared session in the feed.
  */
 public record PostResponse(
         UUID id,
@@ -24,7 +25,10 @@ public record PostResponse(
         Instant createdAt,
         Instant updatedAt,
         Integer readingMinutes,
-        boolean mine) {
+        boolean mine,
+        long kudosCount,
+        boolean viewerGaveKudos,
+        long commentsCount) {
 
     public PostResponse withMediaUrls(UnaryOperator<String> mapper) {
         return new PostResponse(
@@ -40,6 +44,9 @@ public record PostResponse(
                 createdAt,
                 updatedAt,
                 readingMinutes,
-                mine);
+                mine,
+                kudosCount,
+                viewerGaveKudos,
+                commentsCount);
     }
 }

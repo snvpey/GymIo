@@ -1,0 +1,135 @@
+databaseChangeLog:
+  - changeSet:
+      id: 058-post-kudos-comments
+      author: gymio
+      comment: >
+        Bravo et commentaires sur les notes et les articles (GYM-220), comme sur les séances
+        (GYM-168). post_kudos : un bravo par personne et par post. post_comments : commentaires de
+        500 caractères au plus. post_comment_reports : signalement d'un commentaire, un par
+        personne et par commentaire. Mêmes règles de visibilité que le post, tout suit la
+        suppression du post, du commentaire ou du compte (ON DELETE CASCADE).
+      changes:
+        - createTable:
+            tableName: post_kudos
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_kudos_post
+                    references: posts(id)
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_kudos_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: post_kudos
+            columnNames: session_id, user_id
+            constraintName: uq_post_kudos_pair
+        - createTable:
+            tableName: post_comments
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_comments_post
+                    references: posts(id)
+                    deleteCascade: true
+              - column:
+                  name: author_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_comments_author
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: body
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: post_comments
+            indexName: idx_post_comments_post
+            columns:
+              - column:
+                  name: post_id
+              - column:
+                  name: created_at
+        - createTable:
+            tableName: post_comment_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: comment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_comment_reports_comment
+                    references: post_comments(id)
+                    deleteCascade: true
+              - column:
+                  name: reporter_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_comment_reports_reporter
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: reason
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: post_comment_reports
+            columnNames: comment_id, reporter_id
+            constraintName: uq_post_comment_reports_pair
+      rollback:
+        - dropTable:
+            tableName: post_comment_reports
+        - dropTable:
+            tableName: post_comments
+        - dropTable:
+            tableName: post_kudos

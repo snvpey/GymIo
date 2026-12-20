@@ -2,10 +2,14 @@ package com.gymio.social;
 
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.media.MediaUrlSigner;
+import com.gymio.social.dto.CommentRequest;
+import com.gymio.social.dto.CommentResponse;
+import com.gymio.social.dto.KudosResponse;
 import com.gymio.social.dto.PostRequest;
 import com.gymio.social.dto.PostResponse;
 import com.gymio.social.dto.ReportRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -27,10 +31,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PostController {
 
     private final PostService postService;
+    private final PostInteractionService interactionService;
     private final MediaUrlSigner mediaUrlSigner;
 
-    public PostController(PostService postService, MediaUrlSigner mediaUrlSigner) {
+    public PostController(PostService postService, PostInteractionService interactionService, MediaUrlSigner mediaUrlSigner) {
         this.postService = postService;
+        this.interactionService = interactionService;
         this.mediaUrlSigner = mediaUrlSigner;
     }
 
@@ -77,5 +83,50 @@ public class PostController {
             @PathVariable UUID postId,
             @Valid @RequestBody(required = false) ReportRequest request) {
         postService.report(user.id(), postId, request == null ? null : request.reason());
+    }
+
+    // GYM-220: « Bravo », comments and comment reports on a post, same rules as on a session.
+
+    @PostMapping("/{postId}/kudos")
+    public KudosResponse giveKudos(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID postId) {
+        return interactionService.giveKudos(user.id(), postId);
+    }
+
+    @DeleteMapping("/{postId}/kudos")
+    public KudosResponse removeKudos(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID postId) {
+        return interactionService.removeKudos(user.id(), postId);
+    }
+
+    @GetMapping("/{postId}/comments")
+    public List<CommentResponse> comments(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID postId) {
+        return interactionService.comments(user.id(), postId).stream()
+                .map(comment -> comment.withAvatarUrl(mediaUrlSigner::toClientUrl))
+                .toList();
+    }
+
+    @PostMapping("/{postId}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CommentResponse addComment(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID postId,
+            @Valid @RequestBody CommentRequest request) {
+        return interactionService.addComment(user.id(), postId, request.body()).withAvatarUrl(mediaUrlSigner::toClientUrl);
+    }
+
+    @DeleteMapping("/{postId}/comments/{commentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteComment(
+            @AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID postId, @PathVariable UUID commentId) {
+        interactionService.deleteComment(user.id(), postId, commentId);
+    }
+
+    @PostMapping("/{postId}/comments/{commentId}/report")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reportComment(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID postId,
+            @PathVariable UUID commentId,
+            @Valid @RequestBody(required = false) ReportRequest request) {
+        interactionService.reportComment(user.id(), postId, commentId, request == null ? null : request.reason());
     }
 }
