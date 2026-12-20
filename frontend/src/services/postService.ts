@@ -1,5 +1,6 @@
 import { apiClient } from "./apiClient";
 import { resolveOptionalMediaUrl } from "./mediaService";
+import type { KudosState, SessionComment } from "./socialService";
 
 /** GYM-202: a note (short text, optional image) or an article (title, subtitle, cover, body). */
 export type PostType = "NOTE" | "ARTICLE";
@@ -23,6 +24,10 @@ export interface Post {
   readingMinutes: number | null;
   /** The viewer wrote it: edit and delete instead of report and block. */
   mine: boolean;
+  /** GYM-220: « Bravo » and comments, like a shared session. Absent on older backends. */
+  kudosCount?: number;
+  viewerGaveKudos?: boolean;
+  commentsCount?: number;
 }
 
 export interface PostInput {
@@ -64,4 +69,18 @@ export const postService = {
       .get<PostPage>(`/posts/by-author?username=${encodeURIComponent(username)}&page=${page}&size=${size}`)
       .then((result) => ({ ...result, content: result.content.map(resolve) })),
   report: (id: string, reason?: string) => apiClient.post<void>(`/posts/${id}/report`, { reason: reason ?? null }),
+  // GYM-220: « Bravo », comments and comment reports, same answers as on a session.
+  giveKudos: (id: string) => apiClient.post<KudosState>(`/posts/${id}/kudos`, {}),
+  removeKudos: (id: string) => apiClient.delete<KudosState>(`/posts/${id}/kudos`),
+  getComments: (id: string) =>
+    apiClient
+      .get<SessionComment[]>(`/posts/${id}/comments`)
+      .then((comments) => comments.map((c) => ({ ...c, authorAvatarUrl: resolveOptionalMediaUrl(c.authorAvatarUrl) }))),
+  addComment: (id: string, body: string) =>
+    apiClient
+      .post<SessionComment>(`/posts/${id}/comments`, { body: body.trim() })
+      .then((c) => ({ ...c, authorAvatarUrl: resolveOptionalMediaUrl(c.authorAvatarUrl) })),
+  deleteComment: (id: string, commentId: string) => apiClient.delete<void>(`/posts/${id}/comments/${commentId}`),
+  reportComment: (id: string, commentId: string, reason?: string) =>
+    apiClient.post<void>(`/posts/${id}/comments/${commentId}/report`, { reason: reason ?? null }),
 };
