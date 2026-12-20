@@ -176,7 +176,7 @@ export function HomeScreen() {
           <Pressable
             testID="home-feed"
             accessibilityRole="button"
-            onPress={() => (navigation as any).navigate("Profile", { screen: "Feed" })}
+            onPress={() => (navigation as any).navigate("Settings", { screen: "Feed" })}
             style={({ pressed }) => [styles.feedRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
             <Ionicons name="newspaper-outline" size={22} color={tokens.textPrimary} />
             <View style={{ flex: 1 }}>

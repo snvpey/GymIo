@@ -42,10 +42,10 @@ const TAB_SCREENS: Record<MainTabName, React.ComponentType<any>> = {
   Home: HomeScreen,
   Workouts: WorkoutsScreen,
   Performance: PerformanceScreen,
-  Profile: ProfileNavigator,
+  Settings: ProfileNavigator,
 };
 
-/** The tab bar (GYM-205): Accueil, Workouts (with Exercices inside), Performance, Profil. */
+/** The tab bar (GYM-205, GYM-213): Accueil, Workouts (with Exercices inside), Performance, Réglages. */
 function MainTabs() {
   const { t } = useTranslation();
   // GYM-193: while a theme is tried on Home, the preview panel replaces the tab bar and the

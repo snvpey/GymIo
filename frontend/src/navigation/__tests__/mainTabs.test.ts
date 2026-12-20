@@ -10,7 +10,7 @@ const t = ((key: string, options?: { count?: number }) => {
 
 describe("tab bar (GYM-205)", () => {
   it("no longer has an Exercises tab", () => {
-    expect(MAIN_TABS.map((tab) => tab.name)).toEqual(["Home", "Workouts", "Performance", "Profile"]);
+    expect(MAIN_TABS.map((tab) => tab.name)).not.toContain("Exercises");
   });
 
   it("gives every tab a translated name and both icons", () => {
@@ -20,6 +20,20 @@ describe("tab bar (GYM-205)", () => {
       expect(mainTabIcon(tab.name, false)).toBe(tab.iconOutline);
     }
     expect(mainTabIcon("Exercises", true)).toBeUndefined();
+  });
+});
+
+describe("Réglages tab (GYM-213)", () => {
+  it("replaces the former Profil tab, with the gear icon", () => {
+    expect(MAIN_TABS.map((tab) => tab.name)).toEqual(["Home", "Workouts", "Performance", "Settings"]);
+    const settings = MAIN_TABS.find((tab) => tab.name === "Settings");
+    expect(settings?.icon).toBe("settings");
+    expect(lookup(settings?.titleKey ?? "")).toBe("Réglages");
+  });
+
+  it("points the privacy texts to Réglages", () => {
+    expect(fr.privacy.bodyDataConsentRevocable).toContain("Réglages > Confidentialité");
+    expect(JSON.stringify(fr)).not.toContain("Profil > ");
   });
 });
 

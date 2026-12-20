@@ -77,7 +77,7 @@ describe("ThemePreviewPanel", () => {
     expect(getByText("custom|#0B1426")).toBeTruthy();
     expect(JSON.parse(store.get("gymio.theme.custom") as string)).toEqual({ background: "#0B1426", accent: "#B6FF3B" });
     expect(queryByTestId("theme-preview-panel")).toBeNull();
-    expect(navigateToTab).toHaveBeenCalledWith("Profile");
+    expect(navigateToTab).toHaveBeenCalledWith("Settings");
   });
 
   it("puts the previous theme back on Annuler", async () => {
@@ -89,6 +89,6 @@ describe("ThemePreviewPanel", () => {
     fireEvent.press(getByText("Annuler"));
     expect(getByText(before)).toBeTruthy();
     expect(store.has("gymio.theme.custom")).toBe(false);
-    expect(navigateToTab).toHaveBeenCalledWith("Profile");
+    expect(navigateToTab).toHaveBeenCalledWith("Settings");
   });
 });

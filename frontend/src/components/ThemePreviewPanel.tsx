@@ -24,7 +24,7 @@ export function ThemePreviewPanel() {
   const close = (apply: boolean) => {
     if (apply) applyPreview();
     else setPreviewColors(null);
-    navigateToTab("Profile");
+    navigateToTab("Settings");
   };
 
   const swatchRow = (title: string, swatches: string[], value: string, onPick: (color: string) => void, testID: string) => (

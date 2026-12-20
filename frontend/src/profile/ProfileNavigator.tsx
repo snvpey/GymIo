@@ -13,7 +13,7 @@ import { UserSearchScreen } from "./social/UserSearchScreen";
 const Stack = createNativeStackNavigator();
 
 /**
- * ProfileHome is the Hero + stats + tabs screen (Confidentialité/Mensurations/Identité). Réglages
+ * Stack of the Réglages tab (GYM-213, formerly the Profil tab). ProfileHome is the Hero + stats + tabs screen (Confidentialité/Mensurations/Identité). Réglages
  * (Compte, Apparence, Apple Santé) is one StackPanel screen reached from the hero's gear icon or
  * the profile dropdown: its pages drill in inside the panel itself, not as stack routes.
  */
@@ -35,7 +35,7 @@ export function ProfileNavigator() {
         contentStyle: { backgroundColor: tokens.groupedBackground },
         animation: "slide_from_right",
       }}>
-      <Stack.Screen name="ProfileHome" component={ProfileHomeScreen} options={{ title: t("tabs.profile") }} />
+      <Stack.Screen name="ProfileHome" component={ProfileHomeScreen} options={{ title: t("tabs.settings") }} />
       <Stack.Screen name="ProfileSettings" component={ProfileSettingsScreen} options={{ title: t("profile.menuSettings") }} />
       {/* GYM-165: account search and profile pages by user name (épique Social). */}
       <Stack.Screen name="UserSearch" component={UserSearchScreen} options={{ title: t("social.searchTitle") }} />

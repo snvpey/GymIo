@@ -40,7 +40,7 @@ const TABS: { key: ProfileTabKey; labelKey: string }[] = [
 ];
 
 /**
- * Profile tab root: the dark hero (avatar, name, level), the stats bar, then the three tabs
+ * Réglages tab root (GYM-213, formerly the Profil tab): the dark hero (avatar, name, level), the stats bar, then the three tabs
  * (Confidentialité / Mensurations / Identité) on the shared SegmentedControl (GYM-137) with a
  * sliding content transition. Réglages (Compte, Apparence, Apple Santé) sits behind the single
  * gear icon, as one StackPanel screen (GYM-131 structure).
@@ -108,7 +108,7 @@ export function ProfileHomeScreen() {
         keyboardShouldPersistTaps="handled">
         <View style={[styles.hero, { backgroundColor: tokens.surface, paddingTop: insets.top + spacing.sm }]}>
           <View style={styles.heroHeader}>
-            <Text style={[styles.heroTitle, { color: tokens.textPrimary }]}>{t("tabs.profile")}</Text>
+            <Text style={[styles.heroTitle, { color: tokens.textPrimary }]}>{t("tabs.settings")}</Text>
             <Pressable
               testID="profile-settings-button"
               accessibilityLabel={t("profile.menuSettings")}
