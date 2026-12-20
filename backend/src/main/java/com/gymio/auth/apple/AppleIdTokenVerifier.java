@@ -6,4 +6,7 @@ import java.util.Optional;
 public interface AppleIdTokenVerifier {
 
     Optional<AppleIdentity> verify(String idToken);
+
+    /** Fetches Apple's public keys ahead of the first sign-in. Best effort, never throws. */
+    default void preloadKeys() {}
 }

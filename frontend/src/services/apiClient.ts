@@ -60,12 +60,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * Fire-and-forget request on a cheap public endpoint (the one Render's health check uses), only
- * to wake the backend up early. The answer and any error are ignored.
+ * Fire-and-forget request on a cheap public endpoint, only to wake the backend up early. GYM-197:
+ * /auth/warmup also runs one small query on the users table, so the database side of the sign-in
+ * is ready too. The answer and any error are ignored.
  */
 export function warmUpBackend(): void {
   if (typeof fetch !== "function") return;
-  fetch(`${API_BASE_URL}/privacy/policy-version`).catch(() => {});
+  fetch(`${API_BASE_URL}/auth/warmup`).catch(() => {});
 }
 
 export const apiClient = {

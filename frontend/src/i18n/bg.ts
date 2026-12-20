@@ -89,6 +89,8 @@ export default {
     comingSoonTitle: "Очаквай скоро",
     comingSoonMessage: "Този начин на вход идва скоро.",
     socialLoginError: "Входът не беше успешен. Провери интернет връзката си и опитай отново.",
+    // GYM-197: shown under the sign-in buttons when the answer takes more than 5 s.
+    serverWakingUp: "Сървърът се събужда… Може да отнеме до минута.",
     devAdminLogin: "Демо вход (dev)",
     registerStep1Title: "Добре дошъл в GymIo",
     registerStep1Description: "Избери потребителско име, за да започнеш.",

@@ -76,4 +76,29 @@ class JwksAppleIdTokenVerifierTest {
                         .verify(token(appleKeys, ISSUER, BUNDLE_ID, later, true)))
                 .isEmpty();
     }
+
+    @Test
+    void preloadKeys_fetchesOnce_andAFailedPreloadStillLetsTheFirstSignInFetch() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var verifier = new JwksAppleIdTokenVerifier(BUNDLE_ID, () -> {
+            calls.incrementAndGet();
+            return jwksJson;
+        });
+        verifier.preloadKeys();
+        verifier.preloadKeys();
+        assertThat(verifier.verify(token(appleKeys, ISSUER, BUNDLE_ID, Instant.now().plusSeconds(600), true)))
+                .isPresent();
+        assertThat(calls.get()).isEqualTo(1);
+
+        var attempts = new java.util.concurrent.atomic.AtomicInteger();
+        var flaky = new JwksAppleIdTokenVerifier(BUNDLE_ID, () -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw new IllegalStateException("Apple unreachable");
+            }
+            return jwksJson;
+        });
+        flaky.preloadKeys();
+        assertThat(flaky.verify(token(appleKeys, ISSUER, BUNDLE_ID, Instant.now().plusSeconds(600), true)))
+                .isPresent();
+    }
 }

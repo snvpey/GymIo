@@ -89,6 +89,8 @@ export default {
     comingSoonTitle: "Bientôt disponible",
     comingSoonMessage: "Cette méthode de connexion arrive prochainement.",
     socialLoginError: "La connexion n'a pas abouti. Vérifie ta connexion internet et réessaie.",
+    // GYM-197: shown under the sign-in buttons when the answer takes more than 5 s.
+    serverWakingUp: "Réveil du serveur… Ça peut prendre jusqu'à une minute.",
     devAdminLogin: "Connexion démo (dev)",
     registerStep1Title: "Bienvenue sur GymIo",
     registerStep1Description: "Choisis ton nom d’utilisateur pour démarrer ton suivi.",

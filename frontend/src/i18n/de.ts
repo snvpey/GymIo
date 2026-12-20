@@ -89,6 +89,8 @@ export default {
     comingSoonTitle: "Bald verfügbar",
     comingSoonMessage: "Diese Anmeldemethode kommt bald.",
     socialLoginError: "Die Anmeldung hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.",
+    // GYM-197: shown under the sign-in buttons when the answer takes more than 5 s.
+    serverWakingUp: "Der Server wird geweckt… Das kann bis zu einer Minute dauern.",
     devAdminLogin: "Demo-Anmeldung (dev)",
     registerStep1Title: "Willkommen bei GymIo",
     registerStep1Description: "Wähle deinen Benutzernamen, um mit dem Tracking zu starten.",

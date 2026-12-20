@@ -79,6 +79,21 @@ public class JwksAppleIdTokenVerifier implements AppleIdTokenVerifier {
         }
     }
 
+    /**
+     * Called once the server has started, so the first sign-in after a wake-up does not wait for
+     * Apple's key set. A failed fetch leaves the refresh window open, so that sign-in still retries.
+     */
+    @Override
+    public void preloadKeys() {
+        if (audience.isEmpty() || !keys.isEmpty()) {
+            return;
+        }
+        refreshKeys();
+        if (keys.isEmpty()) {
+            lastFetch = Instant.EPOCH;
+        }
+    }
+
     private Key keyFor(String keyId) {
         Key key = keyId == null ? null : keys.get(keyId);
         if (key == null && Instant.now().isAfter(lastFetch.plus(MIN_REFRESH_INTERVAL))) {

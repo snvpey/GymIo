@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/utils/alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing, radius, typography } from "@/theme/tokens";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { useAuthStore } from "./useAuthStore";
 import { GoogleSignInButton } from "./google/GoogleSignInButton";
 import { AppleSignInButton } from "./apple/AppleSignInButton";
@@ -35,6 +36,9 @@ const DEV_LABEL_COLOR = "rgba(255,255,255,0.6)";
 const DEMO_EMAIL = "admin@gymio.app";
 const DEMO_PASSWORD = "GymioDemo2026!";
 
+// GYM-197: past this wait, the sign-in says the server is waking up (free Render instance asleep).
+export const SERVER_WAKING_HINT_DELAY_MS = 5000;
+
 /**
  * Landing screen for signed-out users: full-bleed looping video, GYMIO wordmark and one button per
  * provider, nothing else (GYM-161). There is no "sign up" versus "sign in" any more: the backend
@@ -52,6 +56,9 @@ export function WelcomeScreen() {
   const loginWithApple = useAuthStore((state) => state.loginWithApple);
 
   const [devLoggingIn, setDevLoggingIn] = useState(false);
+  // An Apple or Google credential is being checked by the backend.
+  const [signingIn, setSigningIn] = useState(false);
+  const serverWakingUp = useDelayedFlag(signingIn, SERVER_WAKING_HINT_DELAY_MS);
 
   const player = useVideoPlayer(themeMode === "dark" ? BACKGROUND_VIDEO_DARK : BACKGROUND_VIDEO_LIGHT, (p) => {
     p.loop = true;
@@ -65,18 +72,24 @@ export function WelcomeScreen() {
 
   // KAN-30: Google Identity Services on the web, native SDK in the app once configured.
   const onGoogleCredential = async (idToken: string) => {
+    setSigningIn(true);
     try {
       await loginWithGoogle(idToken);
     } catch (e) {
       showAlert(accountErrorMessage(e, t));
+    } finally {
+      setSigningIn(false);
     }
   };
 
   const onAppleCredential = async (credential: AppleCredentialInput) => {
+    setSigningIn(true);
     try {
       await loginWithApple(credential);
     } catch (e) {
       showAlert(accountErrorMessage(e, t));
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -89,7 +102,8 @@ export function WelcomeScreen() {
     <Pressable
       testID={testID}
       onPress={onPress}
-      style={({ pressed }) => [styles.pillButton, styles.socialButton, pressed && styles.pressed]}>
+      disabled={signingIn}
+      style={({ pressed }) => [styles.pillButton, styles.socialButton, (pressed || signingIn) && styles.pressed]}>
       <Ionicons name={icon} size={19} color={PILL_TEXT} />
       <Text numberOfLines={1} style={styles.pillButtonLabel}>
         {label}
@@ -151,6 +165,13 @@ export function WelcomeScreen() {
             </FadeSlideIn>
           </View>
 
+          {serverWakingUp && (
+            <View testID="welcome-server-waking" accessibilityLiveRegion="polite" style={styles.wakingRow}>
+              <ActivityIndicator size="small" color={ON_MEDIA} />
+              <Text style={styles.wakingLabel}>{t("auth.serverWakingUp")}</Text>
+            </View>
+          )}
+
           {__DEV__ && (
             <Pressable onPress={devAdminLogin} disabled={devLoggingIn} hitSlop={8} style={styles.devRow}>
               <Text style={styles.devLabel}>{devLoggingIn ? "…" : t("auth.devAdminLogin")}</Text>
@@ -188,6 +209,8 @@ const styles = StyleSheet.create({
   socialButton: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg },
   pillButtonLabel: { color: PILL_TEXT, fontSize: 15, fontWeight: "700", flexShrink: 1 },
   pressed: { opacity: 0.85 },
+  wakingRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  wakingLabel: { color: ON_MEDIA, ...typography.caption, textAlign: "center", flexShrink: 1 },
   devRow: { width: "100%", alignItems: "center", paddingTop: spacing.md },
   devLabel: { color: DEV_LABEL_COLOR, fontSize: 12, fontWeight: "600" },
 });

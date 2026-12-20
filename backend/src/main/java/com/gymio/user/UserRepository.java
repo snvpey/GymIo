@@ -49,4 +49,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("update User u set u.lastActiveAt = :now, u.inactivityNoticeSentAt = null "
             + "where u.id = :id and (u.lastActiveAt < :staleBefore or u.inactivityNoticeSentAt is not null)")
     int touchLastActive(@Param("id") UUID id, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore);
+
+    /**
+     * GYM-197: the Apple refresh token is stored in the background after the sign-in, by a single
+     * column update so it never overwrites (nor is overwritten by) a profile change made meanwhile.
+     */
+    @Modifying
+    @Query("update User u set u.appleRefreshToken = :token where u.id = :id and u.appleRefreshToken is null")
+    int storeAppleRefreshTokenIfMissing(@Param("id") UUID id, @Param("token") String token);
 }

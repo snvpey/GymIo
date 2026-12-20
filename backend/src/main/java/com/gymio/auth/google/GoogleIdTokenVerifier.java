@@ -6,4 +6,7 @@ import java.util.Optional;
 public interface GoogleIdTokenVerifier {
 
     Optional<GoogleIdentity> verify(String idToken);
+
+    /** Fetches Google's public keys ahead of the first sign-in. Best effort, never throws. */
+    default void preloadKeys() {}
 }
