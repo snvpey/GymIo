@@ -425,6 +425,22 @@ export default {
     subscriptionHistoryEmpty: "Aucun paiement : tu utilises la formule gratuite.",
   },
   // GYM-165 : profil public par username (épique Social), privé par défaut.
+  myProfile: {
+    followers_one: "{{count}} abonné",
+    followers_other: "{{count}} abonnés",
+    following_one: "{{count}} abonnement",
+    following_other: "{{count}} abonnements",
+    changeUp: "{{count}} de plus sur {{days}} jours",
+    changeDown: "{{count}} de moins sur {{days}} jours",
+    publicProfile: "Profil public",
+    privateProfile: "Profil privé",
+    edit: "Modifier le profil",
+    share: "Partager le profil",
+    shareMessage: "Retrouve-moi sur GymIo : {{username}}",
+    completeTitle: "Compléter ton profil",
+    addPhoto: "Ajouter une photo",
+    findAccounts: "Trouver des comptes à suivre",
+  },
   social: {
     sectionTitle: "Profil public",
     publicProfile: "Profil public",

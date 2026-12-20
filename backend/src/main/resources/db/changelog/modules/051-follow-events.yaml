@@ -1,0 +1,69 @@
+databaseChangeLog:
+  - changeSet:
+      id: 051-follow-events
+      author: gymio
+      comment: >
+        Historique des abonnements (GYM-214) : une ligne quand un abonnement est accepté (FOLLOWED)
+        et une quand il prend fin (UNFOLLOWED : désabonnement, abonné retiré, blocage). Sert à
+        afficher l'évolution des abonnés et des abonnements sur 7 jours. Une demande jamais
+        acceptée ne laisse aucune trace. Les lignes suivent la suppression du compte (ON DELETE
+        CASCADE), comme follows.
+      changes:
+        - createTable:
+            tableName: follow_events
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: follower_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_follow_events_follower
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: followed_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_follow_events_followed
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: event_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: occurred_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: follow_events
+            indexName: idx_follow_events_followed_time
+            columns:
+              - column:
+                  name: followed_id
+              - column:
+                  name: occurred_at
+        - createIndex:
+            tableName: follow_events
+            indexName: idx_follow_events_follower_time
+            columns:
+              - column:
+                  name: follower_id
+              - column:
+                  name: occurred_at
+        - sql:
+            sql: >
+              ALTER TABLE follow_events ADD CONSTRAINT ck_follow_events_type CHECK (event_type IN ('FOLLOWED', 'UNFOLLOWED'));
+      rollback:
+        - dropTable:
+            tableName: follow_events

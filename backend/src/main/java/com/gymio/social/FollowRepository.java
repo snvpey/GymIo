@@ -25,6 +25,13 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
     @Query("select f.followedId from Follow f where f.followerId = :userId and f.status = :status")
     List<UUID> findFollowedIds(@Param("userId") UUID userId, @Param("status") FollowStatus status);
 
+    @Query("select f.followerId from Follow f where f.followedId = :userId and f.status = :status")
+    List<UUID> findFollowerIds(@Param("userId") UUID userId, @Param("status") FollowStatus status);
+
+    long countByFollowedIdAndStatus(UUID followedId, FollowStatus status);
+
+    long countByFollowerIdAndStatus(UUID followerId, FollowStatus status);
+
     /** Users following {@code userId} with the given status, by user name. */
     @Query("select u from User u where u.id in "
             + "(select f.followerId from Follow f where f.followedId = :userId and f.status = :status) "
