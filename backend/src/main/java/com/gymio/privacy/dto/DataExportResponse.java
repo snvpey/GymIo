@@ -36,6 +36,9 @@ import java.util.function.UnaryOperator;
  * of a session (signed), and lists those photos in {@code media} with the usage SESSION_PHOTO.
  *
  * <p>formatVersion 8 (GYM-218) adds {@code profile.bio}, the short public text of the profile.
+ *
+ * <p>formatVersion 9 (GYM-220) adds {@code social.kudosGivenPostIds}, {@code social.postComments}
+ * and {@code social.postCommentReports}: « Bravo », comments and comment reports on posts.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -52,7 +55,7 @@ public record DataExportResponse(
         SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 8;
+    public static final int FORMAT_VERSION = 9;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {

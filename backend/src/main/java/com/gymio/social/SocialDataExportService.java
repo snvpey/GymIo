@@ -34,6 +34,9 @@ public class SocialDataExportService {
     private final ProfileReportRepository profileReportRepository;
     private final PostRepository postRepository;
     private final PostReportRepository postReportRepository;
+    private final PostKudosRepository postKudosRepository;
+    private final PostCommentRepository postCommentRepository;
+    private final PostCommentReportRepository postCommentReportRepository;
     private final UserRepository userRepository;
 
     public SocialDataExportService(
@@ -47,6 +50,9 @@ public class SocialDataExportService {
             ProfileReportRepository profileReportRepository,
             PostRepository postRepository,
             PostReportRepository postReportRepository,
+            PostKudosRepository postKudosRepository,
+            PostCommentRepository postCommentRepository,
+            PostCommentReportRepository postCommentReportRepository,
             UserRepository userRepository) {
         this.publicProfileService = publicProfileService;
         this.followRepository = followRepository;
@@ -58,6 +64,9 @@ public class SocialDataExportService {
         this.profileReportRepository = profileReportRepository;
         this.postRepository = postRepository;
         this.postReportRepository = postReportRepository;
+        this.postKudosRepository = postKudosRepository;
+        this.postCommentRepository = postCommentRepository;
+        this.postCommentReportRepository = postCommentReportRepository;
         this.userRepository = userRepository;
     }
 
@@ -110,6 +119,13 @@ public class SocialDataExportService {
                         .toList(),
                 postReportRepository.findByReporterIdOrderByCreatedAtAsc(userId).stream()
                         .map(r -> new PostReportEntry(r.getPostId(), r.getReason(), r.getCreatedAt()))
+                        .toList(),
+                postKudosRepository.findByUserId(userId).stream().map(PostKudos::getPostId).toList(),
+                postCommentRepository.findByAuthorIdOrderByCreatedAtAsc(userId).stream()
+                        .map(c -> new SocialExportResponse.PostCommentEntry(c.getId(), c.getPostId(), c.getBody(), c.getCreatedAt()))
+                        .toList(),
+                postCommentReportRepository.findByReporterId(userId).stream()
+                        .map(r -> new Report(r.getCommentId(), r.getReason(), r.getCreatedAt()))
                         .toList());
     }
 

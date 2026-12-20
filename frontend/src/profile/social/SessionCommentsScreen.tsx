@@ -14,12 +14,43 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { showAlert } from "@/utils/alert";
 import { ApiError } from "@/services/apiClient";
 import { COMMENT_MAX_LENGTH, SessionComment, socialService } from "@/services/socialService";
+import { postService } from "@/services/postService";
 import { commentActions } from "./publicProfileFormat";
 
+/** Where the comments live: a shared session (GYM-168) or a note or an article (GYM-220). */
+type CommentsTarget = { sessionId: string } | { postId: string };
+
+/** Same calls for both targets; the session ones are the GYM-168 routes, the post ones GYM-220's. */
+export function commentsApi(target: CommentsTarget) {
+  if ("postId" in target) {
+    const id = target.postId;
+    return {
+      queryKey: ["posts", "comments", id],
+      refreshKeys: [["post", id], ["posts"], ["social", "home-feed"]],
+      unavailableKey: "posts.unavailable",
+      list: () => postService.getComments(id),
+      add: (body: string) => postService.addComment(id, body),
+      remove: (commentId: string) => postService.deleteComment(id, commentId),
+      report: (commentId: string) => postService.reportComment(id, commentId),
+    };
+  }
+  const id = target.sessionId;
+  return {
+    queryKey: ["social", "comments", id],
+    refreshKeys: [["social", "feed"]],
+    unavailableKey: "social.sessionUnavailable",
+    list: () => socialService.getComments(id),
+    add: (body: string) => socialService.addComment(id, body),
+    remove: (commentId: string) => socialService.deleteComment(id, commentId),
+    report: (commentId: string) => socialService.reportComment(id, commentId),
+  };
+}
+
 /**
- * Comments of a shared session (GYM-168). A long press on a comment offers what the viewer may do:
- * delete (own comment, or any comment on one's own session), report or block the author. A
- * reported comment disappears for the reporter at once.
+ * Comments of a shared session (GYM-168) or of a post (GYM-220, route params { postId }). A long
+ * press on a comment offers what the viewer may do: delete (own comment, or any comment on one's
+ * own session or post), report or block the author. A reported comment disappears for the
+ * reporter at once.
  */
 export function SessionCommentsScreen() {
   const { t } = useTranslation();
@@ -27,18 +58,18 @@ export function SessionCommentsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
-  const route = useRoute<{ key: string; name: string; params: { sessionId: string } }>();
-  const { sessionId } = route.params;
+  const route = useRoute<{ key: string; name: string; params: CommentsTarget }>();
+  const api = commentsApi(route.params);
   const [draft, setDraft] = useState("");
-  const queryKey = ["social", "comments", sessionId];
+  const queryKey = api.queryKey;
 
-  const commentsQuery = useQuery({ queryKey, queryFn: () => socialService.getComments(sessionId) });
+  const commentsQuery = useQuery({ queryKey, queryFn: api.list });
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey });
-    queryClient.invalidateQueries({ queryKey: ["social", "feed"] });
+    api.refreshKeys.forEach((key) => queryClient.invalidateQueries({ queryKey: key }));
   };
   const addMutation = useMutation({
-    mutationFn: (body: string) => socialService.addComment(sessionId, body),
+    mutationFn: (body: string) => api.add(body),
     onSuccess: () => {
       setDraft("");
       refresh();
@@ -47,8 +78,8 @@ export function SessionCommentsScreen() {
   });
   const actionMutation = useMutation({
     mutationFn: async ({ action, comment }: { action: "delete" | "report" | "blockAuthor"; comment: SessionComment }) => {
-      if (action === "delete") await socialService.deleteComment(sessionId, comment.id);
-      else if (action === "report") await socialService.reportComment(sessionId, comment.id);
+      if (action === "delete") await api.remove(comment.id);
+      else if (action === "report") await api.report(comment.id);
       else await socialService.block(comment.authorUsername);
       return action;
     },
@@ -106,7 +137,7 @@ export function SessionCommentsScreen() {
       {commentsQuery.isError && (
         <InlineEmptyState
           icon={unavailable ? "eye-off-outline" : "cloud-offline-outline"}
-          message={unavailable ? t("social.sessionUnavailable") : t("common.loadError")}
+          message={unavailable ? t(api.unavailableKey) : t("common.loadError")}
           actionLabel={unavailable ? undefined : t("common.retry")}
           onAction={unavailable ? undefined : () => commentsQuery.refetch()}
         />

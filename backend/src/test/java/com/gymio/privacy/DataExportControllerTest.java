@@ -126,7 +126,7 @@ class DataExportControllerTest {
 
         Map<String, Object> export = export(token);
 
-        assertThat(export.get("formatVersion")).isEqualTo(8);
+        assertThat(export.get("formatVersion")).isEqualTo(9);
         // GYM-212: the goals are always there, null when not set.
         assertThat((Map<String, Object>) export.get("goals")).containsEntry("sessionsPerWeek", null);
         // GYM-178: the social part is always there, private by default.

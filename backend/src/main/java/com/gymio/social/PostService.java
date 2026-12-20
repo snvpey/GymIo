@@ -53,6 +53,8 @@ public class PostService {
     private final FollowRepository followRepository;
     private final UserBlockRepository userBlockRepository;
     private final MediaStorageService mediaStorageService;
+    private final PostKudosRepository kudosRepository;
+    private final PostCommentRepository commentRepository;
 
     public PostService(
             PostRepository postRepository,
@@ -60,13 +62,17 @@ public class PostService {
             UserRepository userRepository,
             FollowRepository followRepository,
             UserBlockRepository userBlockRepository,
-            MediaStorageService mediaStorageService) {
+            MediaStorageService mediaStorageService,
+            PostKudosRepository kudosRepository,
+            PostCommentRepository commentRepository) {
         this.postRepository = postRepository;
         this.reportRepository = reportRepository;
         this.userRepository = userRepository;
         this.followRepository = followRepository;
         this.userBlockRepository = userBlockRepository;
         this.mediaStorageService = mediaStorageService;
+        this.kudosRepository = kudosRepository;
+        this.commentRepository = commentRepository;
     }
 
     @Transactional
@@ -296,7 +302,23 @@ public class PostService {
                 post.getCreatedAt(),
                 post.getUpdatedAt(),
                 readingMinutes(post),
-                author.getId().equals(viewerId));
+                author.getId().equals(viewerId),
+                // GYM-220: a post has no id until saved (create answers with zero of each).
+                post.getId() == null ? 0 : kudosRepository.countByPostId(post.getId()),
+                post.getId() != null && kudosRepository.existsByPostIdAndUserId(post.getId(), viewerId),
+                post.getId() == null ? 0 : commentRepository.countByPostId(post.getId()));
+    }
+
+    /**
+     * GYM-220: a post the viewer may read (same rule as {@link #get}), for its kudos and
+     * comments. Unknown, hidden or reported by the viewer: not found.
+     */
+    Post requireReadablePost(UUID viewerId, UUID postId) {
+        Post post = postRepository.findById(postId).orElseThrow(() -> new ResourceNotFoundException("Post not found"));
+        if (!canSee(viewerId, post) || reportRepository.existsByPostIdAndReporterId(postId, viewerId)) {
+            throw new ResourceNotFoundException("Post not found");
+        }
+        return post;
     }
 
     private static String trimToNull(String value) {

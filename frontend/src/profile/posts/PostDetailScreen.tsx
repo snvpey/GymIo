@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ import { postActions } from "./postFormat";
 /**
  * One note or article (GYM-202). The « ... » menu edits or deletes one's own post, reports or
  * blocks the author of anyone else's. A reported post or a blocked author disappears at once.
+ * GYM-220: « Bravo » and comments under the text, like on a shared session.
  */
 export function PostDetailScreen() {
   const { t } = useTranslation();
@@ -163,13 +164,105 @@ export function PostDetailScreen() {
           {post.type === "NOTE" && post.imageUrl && (
             <Image source={{ uri: post.imageUrl }} style={styles.noteImage} accessibilityIgnoresInvertColors />
           )}
+          <PostReactions
+            postId={post.id}
+            mine={post.mine}
+            kudosCount={post.kudosCount}
+            viewerGaveKudos={post.viewerGaveKudos}
+            commentsCount={post.commentsCount}
+            onOpenComments={() => (navigation as any).navigate("SessionComments", { postId: post.id })}
+          />
         </ScrollView>
       )}
     </View>
   );
 }
 
+/**
+ * GYM-220: « Bravo » answers at once and the server's count replaces the guess; the author sees
+ * the count only. Counts missing (older backend) show the actions without a number, never a 0.
+ */
+function PostReactions({
+  postId,
+  mine,
+  kudosCount,
+  viewerGaveKudos,
+  commentsCount,
+  onOpenComments,
+}: {
+  postId: string;
+  mine: boolean;
+  kudosCount: number | undefined;
+  viewerGaveKudos: boolean | undefined;
+  commentsCount: number | undefined;
+  onOpenComments: () => void;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const queryClient = useQueryClient();
+  const initial = { kudosCount: kudosCount ?? 0, viewerGaveKudos: viewerGaveKudos ?? false };
+  const [kudos, setKudos] = useState(initial);
+  useEffect(() => setKudos({ kudosCount: kudosCount ?? 0, viewerGaveKudos: viewerGaveKudos ?? false }), [kudosCount, viewerGaveKudos]);
+  const kudosMutation = useMutation({
+    mutationFn: (give: boolean) => (give ? postService.giveKudos(postId) : postService.removeKudos(postId)),
+    onSuccess: (state) => {
+      setKudos(state);
+      queryClient.invalidateQueries({ queryKey: ["post", postId] });
+    },
+    onError: () => {
+      setKudos(initial);
+      showAlert(t("social.followError"));
+    },
+  });
+  const toggleKudos = () => {
+    const give = !kudos.viewerGaveKudos;
+    setKudos((current) => ({ kudosCount: Math.max(0, current.kudosCount + (give ? 1 : -1)), viewerGaveKudos: give }));
+    kudosMutation.mutate(give);
+  };
+  const kudosLabel = kudos.kudosCount > 0 ? `${t("social.kudos")} · ${kudos.kudosCount}` : t("social.kudos");
+
+  return (
+    <View testID="post-reactions" style={[styles.reactions, { borderTopColor: tokens.separator }]}>
+      {!mine ? (
+        <Pressable
+          testID="post-kudos"
+          onPress={toggleKudos}
+          disabled={kudosMutation.isPending}
+          accessibilityRole="button"
+          accessibilityState={{ selected: kudos.viewerGaveKudos }}
+          accessibilityLabel={kudos.viewerGaveKudos ? t("social.kudosGiven") : t("social.kudos")}
+          style={styles.reaction}>
+          <Ionicons name={kudos.viewerGaveKudos ? "flame" : "flame-outline"} size={20} color={tokens.textPrimary} />
+          <Text style={{ color: tokens.textPrimary, ...typography.callout }}>{kudosLabel}</Text>
+        </Pressable>
+      ) : (
+        kudos.kudosCount > 0 && (
+          <View testID="post-kudos-count" style={styles.reaction}>
+            <Ionicons name="flame" size={20} color={tokens.textPrimary} />
+            <Text style={{ color: tokens.textPrimary, ...typography.callout }}>{kudosLabel}</Text>
+          </View>
+        )
+      )}
+      <Pressable testID="post-comments" onPress={onOpenComments} accessibilityRole="button" style={styles.reaction}>
+        <Ionicons name="chatbubble-outline" size={18} color={tokens.textPrimary} />
+        <Text style={{ color: tokens.textPrimary, ...typography.callout }}>
+          {commentsCount ? `${t("social.commentsTitle")} · ${commentsCount}` : t("social.commentsAction")}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  reactions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.md,
+    marginTop: spacing.sm,
+  },
+  reaction: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44 },
   content: { padding: spacing.lg, gap: spacing.md },
   authorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   authorText: { flex: 1, gap: 2 },

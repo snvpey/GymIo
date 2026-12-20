@@ -11,7 +11,9 @@ import java.util.function.UnaryOperator;
  * written and reports sent. Other people appear by user name only. {@code profileReports}
  * (GYM-210, export format 5) lists the profiles the user reported. {@code posts} and
  * {@code postReports} (GYM-202, export format 6): the notes and articles written and the posts
- * reported.
+ * reported. {@code kudosGivenPostIds}, {@code postComments} and {@code postCommentReports}
+ * (GYM-220, export format 9): the « Bravo » given to posts, the comments written on posts and the
+ * post comments reported.
  */
 public record SocialExportResponse(
         PublicProfileSettingsResponse settings,
@@ -26,7 +28,10 @@ public record SocialExportResponse(
         List<Report> commentReports,
         List<ProfileReportEntry> profileReports,
         List<ExportedPost> posts,
-        List<PostReportEntry> postReports) {
+        List<PostReportEntry> postReports,
+        List<UUID> kudosGivenPostIds,
+        List<PostCommentEntry> postComments,
+        List<Report> postCommentReports) {
 
     /** Copy with the post image URLs mapped, used to sign them on the way out (KAN-107). */
     public SocialExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -43,7 +48,10 @@ public record SocialExportResponse(
                 commentReports,
                 profileReports,
                 posts.stream().map(post -> post.withImageUrl(mapper.apply(post.imageUrl()))).toList(),
-                postReports);
+                postReports,
+                kudosGivenPostIds,
+                postComments,
+                postCommentReports);
     }
 
     /** {@code since}: acceptance date for a follow, request or block date otherwise. */
@@ -73,4 +81,6 @@ public record SocialExportResponse(
     }
 
     public record PostReportEntry(UUID postId, String reason, Instant createdAt) {}
+
+    public record PostCommentEntry(UUID id, UUID postId, String body, Instant createdAt) {}
 }

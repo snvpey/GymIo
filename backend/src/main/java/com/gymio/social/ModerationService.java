@@ -70,6 +70,24 @@ public class ModerationService {
         }
     }
 
+    /** GYM-220: same alert for a comment written on a note or an article. */
+    public void alertNewPostCommentReport(PostComment comment, long reportsCount) {
+        if (properties.alertEmail().isEmpty()) {
+            return;
+        }
+        String body = comment.getBody();
+        String text = "Un commentaire de post a été signalé (" + reportsCount + " signalement(s)).\n\n"
+                + "Commentaire " + comment.getId() + " sur le post " + comment.getPostId() + " :\n" + body;
+        String html = "<p>Un commentaire de post a été signalé (" + reportsCount + " signalement(s)).</p>"
+                + "<p>Commentaire " + comment.getId() + " sur le post " + comment.getPostId() + " :</p>"
+                + "<blockquote>" + HtmlUtils.htmlEscape(body) + "</blockquote>";
+        try {
+            emailSender.send(new EmailMessage(properties.alertEmail(), "GymIo : commentaire de post signalé", html, text));
+        } catch (RuntimeException e) {
+            log.warn("Moderation alert not sent for post comment {}", comment.getId(), e);
+        }
+    }
+
     /** Reported comments, the most recently reported first. */
     @Transactional(readOnly = true)
     public List<ReportedCommentResponse> reportedComments() {

@@ -107,3 +107,5 @@ databaseChangeLog:
       file: db/changelog/modules/056-session-photo.yaml
   - include:
       file: db/changelog/modules/057-user-bio.yaml
+  - include:
+      file: db/changelog/modules/058-post-kudos-comments.yaml

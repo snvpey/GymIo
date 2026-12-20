@@ -37,6 +37,8 @@ jest.mock("@/services/postService", () => ({
     remove: jest.fn(async () => undefined),
     get: jest.fn(),
     report: jest.fn(async () => undefined),
+    giveKudos: jest.fn(),
+    removeKudos: jest.fn(),
   },
 }));
 
@@ -167,5 +169,32 @@ describe("PostDetailScreen", () => {
     confirm.find((b) => b.text === fr.posts.report)!.onPress!();
 
     await waitFor(() => expect(postService.report).toHaveBeenCalledWith("p1"));
+  });
+
+  it("gives a « Bravo » at once and opens the post's comments (GYM-220)", async () => {
+    (postService.get as jest.Mock).mockResolvedValue({ ...post, mine: false, kudosCount: 2, viewerGaveKudos: false, commentsCount: 3 });
+    (postService.giveKudos as jest.Mock).mockResolvedValue({ kudosCount: 3, viewerGaveKudos: true });
+    mockParams = { postId: "p1" };
+    const screen = renderWith(<PostDetailScreen />);
+
+    const kudos = await screen.findByTestId("post-kudos");
+    expect(screen.getByText(`${fr.social.kudos} · 2`)).toBeTruthy();
+    expect(screen.getByText(`${fr.social.commentsTitle} · 3`)).toBeTruthy();
+    fireEvent.press(kudos);
+    expect(screen.getByText(`${fr.social.kudos} · 3`)).toBeTruthy();
+    await waitFor(() => expect(postService.giveKudos).toHaveBeenCalledWith("p1"));
+
+    fireEvent.press(screen.getByTestId("post-comments"));
+    expect(mockNavigate).toHaveBeenCalledWith("SessionComments", { postId: "p1" });
+  });
+
+  it("shows its author the count only, and no number when the backend sends none (GYM-220)", async () => {
+    (postService.get as jest.Mock).mockResolvedValue(post);
+    mockParams = { postId: "p1" };
+    const screen = renderWith(<PostDetailScreen />);
+    await screen.findByTestId("post-reactions");
+    expect(screen.queryByTestId("post-kudos")).toBeNull();
+    expect(screen.queryByTestId("post-kudos-count")).toBeNull();
+    expect(screen.getByText(fr.social.commentsAction)).toBeTruthy();
   });
 });
