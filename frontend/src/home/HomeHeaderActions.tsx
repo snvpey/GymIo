@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { UNREAD_NOTIFICATIONS_KEY, notificationService, unreadBadge } from "@/services/notificationService";
+import { UNREAD_MESSAGES_KEY, messageService } from "@/services/messageService";
 
 const BUTTON_SIZE = 44;
 /** Same top offset and avatar size as ProfileHeaderButton, so the two line up. */
@@ -18,8 +19,8 @@ const UNREAD_REFRESH_MS = 60_000;
 
 /**
  * Home header (GYM-200), around the avatar button: « + » (publish, GYM-202) next to it on the
- * left, Recherche and Notifications on the right, with the unread count. Messages (GYM-203) gets
- * its button once the screen exists. Hides and comes back with the avatar while scrolling.
+ * left, Recherche, Messages (GYM-203) and Notifications on the right, each with its unread count.
+ * Hides and comes back with the avatar while scrolling.
  */
 export function HomeHeaderActions({ hideProgress }: { hideProgress?: Animated.Value }) {
   const { t } = useTranslation();
@@ -32,6 +33,12 @@ export function HomeHeaderActions({ hideProgress }: { hideProgress?: Animated.Va
     refetchInterval: UNREAD_REFRESH_MS,
   });
   const badge = unreadBadge(unreadQuery.data);
+  const unreadMessagesQuery = useQuery({
+    queryKey: UNREAD_MESSAGES_KEY,
+    queryFn: messageService.unreadCount,
+    refetchInterval: UNREAD_REFRESH_MS,
+  });
+  const messagesBadge = unreadBadge(unreadMessagesQuery.data);
 
   const open = (screen: string) => navigation.navigate("Profile", { screen, params: {}, initial: false });
   const animatedStyle = hideProgress && {
@@ -48,6 +55,17 @@ export function HomeHeaderActions({ hideProgress }: { hideProgress?: Animated.Va
       </View>
       <View style={styles.right}>
         <HeaderButton testID="home-header-search" icon="search" label={t("homeHeader.search")} onPress={() => open("UserSearch")} />
+        <HeaderButton
+          testID="home-header-messages"
+          icon="chatbubbles-outline"
+          label={messagesBadge ? t("homeHeader.messagesUnread", { count: unreadMessagesQuery.data }) : t("homeHeader.messages")}
+          onPress={() => open("Conversations")}>
+          {messagesBadge && (
+            <View testID="home-header-messages-badge" style={[styles.badge, { backgroundColor: tokens.accent }]}>
+              <Text style={[styles.badgeText, { color: tokens.onAccent }]}>{messagesBadge}</Text>
+            </View>
+          )}
+        </HeaderButton>
         <HeaderButton
           testID="home-header-notifications"
           icon="notifications-outline"

@@ -10,6 +10,8 @@ import { PostComposerScreen } from "@/profile/posts/PostComposerScreen";
 import { PostDetailScreen } from "@/profile/posts/PostDetailScreen";
 import { SessionCommentsScreen } from "@/profile/social/SessionCommentsScreen";
 import { NotificationsScreen } from "@/profile/social/NotificationsScreen";
+import { ConversationsScreen } from "@/profile/messages/ConversationsScreen";
+import { ConversationScreen } from "@/profile/messages/ConversationScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -45,6 +47,9 @@ export function MyProfileNavigator() {
       <Stack.Screen name="SessionComments" component={SessionCommentsScreen} options={{ title: t("social.commentsTitle") }} />
       {/* GYM-200: notifications opened from the Home header. */}
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t("notifications.title") }} />
+      {/* GYM-203: private messages, opened from the home header. */}
+      <Stack.Screen name="Conversations" component={ConversationsScreen} options={{ title: t("messages.title") }} />
+      <Stack.Screen name="Conversation" component={ConversationScreen} options={{ title: t("messages.title") }} />
     </Stack.Navigator>
   );
 }
