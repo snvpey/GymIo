@@ -32,7 +32,8 @@ import { RowDivider, Section } from "@/components/Section";
 import { ExerciseHistorySummary } from "@/exercises/ExerciseHistorySummary";
 import { ExerciseSearchResult, useExerciseSearch, useNoEquipmentExercises } from "./exerciseSearch";
 import { invalidateExerciseQueries, useLocalCatalog } from "./localCatalog";
-import { ExerciseGroupId, ExerciseSections } from "./ExerciseSections";
+import { ExerciseGroupId, ExerciseSections, ProgressiveLoader } from "./ExerciseSections";
+import { useProgressiveCount } from "./progressiveLoading";
 import { exerciseEquipment, exercisesInGroup, MUSCLE_GROUPS } from "./muscleGroups";
 import { isNoEquipmentExercise } from "./noEquipment";
 import { Chip } from "@/components/Chip";
@@ -203,14 +204,7 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
       <ScreenTransition transitionKey={mode}>
         <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
           <ScreenHeader title={title} onBack={closeGroupList} />
-          <FlatList
-            data={groupList}
-            keyExtractor={(exercise) => exercise.id}
-            initialNumToRender={EXERCISE_PAGE_SIZE}
-            contentContainerStyle={[styles.list, styles.exoList, { paddingBottom: insets.bottom + spacing.xl }]}
-            ListEmptyComponent={<EmptyState icon="search-outline" message={t("exercises.noResults")} />}
-            renderItem={({ item }) => <ExoCard exercise={item} onPress={() => openDetail(item)} />}
-          />
+          <GroupList exercises={groupList} onPressExercise={openDetail} bottomInset={insets.bottom} />
         </View>
       </ScreenTransition>
     );
@@ -334,6 +328,33 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
         <ProfileHeaderButton hideProgress={hideProgress} />
       </View>
     </ScreenTransition>
+  );
+}
+
+/** GYM-206: a muscle group's full list, loaded 10, 10, 20, 40, 80 at a time (GYM-207). */
+function GroupList({
+  exercises,
+  onPressExercise,
+  bottomInset,
+}: {
+  exercises: ExerciseSummary[];
+  onPressExercise: (exercise: ExerciseSummary) => void;
+  bottomInset: number;
+}) {
+  const { t } = useTranslation();
+  const { count, hasMore, loadMore } = useProgressiveCount(exercises.length);
+  return (
+    <FlatList
+      data={exercises.slice(0, count)}
+      keyExtractor={(exercise) => exercise.id}
+      initialNumToRender={EXERCISE_PAGE_SIZE}
+      contentContainerStyle={[styles.list, styles.exoList, { paddingBottom: bottomInset + spacing.xl }]}
+      ListEmptyComponent={<EmptyState icon="search-outline" message={t("exercises.noResults")} />}
+      renderItem={({ item }) => <ExoCard exercise={item} onPress={() => onPressExercise(item)} />}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={hasMore ? <ProgressiveLoader /> : undefined}
+    />
   );
 }
 
