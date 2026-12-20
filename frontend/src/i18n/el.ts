@@ -459,6 +459,7 @@ export default {
     tab_evolution: "Εξέλιξη",
     tab_badges: "Σήματα",
     share: "Κοινοποίηση προφίλ",
+    message: "Στείλε μήνυμα",
     shareMessage: "Βρες τον/την {{username}} στο GymIo",
     menuLabel: "Περισσότερες επιλογές",
     menuTitle: "Αυτός ο λογαριασμός",

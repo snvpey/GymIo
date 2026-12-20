@@ -460,6 +460,7 @@ export default {
     tab_evolution: "Évolution",
     tab_badges: "Badges",
     share: "Partager le profil",
+    message: "Envoyer un message",
     shareMessage: "Retrouve {{username}} sur GymIo",
     menuLabel: "Plus d'options",
     menuTitle: "Ce compte",

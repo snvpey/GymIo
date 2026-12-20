@@ -29,6 +29,7 @@ import { exerciseDisplayName } from "@/i18n/catalogNames";
 import { FeedCard } from "./FeedCard";
 import { ArticleCard, NoteCard } from "@/profile/posts/PostCards";
 import { POSTS_PAGE_SIZE, postService } from "@/services/postService";
+import { messageService } from "@/services/messageService";
 import {
   ProfileTab,
   evolutionTotals,
@@ -49,7 +50,8 @@ import {
  * Activités (shared sessions), Évolution (12 weeks of sessions and duration, records, muscles)
  * and Badges. A private profile not followed shows only photo, name and Suivre (GYM-166).
  * Weight and measurements are never part of it (the API has no field). GYM-219 adds the Posts tab,
- * first. Coins (GYM-215) and Message (GYM-203) appear with their own tickets.
+ * first. GYM-221 adds Message next to Suivre when both accounts follow each other. Coins (GYM-215)
+ * appear with their own ticket.
  */
 export function PublicProfileScreen() {
   const { t } = useTranslation();
@@ -76,6 +78,16 @@ export function PublicProfileScreen() {
   const queryClient = useQueryClient();
   const followAction = profile ? followActionFor(profile.relation) : null;
   const menuActions = profile ? profileMenuActions(profile.relation) : [];
+  // GYM-221: Message only when the viewer follows this account and is followed back. A blocked
+  // account is not found at all, one's own profile and a profile not followed have no button.
+  const followersQuery = useQuery({
+    queryKey: ["social", "followers"],
+    queryFn: socialService.followers,
+    enabled: profile?.relation === "FOLLOWING",
+  });
+  const mutual =
+    profile?.relation === "FOLLOWING" &&
+    (followersQuery.data ?? []).some((follower) => follower.username.toLowerCase() === username.toLowerCase());
 
   const refreshSocial = () => {
     queryClient.invalidateQueries({ queryKey: ["public-profile", username] });
@@ -101,6 +113,16 @@ export function PublicProfileScreen() {
       navigation.goBack();
     },
     onError: () => showAlert(t("social.followError")),
+  });
+  const messageMutation = useMutation({
+    mutationFn: () => messageService.open(username),
+    onSuccess: (conversation) =>
+      (navigation as any).navigate("Profile", {
+        screen: "Conversation",
+        params: { conversationId: conversation.id, username: conversation.username },
+        initial: false,
+      }),
+    onError: () => showAlert(t("messages.openError")),
   });
   const reportMutation = useMutation({
     mutationFn: () => socialService.reportProfile(username),
@@ -196,6 +218,14 @@ export function PublicProfileScreen() {
                   onPress={onFollowPress}
                   style={styles.followButton}
                 />
+                {mutual && (
+                  <IconButton
+                    testID="public-profile-message"
+                    icon="chatbubbles-outline"
+                    label={t("friendProfile.message")}
+                    onPress={() => messageMutation.mutate()}
+                  />
+                )}
                 {profile.contentVisible && (
                   <IconButton
                     testID="public-profile-share"

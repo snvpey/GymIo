@@ -459,6 +459,7 @@ export default {
     tab_evolution: "Progress",
     tab_badges: "Badges",
     share: "Share profile",
+    message: "Send a message",
     shareMessage: "Find {{username}} on GymIo",
     menuLabel: "More options",
     menuTitle: "This account",

@@ -51,11 +51,14 @@ jest.mock("@/services/socialService", () => ({
     block: jest.fn(async () => undefined),
     follow: jest.fn(async () => undefined),
     unfollow: jest.fn(async () => undefined),
+    followers: jest.fn(async () => []),
   },
 }));
+jest.mock("@/services/messageService", () => ({ messageService: { open: jest.fn() } }));
 
 import { socialService } from "@/services/socialService";
 import { postService } from "@/services/postService";
+import { messageService } from "@/services/messageService";
 import { showAlert } from "@/utils/alert";
 import { PublicProfileScreen } from "../PublicProfileScreen";
 
@@ -157,6 +160,39 @@ describe("PublicProfileScreen (GYM-210)", () => {
     expect(byAuthor).toHaveBeenCalledWith("Wanda", 0, 20);
     fireEvent.press(screen.getByText("Jambes faites"));
     expect(mockNavigate).toHaveBeenCalledWith("Profile", { screen: "PostDetail", params: { postId: "p1" }, initial: false });
+  });
+
+  it("offers Message only when both accounts follow each other, and opens the conversation (GYM-221)", async () => {
+    (socialService.followers as jest.Mock).mockResolvedValue([{ username: "wanda", avatarUrl: null }]);
+    (messageService.open as jest.Mock).mockResolvedValue({ id: "c1", username: "Wanda" });
+    const screen = renderScreen(visible);
+    fireEvent.press(await screen.findByTestId("public-profile-message"));
+    await waitFor(() => expect(messageService.open).toHaveBeenCalledWith("Wanda"));
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith("Profile", {
+        screen: "Conversation",
+        params: { conversationId: "c1", username: "Wanda" },
+        initial: false,
+      }),
+    );
+  });
+
+  it("has no Message button without a follow back, on a locked profile or on one's own (GYM-221)", async () => {
+    (socialService.followers as jest.Mock).mockResolvedValue([]);
+    const notMutual = renderScreen(visible);
+    await notMutual.findByTestId("public-profile-counts");
+    await waitFor(() => expect(socialService.followers).toHaveBeenCalled());
+    expect(notMutual.queryByTestId("public-profile-message")).toBeNull();
+    notMutual.unmount();
+
+    const lockedScreen = renderScreen(locked);
+    await lockedScreen.findByTestId("public-profile-username");
+    expect(lockedScreen.queryByTestId("public-profile-message")).toBeNull();
+    lockedScreen.unmount();
+
+    const self = renderScreen({ ...visible, relation: "SELF" });
+    await self.findByTestId("public-profile-username");
+    expect(self.queryByTestId("public-profile-message")).toBeNull();
   });
 
   it("says when the account has no post yet (GYM-219)", async () => {

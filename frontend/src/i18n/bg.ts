@@ -459,6 +459,7 @@ export default {
     tab_evolution: "Развитие",
     tab_badges: "Значки",
     share: "Сподели профила",
+    message: "Изпрати съобщение",
     shareMessage: "Намери {{username}} в GymIo",
     menuLabel: "Още опции",
     menuTitle: "Този профил",
