@@ -948,6 +948,10 @@ export default {
     measurementProfileWeightedTime: "Ağırlık + süre",
   },
   session: {
+    // GYM-209 : animation de fin de séance.
+    celebration: "Antrenman sonu kutlaması",
+    celebrationSkip: "Geçmek için dokun",
+    celebrationTitle: "Harika iş!",
     inProgress: "Devam ediyor",
     completed: "Tamamlandı",
     cancelled: "İptal edildi",

@@ -948,6 +948,10 @@ export default {
     measurementProfileWeightedTime: "Βάρος + χρόνος",
   },
   session: {
+    // GYM-209 : animation de fin de séance.
+    celebration: "Γιορτή τέλους προπόνησης",
+    celebrationSkip: "Πάτησε για παράλειψη",
+    celebrationTitle: "Μπράβο!",
     inProgress: "Σε εξέλιξη",
     completed: "Ολοκληρώθηκε",
     cancelled: "Ακυρώθηκε",

@@ -948,6 +948,10 @@ export default {
     measurementProfileWeightedTime: "Тежест + време",
   },
   session: {
+    // GYM-209 : animation de fin de séance.
+    celebration: "Празнуване на края на тренировката",
+    celebrationSkip: "Докосни, за да пропуснеш",
+    celebrationTitle: "Браво!",
     inProgress: "В ход",
     completed: "Завършена",
     cancelled: "Отменена",
