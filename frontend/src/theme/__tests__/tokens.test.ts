@@ -108,3 +108,14 @@ describe("preset themes with shades (GYM-181)", () => {
     expect(withShades({ ...beginnerTheme }).accentMuted).toBe(beginnerTheme.accentMuted);
   });
 });
+
+describe("chart color (GYM-211)", () => {
+  it("reads on the surfaces and is never the red or the orange", () => {
+    for (const t of [lightTheme, darkTheme, beginnerTheme]) {
+      for (const bg of [t.surface, t.surfaceSecondary]) {
+        expect(contrast(t.chart, bg)).toBeGreaterThanOrEqual(3);
+      }
+      expect([t.error, t.warning]).not.toContain(t.chart);
+    }
+  });
+});

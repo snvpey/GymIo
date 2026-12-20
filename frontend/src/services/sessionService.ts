@@ -1,3 +1,4 @@
+import type { WeeklyProgress } from "@/performance/progress/weeklyProgress";
 import { apiClient } from "./apiClient";
 
 export type SessionStatus = "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
@@ -139,5 +140,7 @@ export const sessionService = {
   getSessionsForDay: (dateKey: string) =>
     apiClient.get<SessionSummary[]>(`/workout-sessions/calendar/day?date=${dateKey}`),
   getFrequency: () => apiClient.get<SessionFrequency>("/workout-sessions/frequency"),
+  /** GYM-211: the last weeks for the Progrès screen, oldest first. */
+  getWeeklyProgress: (weeks = 12) => apiClient.get<WeeklyProgress>(`/workout-sessions/weekly-progress?weeks=${weeks}`),
   getStreak: () => apiClient.get<Streak>("/workout-sessions/streak"),
 };

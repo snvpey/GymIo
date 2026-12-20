@@ -14,6 +14,7 @@ import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { FrequencyStat, FrequencyTicker } from "@/components/FrequencyTicker";
 import { Card } from "@/components/Card";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { ProgressView } from "./progress/ProgressView";
 import { LineChart } from "@/components/LineChart";
 import { PROFILE_HEADER_BUTTON_CLEARANCE, ProfileHeaderButton, useHeaderScrollVisibility } from "@/components/ProfileHeaderButton";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
@@ -64,7 +65,7 @@ const TRAINED_DAY_COLOR = "#5dd39e";
 // MUSCLE_GAUGE_COLORS[0]; part of the color scale, like the gauges.
 const MUSCLE_HEAT_LOW_COLOR = "#5b4a46";
 
-type PerformanceTab = "myData" | "activity" | "evolution";
+type PerformanceTab = "progress" | "myData" | "activity" | "evolution";
 
 export function PerformanceScreen() {
   const { t } = useTranslation();
@@ -72,7 +73,8 @@ export function PerformanceScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const [tab, setTab] = useState<PerformanceTab>("myData");
+  // GYM-211: the tab opens on Progrès; Mes données, Activité and Évolution stay behind it.
+  const [tab, setTab] = useState<PerformanceTab>("progress");
   const [showAchievements, setShowAchievements] = useState(false);
   const [openExercise, setOpenExercise] = useState<{ id: string; name: string } | null>(null);
   const { onScroll, hideProgress } = useHeaderScrollVisibility();
@@ -107,6 +109,7 @@ export function PerformanceScreen() {
           </Text>
           <SegmentedControl
             options={[
+              { value: "progress" as PerformanceTab, label: t("performance.tabProgress") },
               { value: "myData" as PerformanceTab, label: t("performance.tabMyData") },
               { value: "activity" as PerformanceTab, label: t("performance.tabActivity") },
               { value: "evolution" as PerformanceTab, label: t("performance.tabEvolution") },
@@ -117,6 +120,7 @@ export function PerformanceScreen() {
         </FadeSlideIn>
 
         <View style={{ marginTop: spacing.lg }}>
+          {tab === "progress" && <ProgressView />}
           {tab === "myData" && <MyDataTab onViewAllAchievements={() => setShowAchievements(true)} />}
           {tab === "activity" && <ActivityTab onViewAllAchievements={() => setShowAchievements(true)} />}
           {tab === "evolution" && (
