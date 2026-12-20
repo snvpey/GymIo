@@ -95,3 +95,5 @@ databaseChangeLog:
       file: db/changelog/modules/050-session-kudos-comments.yaml
   - include:
       file: db/changelog/modules/051-follow-events.yaml
+  - include:
+      file: db/changelog/modules/052-user-session-goals.yaml

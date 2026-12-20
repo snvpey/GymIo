@@ -21,7 +21,10 @@ jest.mock("@/utils/secureStorage", () => {
   };
 });
 jest.mock("@/services/userService", () => ({
-  userService: { getProfile: jest.fn(async () => ({ firstName: "Alice", lastName: "Martin" })) },
+  userService: {
+    getProfile: jest.fn(async () => ({ firstName: "Alice", lastName: "Martin" })),
+    updateSessionGoals: jest.fn(async (goals: object) => goals),
+  },
 }));
 jest.mock("@/services/authService", () => ({
   authService: { checkDisplayNameAvailability: jest.fn(async () => ({ available: true })) },
@@ -29,6 +32,7 @@ jest.mock("@/services/authService", () => ({
 jest.mock("@/splash/BrandLoader", () => ({ BrandLoader: () => null }));
 
 import { secureStorage } from "@/utils/secureStorage";
+import { userService } from "@/services/userService";
 import { useAuthStore } from "../useAuthStore";
 import { OnboardingScreen } from "../OnboardingScreen";
 
@@ -45,6 +49,7 @@ function renderScreen() {
 describe("OnboardingScreen", () => {
   beforeEach(() => {
     storage.clear();
+    (userService.updateSessionGoals as jest.Mock).mockClear();
     useAuthStore.setState({
       status: "authenticated",
       token: "t",
@@ -65,7 +70,41 @@ describe("OnboardingScreen", () => {
     const { findByText } = renderScreen();
 
     expect(await findByText("Quel est ton niveau ?")).toBeTruthy();
+    expect(await findByText("Continuer")).toBeTruthy();
+  });
+
+  it("ends on the optional goals, with Passer (GYM-212)", async () => {
+    const completeOnboarding = jest.fn(async () => undefined);
+    useAuthStore.setState({ completeOnboarding } as never);
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 5, form: { displayName: "alice" } }));
+
+    const { findByText, getByTestId } = renderScreen();
+
+    expect(await findByText("Tes objectifs")).toBeTruthy();
     expect(await findByText("Finaliser l’inscription")).toBeTruthy();
+    expect(getByTestId("goal-value-sessionsPerWeek").props.children).toBe("Aucun");
+
+    fireEvent.press(getByTestId("goal-plus-sessionsPerWeek"));
+    expect(getByTestId("goal-value-sessionsPerWeek").props.children).toBe("3 séances");
+
+    fireEvent.press(getByTestId("onboarding-skip-goals"));
+    await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
+    expect(userService.updateSessionGoals).not.toHaveBeenCalled();
+  });
+
+  it("saves the goals set before finishing (GYM-212)", async () => {
+    const completeOnboarding = jest.fn(async () => undefined);
+    useAuthStore.setState({ completeOnboarding } as never);
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 5, form: { displayName: "alice" } }));
+
+    const { findByText, getByTestId } = renderScreen();
+    await findByText("Tes objectifs");
+    fireEvent.press(getByTestId("goal-plus-sessionsPerMonth"));
+    fireEvent.press(getByTestId("goal-plus-sessionsPerMonth"));
+    fireEvent.press(await findByText("Finaliser l’inscription"));
+
+    await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
+    expect(userService.updateSessionGoals).toHaveBeenCalledWith({ sessionsPerWeek: null, sessionsPerMonth: 13, sessionsPerYear: null });
   });
 
   it("prefills the first and last name returned by Apple or Google, and saves the step", async () => {

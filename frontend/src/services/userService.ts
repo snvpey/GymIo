@@ -1,3 +1,4 @@
+import type { SessionGoals } from "@/goals/sessionGoals";
 import { apiClient } from "./apiClient";
 import { resolveOptionalMediaUrl } from "./mediaService";
 
@@ -63,6 +64,9 @@ function withResolvedAvatar(profile: UserProfile): UserProfile {
 }
 
 export const userService = {
+  // GYM-212: sessions per week, month and year, each optional.
+  getSessionGoals: () => apiClient.get<SessionGoals>("/users/me/goals"),
+  updateSessionGoals: (goals: SessionGoals) => apiClient.put<SessionGoals>("/users/me/goals", goals),
   getProfile: () => apiClient.get<UserProfile>("/users/me").then(withResolvedAvatar),
   updateProfile: (input: UpdateProfileInput) => apiClient.put<UserProfile>("/users/me", input).then(withResolvedAvatar),
   recordBodyMeasurement: (input: BodyMeasurementInput) =>
