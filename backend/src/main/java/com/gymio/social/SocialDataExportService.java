@@ -37,6 +37,9 @@ public class SocialDataExportService {
     private final PostKudosRepository postKudosRepository;
     private final PostCommentRepository postCommentRepository;
     private final PostCommentReportRepository postCommentReportRepository;
+    private final ConversationRepository conversationRepository;
+    private final DirectMessageRepository directMessageRepository;
+    private final MessageReportRepository messageReportRepository;
     private final UserRepository userRepository;
 
     public SocialDataExportService(
@@ -53,6 +56,9 @@ public class SocialDataExportService {
             PostKudosRepository postKudosRepository,
             PostCommentRepository postCommentRepository,
             PostCommentReportRepository postCommentReportRepository,
+            ConversationRepository conversationRepository,
+            DirectMessageRepository directMessageRepository,
+            MessageReportRepository messageReportRepository,
             UserRepository userRepository) {
         this.publicProfileService = publicProfileService;
         this.followRepository = followRepository;
@@ -67,6 +73,9 @@ public class SocialDataExportService {
         this.postKudosRepository = postKudosRepository;
         this.postCommentRepository = postCommentRepository;
         this.postCommentReportRepository = postCommentReportRepository;
+        this.conversationRepository = conversationRepository;
+        this.directMessageRepository = directMessageRepository;
+        this.messageReportRepository = messageReportRepository;
         this.userRepository = userRepository;
     }
 
@@ -126,7 +135,32 @@ public class SocialDataExportService {
                         .toList(),
                 postCommentReportRepository.findByReporterId(userId).stream()
                         .map(r -> new Report(r.getCommentId(), r.getReason(), r.getCreatedAt()))
+                        .toList(),
+                messages(userId),
+                messageReportRepository.findByReporterIdOrderByCreatedAtAsc(userId).stream()
+                        .map(r -> new SocialExportResponse.MessageReportEntry(r.getMessageId(), r.getReason(), r.getCreatedAt()))
                         .toList());
+    }
+
+    /** GYM-203: every message of the user's conversations, oldest first, conversation by conversation. */
+    private List<SocialExportResponse.ExportedMessage> messages(UUID userId) {
+        List<Conversation> conversations = conversationRepository.findAllOf(userId);
+        Map<UUID, String> names = usernames(conversations.stream().map(c -> c.otherThan(userId)).toList());
+        List<SocialExportResponse.ExportedMessage> messages = new java.util.ArrayList<>();
+        for (Conversation conversation : conversations) {
+            List<DirectMessage> all = new java.util.ArrayList<>(directMessageRepository.findByConversationIdOrderByCreatedAtDesc(
+                    conversation.getId(), org.springframework.data.domain.Pageable.unpaged()));
+            java.util.Collections.reverse(all);
+            for (DirectMessage message : all) {
+                messages.add(new SocialExportResponse.ExportedMessage(
+                        message.getId(),
+                        names.get(conversation.otherThan(userId)),
+                        message.getSenderId().equals(userId),
+                        message.getBody(),
+                        message.getCreatedAt()));
+            }
+        }
+        return messages;
     }
 
     private static List<Relation> relations(

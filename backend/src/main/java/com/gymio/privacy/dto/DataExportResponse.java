@@ -39,6 +39,9 @@ import java.util.function.UnaryOperator;
  *
  * <p>formatVersion 9 (GYM-220) adds {@code social.kudosGivenPostIds}, {@code social.postComments}
  * and {@code social.postCommentReports}: « Bravo », comments and comment reports on posts.
+ *
+ * <p>formatVersion 10 (GYM-203) adds {@code social.messages} and {@code social.messageReports}: the
+ * private messages of the user's conversations and the messages reported.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -55,7 +58,7 @@ public record DataExportResponse(
         SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 9;
+    public static final int FORMAT_VERSION = 10;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {
