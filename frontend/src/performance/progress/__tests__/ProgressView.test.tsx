@@ -8,6 +8,11 @@ import fr from "@/i18n/fr-FR";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import type { WeeklyProgress } from "../weeklyProgress";
 
+const mockNavigate = jest.fn();
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ navigate: mockNavigate }),
+}));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("react-native-svg", () => ({ __esModule: true, default: () => null, Circle: () => null }));
@@ -45,6 +50,21 @@ function renderView(progress: WeeklyProgress, weeklyGoal: number | null) {
 }
 
 describe("ProgressView", () => {
+  // GYM-204: without any session, an empty state with the way to start one.
+  it("invites to start a session when the 12 weeks have none", async () => {
+    const view = renderView({ weeks: weeks([null, null, null, null, null, null, null, null, null, 0, 0, 0]), trainingDays: [] }, null);
+
+    fireEvent.press(await view.findByText(fr.progress.emptyAction));
+    expect(mockNavigate).toHaveBeenCalledWith("Workouts");
+  });
+
+  it("has no empty state once a session exists", async () => {
+    const view = renderView({ weeks: weeks([null, null, null, null, null, null, null, null, null, null, 1, 0]), trainingDays: [] }, null);
+
+    await view.findByText(fr.progress.goalSet);
+    expect(view.queryByText(fr.progress.empty)).toBeNull();
+  });
+
   it("leaves the weeks before the account empty and offers to set a goal", async () => {
     const view = renderView({ weeks: weeks([null, null, null, null, null, null, null, null, null, null, 1, 2]), trainingDays: [] }, null);
 

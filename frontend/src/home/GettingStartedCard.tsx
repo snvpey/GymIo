@@ -7,23 +7,29 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
-import { IntelligenceGlow } from "@/components/motion/IntelligenceGlow";
-import { workoutService } from "@/services/workoutService";
 import { sessionService } from "@/services/sessionService";
+import { socialService } from "@/services/socialService";
 import { userService } from "@/services/userService";
+import { SESSION_GOALS_KEY } from "@/performance/progress/ProgressView";
+import { START_STEPS, StartStepKey, startChecklist } from "./startChecklist";
 
-// Once the three steps are done (or the card is hidden), it never comes back, even if the user
-// later deletes every workout: it is a first-launch helper, not a permanent widget.
+// Once every step is done (or the card is hidden), it never comes back: it is a first-launch
+// helper, not a permanent widget. Same key as the GYM-149 card, so a card already hidden stays so.
 const STORAGE_KEY = "gymio.gettingStarted.closed.v1";
 
-type StepKey = "workout" | "session" | "weight";
+const STEP_LABEL_KEYS: Record<StartStepKey, string> = {
+  session: "home.startStepSession",
+  follow: "home.startStepFollow",
+  photo: "home.startStepPhoto",
+  goal: "home.startStepGoal",
+  weight: "home.startStepWeightPrivate",
+};
 
 /**
- * GYM-149, first launch: instead of a Home made of empty cards, one card that says where to
- * start. Three steps with a progress bar (choose a workout, do the first session, add your
- * weight); the first step that is not done is open with its actions, the others are one line.
- * The workout step offers the three ways in: a ready-made program (Workouts > Exemples), a
- * workout of your own, or the AI generator.
+ * GYM-204 (replaces the GYM-149 card): « Pour bien démarrer », a checklist with a progress bar in
+ * the spirit of Strava's welcome card. Five steps (first session, follow 3 people, profile photo,
+ * goal of the week, weight, which stays private); each one opens the screen that sets it. The card
+ * goes away when everything is done or when it is hidden.
  */
 export function GettingStartedCard() {
   const { t } = useTranslation();
@@ -31,12 +37,13 @@ export function GettingStartedCard() {
   const navigation = useNavigation<any>();
   const [closed, setClosed] = useState<boolean | null>(null);
 
-  const workoutsQuery = useQuery({ queryKey: ["workouts"], queryFn: workoutService.list });
   const sessionsCountQuery = useQuery({
     queryKey: ["profile", "lifetimeSessionsCount"],
     queryFn: sessionService.getLifetimeSessionsCount,
   });
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
+  const statsQuery = useQuery({ queryKey: ["social", "stats"], queryFn: socialService.getFollowStats });
+  const goalsQuery = useQuery({ queryKey: SESSION_GOALS_KEY, queryFn: userService.getSessionGoals });
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -44,14 +51,13 @@ export function GettingStartedCard() {
       .catch(() => setClosed(false));
   }, []);
 
-  const loaded = workoutsQuery.data != null && sessionsCountQuery.data != null && profileQuery.data != null;
-  const done: Record<StepKey, boolean> = {
-    workout: (workoutsQuery.data?.content.length ?? 0) > 0 || (sessionsCountQuery.data ?? 0) > 0,
-    session: (sessionsCountQuery.data ?? 0) > 0,
-    weight: profileQuery.data?.latestWeightKg != null,
-  };
-  const doneCount = Object.values(done).filter(Boolean).length;
-  const allDone = doneCount === 3;
+  const checklist = startChecklist({
+    sessionsCount: sessionsCountQuery.data,
+    following: statsQuery.data?.following,
+    avatarUrl: profileQuery.data ? profileQuery.data.avatarUrl ?? null : undefined,
+    weeklyGoal: goalsQuery.data ? goalsQuery.data.sessionsPerWeek : undefined,
+    latestWeightKg: profileQuery.data ? profileQuery.data.latestWeightKg ?? null : undefined,
+  });
 
   const close = () => {
     setClosed(true);
@@ -59,19 +65,26 @@ export function GettingStartedCard() {
   };
 
   useEffect(() => {
-    if (loaded && allDone && closed === false) close();
-  }, [loaded, allDone, closed]);
+    if (checklist.loaded && checklist.allDone && closed === false) close();
+  }, [checklist.loaded, checklist.allDone, closed]);
 
-  if (closed !== false || !loaded || allDone) return null;
+  if (closed !== false || !checklist.loaded || checklist.allDone) return null;
 
-  const openWorkouts = (intent?: "examples" | "create" | "builder") => navigation.navigate("Workouts", intent ? { intent } : undefined);
-  const currentStep: StepKey = !done.workout ? "workout" : !done.session ? "session" : "weight";
-
-  const steps: { key: StepKey; label: string }[] = [
-    { key: "workout", label: t("home.startStepWorkout") },
-    { key: "session", label: t("home.startStepSession") },
-    { key: "weight", label: t("home.startStepWeight") },
-  ];
+  const open = (step: StartStepKey) => {
+    switch (step) {
+      case "session":
+        return navigation.navigate("Workouts");
+      case "follow":
+        return navigation.navigate("Profile", { screen: "UserSearch", params: {}, initial: false });
+      case "photo":
+        return navigation.navigate("Profile", { screen: "MyProfile" });
+      case "goal":
+        return navigation.navigate("Performance");
+      default:
+        return navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } });
+    }
+  };
+  const total = START_STEPS.length;
 
   return (
     <View testID="getting-started-card" style={[styles.card, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
@@ -79,102 +92,44 @@ export function GettingStartedCard() {
         <Text style={{ color: tokens.textPrimary, ...typography.headline }} accessibilityRole="header">
           {t("home.startTitle")}
         </Text>
-        <Text style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }}>
-          {t("home.startProgress", { done: doneCount, total: 3 })}
+        <Text testID="getting-started-progress" style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }}>
+          {t("home.startProgress", { done: checklist.doneCount, total })}
         </Text>
       </View>
       <View style={[styles.track, { backgroundColor: tokens.accentSubtle }]}>
-        <View style={[styles.fill, { backgroundColor: tokens.accent, width: `${Math.round((doneCount / 3) * 100)}%` }]} />
+        <View style={[styles.fill, { backgroundColor: tokens.accent, width: `${Math.round((checklist.doneCount / total) * 100)}%` }]} />
       </View>
 
       <View style={styles.steps}>
-        {steps.map((step) => {
-          const isDone = done[step.key];
-          const isCurrent = step.key === currentStep;
+        {START_STEPS.map((step) => {
+          const isDone = checklist.done[step];
           return (
-            <View key={step.key} style={styles.step}>
-              <View style={styles.stepRow}>
-                <View
-                  style={[
-                    styles.stepDot,
-                    isDone
-                      ? { backgroundColor: tokens.accent, borderColor: tokens.accent }
-                      : { borderColor: isCurrent ? tokens.textPrimary : tokens.separator },
-                  ]}>
-                  {isDone && <Ionicons name="checkmark" size={13} color={tokens.onAccent} />}
-                </View>
-                <Text
-                  style={[
-                    styles.stepLabel,
-                    { color: isDone ? tokens.textSecondary : tokens.textPrimary },
-                    isDone && styles.stepLabelDone,
-                    isCurrent && { fontWeight: "600" },
-                  ]}>
-                  {step.label}
-                </Text>
+            <Pressable
+              key={step}
+              testID={`getting-started-${step}`}
+              onPress={() => open(step)}
+              disabled={isDone}
+              accessibilityRole="button"
+              accessibilityState={{ checked: isDone, disabled: isDone }}
+              style={({ pressed }) => [styles.stepRow, pressed && styles.pressed]}>
+              <View
+                style={[
+                  styles.stepDot,
+                  isDone ? { backgroundColor: tokens.accent, borderColor: tokens.accent } : { borderColor: tokens.separator },
+                ]}>
+                {isDone && <Ionicons name="checkmark" size={13} color={tokens.onAccent} />}
               </View>
-
-              {isCurrent && step.key === "workout" && (
-                <View style={styles.actions}>
-                  <Pressable
-                    testID="getting-started-examples"
-                    onPress={() => openWorkouts("examples")}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [styles.primary, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-                    <Ionicons name="albums-outline" size={18} color={tokens.onAccent} />
-                    <Text style={{ color: tokens.onAccent, ...typography.callout, fontWeight: "600" }}>{t("home.startPickProgram")}</Text>
-                  </Pressable>
-                  <View style={styles.secondaryRow}>
-                    <Pressable
-                      onPress={() => openWorkouts("create")}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.secondary, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
-                      <Ionicons name="create-outline" size={18} color={tokens.textPrimary} />
-                      <Text style={[styles.secondaryLabel, { color: tokens.textPrimary }]} numberOfLines={2}>
-                        {t("home.startCreateOwn")}
-                      </Text>
-                    </Pressable>
-                    <IntelligenceGlow borderRadius={radius.md} thickness={1.5} innerBackground={tokens.surface} style={styles.grow} fill>
-                      <Pressable
-                        testID="getting-started-generate"
-                        onPress={() => openWorkouts("builder")}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-                        <Ionicons name="sparkles" size={18} color={tokens.textPrimary} />
-                        <Text style={[styles.secondaryLabel, { color: tokens.textPrimary }]} numberOfLines={2}>
-                          {t("home.startGenerate")}
-                        </Text>
-                      </Pressable>
-                    </IntelligenceGlow>
-                  </View>
-                </View>
-              )}
-
-              {isCurrent && step.key === "session" && (
-                <Pressable
-                  onPress={() => openWorkouts()}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primary, styles.stepAction, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-                  <Ionicons name="play" size={16} color={tokens.onAccent} />
-                  <Text style={{ color: tokens.onAccent, ...typography.callout, fontWeight: "600" }}>{t("home.startFirstSession")}</Text>
-                </Pressable>
-              )}
-
-              {isCurrent && step.key === "weight" && (
-                <Pressable
-                  onPress={() => navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } })}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primary, styles.stepAction, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-                  <Ionicons name="scale-outline" size={16} color={tokens.onAccent} />
-                  <Text style={{ color: tokens.onAccent, ...typography.callout, fontWeight: "600" }}>{t("home.startAddWeight")}</Text>
-                </Pressable>
-              )}
-            </View>
+              <Text
+                style={[styles.stepLabel, { color: isDone ? tokens.textSecondary : tokens.textPrimary }, isDone && styles.stepLabelDone]}>
+                {t(STEP_LABEL_KEYS[step])}
+              </Text>
+              {!isDone && <Ionicons name="chevron-forward" size={16} color={tokens.textTertiary} />}
+            </Pressable>
           );
         })}
       </View>
 
-      <Pressable onPress={close} hitSlop={8} accessibilityRole="button" style={styles.hide}>
+      <Pressable testID="getting-started-hide" onPress={close} accessibilityRole="button" style={styles.hide}>
         <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("home.startHide")}</Text>
       </Pressable>
     </View>
@@ -182,25 +137,15 @@ export function GettingStartedCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.sm, gap: spacing.md },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, gap: spacing.sm, marginBottom: spacing.md },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   track: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
-  fill: { height: 6, borderRadius: radius.pill },
-  steps: { gap: spacing.md },
-  step: { gap: spacing.sm },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  stepDot: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  stepLabel: { ...typography.callout, flex: 1 },
+  fill: { height: "100%", borderRadius: radius.pill },
+  steps: { gap: 2 },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
+  stepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  stepLabel: { flex: 1, ...typography.callout },
   stepLabelDone: { textDecorationLine: "line-through" },
-  actions: { gap: spacing.sm, marginLeft: 22 + spacing.md },
-  stepAction: { marginLeft: 22 + spacing.md },
-  primary: { flexDirection: "row", gap: spacing.sm, minHeight: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  secondaryRow: { flexDirection: "row", gap: spacing.sm },
-  // GYM-193: icon above a centred label, so a label on two lines (long languages, small iPhones)
-  // stays centred and the icon is never pushed out of the button.
-  secondary: { flex: 1, gap: spacing.xs, minHeight: 64, borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
-  secondaryLabel: { ...typography.caption, fontWeight: "600", textAlign: "center" },
-  grow: { flex: 1 },
-  hide: { alignSelf: "center", minHeight: 32, justifyContent: "center" },
-  pressed: { opacity: 0.7 },
+  hide: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs },
+  pressed: { opacity: 0.6 },
 });

@@ -531,6 +531,9 @@ export default {
     increase: "Erhöhen: {{goal}}",
   },
   progress: {
+    // GYM-204 : Progrès sans séance.
+    empty: "Noch kein Training: Dein Fortschritt erscheint hier.",
+    emptyAction: "Training starten",
     thisWeek: "Diese Woche",
     thisWeekShort: "Diese Wo.",
     metricSessions: "Einheiten",
@@ -1217,6 +1220,11 @@ export default {
     startStepWorkout: "Wähle dein erstes Workout",
     startStepSession: "Mach deine erste Einheit",
     startStepWeight: "Trag dein Gewicht ein",
+    // GYM-204 : checklist « Pour bien démarrer ».
+    startStepFollow: "Folge 3 Personen",
+    startStepPhoto: "Füge ein Profilfoto hinzu",
+    startStepGoal: "Leg dein Wochenziel fest",
+    startStepWeightPrivate: "Trag dein Gewicht ein (privat)",
     startPickProgram: "Fertige Programme ansehen",
     startCreateOwn: "Eigenes erstellen",
     startGenerate: "Programm erstellen",

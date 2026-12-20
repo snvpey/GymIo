@@ -3,6 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { InlineEmptyState } from "@/components/InlineEmptyState";
+import { useNavigation } from "@react-navigation/native";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -51,6 +53,7 @@ export function ProgressView() {
   const { tokens } = useTheme();
   const [metric, setMetric] = useState<ProgressMetric>("sessions");
   const [goalsOpen, setGoalsOpen] = useState(false);
+  const navigation = useNavigation<any>();
 
   const progressQuery = useQuery({ queryKey: WEEKLY_PROGRESS_KEY, queryFn: () => sessionService.getWeeklyProgress(12) });
   const goalsQuery = useQuery({ queryKey: SESSION_GOALS_KEY, queryFn: userService.getSessionGoals });
@@ -69,9 +72,19 @@ export function ProgressView() {
   const weeks = progress.weeks;
   const current = weeks[weeks.length - 1];
   const weeklyGoal = goalsQuery.data?.sessionsPerWeek ?? null;
+  // GYM-204: no session in the 12 weeks: say so, with the way to start one.
+  const noSession = weeks.every((week) => !week.sessions);
 
   return (
     <View style={styles.container}>
+      {noSession && (
+        <InlineEmptyState
+          icon="barbell-outline"
+          message={t("progress.empty")}
+          actionLabel={t("progress.emptyAction")}
+          onAction={() => navigation.navigate("Workouts")}
+        />
+      )}
       <View testID="progress-week" style={[styles.card, { backgroundColor: tokens.surface }]}>
         <Text style={[styles.cardTitle, { color: tokens.textPrimary }]}>{t("progress.thisWeek")}</Text>
         <View style={styles.figures}>

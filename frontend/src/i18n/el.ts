@@ -531,6 +531,9 @@ export default {
     increase: "Αύξηση: {{goal}}",
   },
   progress: {
+    // GYM-204 : Progrès sans séance.
+    empty: "Καμία προπόνηση ακόμη: η πρόοδός σου θα εμφανιστεί εδώ.",
+    emptyAction: "Ξεκίνα προπόνηση",
     thisWeek: "Αυτή την εβδομάδα",
     thisWeekShort: "Αυτή εβδ.",
     metricSessions: "Προπονήσεις",
@@ -1217,6 +1220,11 @@ export default {
     startStepWorkout: "Διάλεξε το πρώτο σου πρόγραμμα",
     startStepSession: "Κάνε την πρώτη σου προπόνηση",
     startStepWeight: "Πρόσθεσε το βάρος σου",
+    // GYM-204 : checklist « Pour bien démarrer ».
+    startStepFollow: "Ακολούθησε 3 άτομα",
+    startStepPhoto: "Πρόσθεσε φωτογραφία προφίλ",
+    startStepGoal: "Όρισε τον στόχο της εβδομάδας",
+    startStepWeightPrivate: "Πρόσθεσε το βάρος σου (ιδιωτικό)",
     startPickProgram: "Δες τα έτοιμα προγράμματα",
     startCreateOwn: "Φτιάξε το δικό μου",
     startGenerate: "Δημιουργία προγράμματος",
