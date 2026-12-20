@@ -9,5 +9,8 @@ spring:
     type: none
 
 gymio:
+  auth:
+    # GYM-197: no call to Apple or Google when a test context starts.
+    preload-signing-keys: false
   jwt:
     secret: ${GYMIO_JWT_SECRET:test-only-secret-not-for-production-use-0000000000}

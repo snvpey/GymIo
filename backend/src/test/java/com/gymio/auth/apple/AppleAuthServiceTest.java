@@ -22,7 +22,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,7 +33,7 @@ class AppleAuthServiceTest {
     private AppleIdTokenVerifier verifier;
 
     @Mock
-    private AppleTokenClient tokenClient;
+    private AppleRefreshTokenRecorder refreshTokenRecorder;
 
     @Mock
     private UserRepository userRepository;
@@ -52,14 +51,12 @@ class AppleAuthServiceTest {
         service = new AppleAuthService(
                 new AppleAuthProperties("com.gymio.app", "", "", ""),
                 verifier,
-                tokenClient,
+                refreshTokenRecorder,
                 userRepository,
-                new BCryptPasswordEncoder(4),
                 jwtService,
                 userActivityService);
         Mockito.lenient().when(jwtService.generateToken(any())).thenReturn("jwt");
         Mockito.lenient().when(jwtService.expirationSeconds()).thenReturn(60L);
-        Mockito.lenient().when(tokenClient.exchangeCodeForRefreshToken(any())).thenReturn(Optional.empty());
     }
 
     private static User userWithId() {
@@ -93,7 +90,7 @@ class AppleAuthServiceTest {
     }
 
     @Test
-    void newAccount_usesTheNameSentByTheApp_andStoresTheRefreshToken() {
+    void newAccount_usesTheNameSentByTheApp_andSchedulesTheRefreshToken() {
         when(verifier.verify("tok")).thenReturn(Optional.of(VERIFIED));
         when(userRepository.findByAppleSubject("apple-1")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("alexis@example.com")).thenReturn(Optional.empty());
@@ -103,7 +100,6 @@ class AppleAuthServiceTest {
             ReflectionTestUtils.setField(saved, "id", UUID.randomUUID());
             return saved;
         });
-        when(tokenClient.exchangeCodeForRefreshToken("code")).thenReturn(Optional.of("refresh"));
 
         service.login("tok", "code", "Alexis", "Hummel");
 
@@ -113,7 +109,9 @@ class AppleAuthServiceTest {
         assertThat(created.getEmail()).isEqualTo("alexis@example.com");
         assertThat(created.getFirstName()).isEqualTo("Alexis");
         assertThat(created.getDisplayName()).isEqualTo("Alexis");
-        assertThat(created.getAppleRefreshToken()).isEqualTo("refresh");
+        assertThat(created.getPasswordHash()).isEqualTo(User.NO_PASSWORD_HASH);
+        // GYM-197: the code is exchanged after the answer, not during the sign-in.
+        verify(refreshTokenRecorder).recordLater(created.getId(), "code");
     }
 
     @Test
@@ -130,9 +128,8 @@ class AppleAuthServiceTest {
         AppleAuthService disabled = new AppleAuthService(
                 new AppleAuthProperties("", "", "", ""),
                 verifier,
-                tokenClient,
+                refreshTokenRecorder,
                 userRepository,
-                new BCryptPasswordEncoder(4),
                 jwtService,
                 userActivityService);
         assertThatThrownBy(() -> disabled.login("tok", null, null, null)).isInstanceOf(BusinessRuleException.class);

@@ -23,7 +23,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,7 +51,6 @@ class GoogleAuthServiceTest {
                 new GoogleAuthProperties("client-id"),
                 verifier,
                 userRepository,
-                new BCryptPasswordEncoder(4),
                 jwtService,
                 userActivityService);
         Mockito.lenient().when(jwtService.generateToken(any())).thenReturn("jwt");
@@ -123,7 +121,7 @@ class GoogleAuthServiceTest {
         assertThat(created.getValue().getGoogleSubject()).isEqualTo("sub-1");
         assertThat(created.getValue().getDisplayName()).isEqualTo("Alexis");
         assertThat(created.getValue().getFirstName()).isEqualTo("Alexis");
-        assertThat(created.getValue().getPasswordHash()).isNotBlank();
+        assertThat(created.getValue().getPasswordHash()).isEqualTo(User.NO_PASSWORD_HASH);
         assertThat(created.getValue().getEmailVerifiedAt()).isNotNull();
     }
 
@@ -142,7 +140,7 @@ class GoogleAuthServiceTest {
         assertCode(() -> service.login("bad"), "auth.google-invalid");
 
         GoogleAuthService disabled = new GoogleAuthService(
-                new GoogleAuthProperties(""), verifier, userRepository, new BCryptPasswordEncoder(4), jwtService, userActivityService);
+                new GoogleAuthProperties(""), verifier, userRepository, jwtService, userActivityService);
         assertCode(() -> disabled.login("tok"), "auth.google-disabled");
         assertThat(disabled.clientId()).isNull();
         assertThat(service.clientId()).isEqualTo("client-id");

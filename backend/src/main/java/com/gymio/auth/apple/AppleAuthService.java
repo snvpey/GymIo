@@ -11,45 +11,40 @@ import com.gymio.user.UserRepository;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.UUID;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Sign-in (and sign-up) with an Apple account, same rules as Google: found by Apple id, else
- * linked to an existing account with the same verified e-mail, else created with a random
- * password.
+ * linked to an existing account with the same verified e-mail, else created without a password
+ * ({@link User#NO_PASSWORD_HASH}).
  *
  * <p>Apple only sends the user's name (from the app, not in the token) and e-mail on the very
  * first authorization, so they are saved right away. When the authorization code is sent and
  * the .p8 key is configured, it is exchanged for a refresh token, kept to revoke the
- * authorization when the account is deleted.
+ * authorization when the account is deleted. That exchange runs after the answer (GYM-197).
  */
 @Service
 public class AppleAuthService {
 
     private final AppleAuthProperties properties;
     private final AppleIdTokenVerifier verifier;
-    private final AppleTokenClient tokenClient;
+    private final AppleRefreshTokenRecorder refreshTokenRecorder;
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final UserActivityService userActivityService;
 
     public AppleAuthService(
             AppleAuthProperties properties,
             AppleIdTokenVerifier verifier,
-            AppleTokenClient tokenClient,
+            AppleRefreshTokenRecorder refreshTokenRecorder,
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
             JwtService jwtService,
             UserActivityService userActivityService) {
         this.properties = properties;
         this.verifier = verifier;
-        this.tokenClient = tokenClient;
+        this.refreshTokenRecorder = refreshTokenRecorder;
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.userActivityService = userActivityService;
     }
@@ -68,7 +63,7 @@ public class AppleAuthService {
                 .orElseGet(() -> linkOrCreate(identity, firstName, lastName));
 
         if (user.getAppleRefreshToken() == null) {
-            tokenClient.exchangeCodeForRefreshToken(authorizationCode).ifPresent(user::setAppleRefreshToken);
+            refreshTokenRecorder.recordLater(user.getId(), authorizationCode);
         }
 
         userActivityService.recordActivity(user.getId());
@@ -100,7 +95,7 @@ public class AppleAuthService {
         User user = new User();
         user.setEmail(email);
         user.setAppleSubject(identity.subject());
-        user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+        user.setPasswordHash(User.NO_PASSWORD_HASH);
         user.setFirstName(SocialDisplayNames.truncate(blankToNull(firstName), 100));
         user.setLastName(SocialDisplayNames.truncate(blankToNull(lastName), 100));
         user.setDisplayName(SocialDisplayNames.unique(firstName, email, userRepository));

@@ -30,6 +30,8 @@ public class SecurityConfig {
         "/api/auth/google",
         "/api/auth/google/config",
         "/api/auth/apple",
+        // GYM-197: wake-up ping sent by the app at launch.
+        "/api/auth/warmup",
         "/api/media/files/**",
         "/api/privacy/policy-version",
         // GYM-112: public legal pages (App Store and Google consent screen link to them).

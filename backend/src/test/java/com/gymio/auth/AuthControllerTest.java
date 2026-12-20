@@ -51,6 +51,14 @@ class AuthControllerTest {
     }
 
     @Test
+    void warmup_isPublic_andAnswersWithoutBody() {
+        // GYM-197: the app pings it at launch, before any sign-in.
+        ResponseEntity<Void> response = restTemplate.getForEntity(url("/api/auth/warmup"), Void.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
     void register_thenLogin_thenMe_fullFlow() {
         RegisterRequest request = registerRequest("bob@example.com", "bob_builder");
         ResponseEntity<AuthResponse> registerResponse =

@@ -32,6 +32,13 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    /**
+     * GYM-197: stored as the password hash of accounts created by Apple or Google. Not a BCrypt
+     * hash, so no password ever matches it, and no BCrypt round is spent on a password nobody uses
+     * (about a second on the free Render CPU, during the very first sign-in).
+     */
+    public static final String NO_PASSWORD_HASH = "!no-password";
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 

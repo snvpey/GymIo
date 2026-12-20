@@ -11,16 +11,14 @@ import com.gymio.user.UserRepository;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.UUID;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * KAN-30. Sign-in (and sign-up) with a Google account. The account is found by its Google id,
  * else linked to an existing account with the same e-mail when Google says that address is
- * verified, else created. A Google-created account has a random password: the user can set one
- * later with "mot de passe oublié".
+ * verified, else created. A Google-created account has no password (sign-in is Apple or Google
+ * only), see {@link User#NO_PASSWORD_HASH}.
  */
 @Service
 public class GoogleAuthService {
@@ -28,7 +26,6 @@ public class GoogleAuthService {
     private final GoogleAuthProperties properties;
     private final GoogleIdTokenVerifier verifier;
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final UserActivityService userActivityService;
 
@@ -36,13 +33,11 @@ public class GoogleAuthService {
             GoogleAuthProperties properties,
             GoogleIdTokenVerifier verifier,
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
             JwtService jwtService,
             UserActivityService userActivityService) {
         this.properties = properties;
         this.verifier = verifier;
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.userActivityService = userActivityService;
     }
@@ -92,7 +87,7 @@ public class GoogleAuthService {
         User user = new User();
         user.setEmail(email);
         user.setGoogleSubject(identity.subject());
-        user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+        user.setPasswordHash(User.NO_PASSWORD_HASH);
         user.setFirstName(truncate(identity.givenName(), 100));
         user.setLastName(truncate(identity.familyName(), 100));
         user.setDisplayName(uniqueDisplayName(identity.givenName(), email));

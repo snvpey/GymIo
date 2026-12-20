@@ -89,6 +89,8 @@ export default {
     comingSoonTitle: "Coming soon",
     comingSoonMessage: "This sign-in method is coming soon.",
     socialLoginError: "Sign-in didn't go through. Check your internet connection and try again.",
+    // GYM-197: shown under the sign-in buttons when the answer takes more than 5 s.
+    serverWakingUp: "Waking up the server… This can take up to a minute.",
     devAdminLogin: "Demo login (dev)",
     registerStep1Title: "Welcome to GymIo",
     registerStep1Description: "Pick your username to start tracking.",

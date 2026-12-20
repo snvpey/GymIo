@@ -89,6 +89,8 @@ export default {
     comingSoonTitle: "Yakında",
     comingSoonMessage: "Bu giriş yöntemi yakında geliyor.",
     socialLoginError: "Giriş tamamlanamadı. İnternet bağlantını kontrol edip tekrar dene.",
+    // GYM-197: shown under the sign-in buttons when the answer takes more than 5 s.
+    serverWakingUp: "Sunucu uyanıyor… Bu bir dakikaya kadar sürebilir.",
     devAdminLogin: "Demo giriş (dev)",
     registerStep1Title: "GymIo'ya hoş geldin",
     registerStep1Description: "Takibe başlamak için kullanıcı adını seç.",

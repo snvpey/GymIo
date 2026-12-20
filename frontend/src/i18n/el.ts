@@ -89,6 +89,8 @@ export default {
     comingSoonTitle: "Έρχεται σύντομα",
     comingSoonMessage: "Αυτός ο τρόπος σύνδεσης έρχεται σύντομα.",
     socialLoginError: "Η σύνδεση δεν ολοκληρώθηκε. Έλεγξε τη σύνδεσή σου στο internet και δοκίμασε ξανά.",
+    // GYM-197: shown under the sign-in buttons when the answer takes more than 5 s.
+    serverWakingUp: "Ο διακομιστής ξυπνάει… Μπορεί να πάρει έως ένα λεπτό.",
     devAdminLogin: "Σύνδεση demo (dev)",
     registerStep1Title: "Καλώς ήρθες στο GymIo",
     registerStep1Description: "Διάλεξε όνομα χρήστη για να ξεκινήσεις.",
