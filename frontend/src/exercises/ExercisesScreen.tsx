@@ -73,7 +73,11 @@ const TIER_LABEL_KEYS: Record<number, string> = {
 /** Stable empty body map selection for the name-only search modal. */
 const NO_SELECTION: Record<string, MuscleSelectionState> = {};
 
-export function ExercisesScreen() {
+/**
+ * Exercise catalog. Since GYM-205 it is the "Exercices" section of the Workouts tab: `header`
+ * replaces the large title with the Workouts title and its section control.
+ */
+export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
@@ -224,7 +228,7 @@ export function ExercisesScreen() {
             { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
           ]}>
           {/* Large title first, search field under it: the iOS order (was the other way round). */}
-          <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>
+          {header ?? <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.exercises")}</Text>}
           <Pressable
             onPress={() => setShowNameSearch(true)}
             accessibilityRole="search"

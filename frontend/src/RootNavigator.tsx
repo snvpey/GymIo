@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { HomeScreen } from "@/home/HomeScreen";
 import { WorkoutsScreen } from "@/workouts/WorkoutsScreen";
-import { ExercisesScreen } from "@/exercises/ExercisesScreen";
 import { PerformanceScreen } from "@/performance/PerformanceScreen";
 import { ProfileNavigator } from "@/profile/ProfileNavigator";
 import { AuthGate } from "@/auth/AuthGate";
@@ -20,25 +19,33 @@ import { FloatingTabBar } from "@/components/FloatingTabBar";
 import { ThemePreviewPanel } from "@/components/ThemePreviewPanel";
 import { TopBanners } from "@/components/TopBanners";
 import { navigationRef } from "@/navigation/navigationRef";
+import { MAIN_TABS, MainTabName } from "@/navigation/mainTabs";
 import { sessionService } from "@/services/sessionService";
 import { prefetchMainData } from "@/services/prefetch";
 import { clearOwnExercises, syncExerciseCatalog } from "@/exercises/localCatalog";
 import { useActiveSessionStore } from "@/sessions/useActiveSessionStore";
 import { useTheme } from "@/theme/ThemeProvider";
 
-// Material top tabs (not bottom tabs) so the 5 root sections page horizontally with a real
+// Material top tabs (not bottom tabs) so the root sections page horizontally with a real
 // swipe gesture, like Instagram's bottom-nav sections - the custom FloatingTabBar below is
 // still what's rendered on screen, this only swaps the navigator driving the paging.
 const Tab = createMaterialTopTabNavigator();
 
 // Web only (GYM-126): the tab view's root is `overflow: hidden` and holds the 5 pages side by side
-// (5 x screen width) plus the floating tab bar. The browser can still scroll such a box when it
+// (one screen width each) plus the floating tab bar. The browser can still scroll such a box when it
 // moves focus or brings an element into view, and it did: after a few taps its scrollLeft drifted
 // (25 to 85 px measured), which shifted every page and pushed the tab bar sideways, up to fully
 // off screen. `overflow: clip` cuts the overflow the same way but cannot be scrolled at all.
 const TAB_VIEW_WEB_STYLE = Platform.OS === "web" ? ({ overflow: "clip" } as unknown as ViewStyle) : undefined;
 
-/** The five tabs required by the spec: Accueil, Workouts, Exercices, Performance, Profil. */
+const TAB_SCREENS: Record<MainTabName, React.ComponentType<any>> = {
+  Home: HomeScreen,
+  Workouts: WorkoutsScreen,
+  Performance: PerformanceScreen,
+  Profile: ProfileNavigator,
+};
+
+/** The tab bar (GYM-205): Accueil, Workouts (with Exercices inside), Performance, Profil. */
 function MainTabs() {
   const { t } = useTranslation();
   // GYM-193: while a theme is tried on Home, the preview panel replaces the tab bar and the
@@ -52,11 +59,9 @@ function MainTabs() {
         tabBarPosition="bottom"
         style={TAB_VIEW_WEB_STYLE}
         tabBar={(props) => <FloatingTabBar {...props} />}>
-        <Tab.Screen name="Home" component={HomeScreen} options={{ title: t("tabs.home") }} />
-        <Tab.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t("tabs.workouts") }} />
-        <Tab.Screen name="Exercises" component={ExercisesScreen} options={{ title: t("tabs.exercises") }} />
-        <Tab.Screen name="Performance" component={PerformanceScreen} options={{ title: t("tabs.performanceShort") }} />
-        <Tab.Screen name="Profile" component={ProfileNavigator} options={{ title: t("tabs.profile") }} />
+        {MAIN_TABS.map((tab) => (
+          <Tab.Screen key={tab.name} name={tab.name} component={TAB_SCREENS[tab.name]} options={{ title: t(tab.titleKey) }} />
+        ))}
       </Tab.Navigator>
       <ThemePreviewPanel />
     </>

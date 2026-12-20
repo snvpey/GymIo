@@ -29,19 +29,19 @@ import { WorkoutDetailView } from "./WorkoutDetailView";
 import { WorkoutExamplesList } from "./WorkoutExamplesList";
 import { WorkoutForm } from "./WorkoutForm";
 import { workoutMetaLine } from "./workoutFormat";
+import { WorkoutsIntent, WorkoutsSection, sectionForIntent, workoutsSectionOptions } from "./workoutsSections";
+import { ExercisesScreen } from "@/exercises/ExercisesScreen";
 
 type Mode = "list" | "detail" | "edit" | "session" | "builder";
-type ListTab = "mine" | "examples";
-
-/** What another screen (Home's first-launch card, GYM-149) can ask this tab to open. */
-export type WorkoutsIntent = "examples" | "create" | "builder";
+export type { WorkoutsIntent } from "./workoutsSections";
 
 const FOOTER_BUTTON_HEIGHT = 48;
 
 /**
- * Workouts tab (GYM-150, layout taken from Basic-Fit's "Workout log"): two tabs on top, "Mes
- * workouts" (one compact row per workout, "…" for the actions) and "Exemples" (ready-made workouts
- * added in one tap), and the two creation actions pinned at the bottom above the tab bar. Tapping
+ * Workouts tab (GYM-150, layout taken from Basic-Fit's "Workout log"): three sections on top, "Mes
+ * workouts" (one compact row per workout, "…" for the actions), "Tout prêts" (ready-made workouts
+ * added in one tap) and, since GYM-205, "Exercices" (the former Exercices tab), and the two
+ * creation actions pinned at the bottom above the tab bar on the first two. Tapping
  * a workout opens its sheet (WorkoutDetailView), where "Commencer" starts the session.
  *
  * The session, the builder, the sheet and the form are local modes of this screen rather than
@@ -57,20 +57,21 @@ export function WorkoutsScreen() {
   const route = useRoute<any>();
   const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
   const [mode, setMode] = useState<Mode>("list");
-  const [listTab, setListTab] = useState<ListTab>("mine");
+  const [listTab, setListTab] = useState<WorkoutsSection>("mine");
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [startAnimationVisible, setStartAnimationVisible] = useState(false);
   const tabChosen = useRef(false);
 
-  // The floating tab bar and the swipe between tabs only belong to the list.
+  // The floating tab bar and the swipe between tabs only belong to the list. Re-applied when the
+  // section changes: the Exercices section sets these options itself (detail, 3D body).
   useEffect(() => {
     navigation.setOptions({
       tabBarStyle: mode === "list" ? undefined : { display: "none" },
       swipeEnabled: mode === "list",
     });
-  }, [mode, navigation]);
+  }, [mode, listTab, navigation]);
 
   const workoutsQuery = useQuery({ queryKey: ["workouts"], queryFn: workoutService.list });
   const workouts = workoutsQuery.data?.content;
@@ -98,9 +99,10 @@ export function WorkoutsScreen() {
       navigation.setParams({ openSessionId: undefined } as never);
     } else if (intent) {
       tabChosen.current = true;
-      if (intent === "examples") {
+      const section = sectionForIntent(intent);
+      if (section) {
         setMode("list");
-        setListTab("examples");
+        setListTab(section);
       } else if (intent === "create") {
         startWorkoutForm();
       } else if (intent === "builder") {
@@ -275,10 +277,26 @@ export function WorkoutsScreen() {
   // Pinned actions sit right above the floating tab bar; the lists scroll under them.
   const tabBarTop = insets.bottom + spacing.md + FLOATING_TAB_BAR_HEIGHT;
   const listBottomPadding = tabBarTop + FOOTER_BUTTON_HEIGHT + spacing.sm * 2 + spacing.lg;
-  const tabs: { value: ListTab; label: string }[] = [
-    { value: "mine", label: workouts && workouts.length > 0 ? t("workouts.tabMineCount", { count: workouts.length }) : t("workouts.tabMine") },
-    { value: "examples", label: t("workouts.tabExamples") },
-  ];
+  const sectionOptions = workoutsSectionOptions(t, workouts?.length);
+  const headerTitle = <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.workouts")}</Text>;
+  const sectionControl = <SegmentedControl options={sectionOptions} value={listTab} onChange={setListTab} />;
+
+  // GYM-205: the Exercices section is the former Exercices tab. It keeps its own modes (detail,
+  // creation), so it takes the whole screen and only receives the title and the sections.
+  if (listTab === "exercises") {
+    return (
+      <ScreenTransition transitionKey={mode}>
+        <ExercisesScreen
+          header={
+            <>
+              {headerTitle}
+              {sectionControl}
+            </>
+          }
+        />
+      </ScreenTransition>
+    );
+  }
 
   return (
     <ScreenTransition transitionKey={mode}>
@@ -288,8 +306,8 @@ export function WorkoutsScreen() {
             styles.header,
             { backgroundColor: tokens.surface, borderBottomColor: tokens.separator, paddingTop: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE },
           ]}>
-          <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.workouts")}</Text>
-          <SegmentedControl options={tabs} value={listTab} onChange={setListTab} />
+          {headerTitle}
+          {sectionControl}
         </View>
 
         <TabSwitchTransition index={listTab === "mine" ? 0 : 1} style={{ flex: 1 }}>
