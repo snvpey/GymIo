@@ -126,7 +126,7 @@ class DataExportControllerTest {
 
         Map<String, Object> export = export(token);
 
-        assertThat(export.get("formatVersion")).isEqualTo(5);
+        assertThat(export.get("formatVersion")).isEqualTo(6);
         // GYM-212: the goals are always there, null when not set.
         assertThat((Map<String, Object>) export.get("goals")).containsEntry("sessionsPerWeek", null);
         // GYM-178: the social part is always there, private by default.
@@ -135,6 +135,9 @@ class DataExportControllerTest {
         assertThat((List<Object>) social.get("followers")).isEmpty();
         // GYM-210: the profile reports are always there, empty by default.
         assertThat((List<Object>) social.get("profileReports")).isEmpty();
+        // GYM-202: posts and post reports are always there, empty by default.
+        assertThat((List<Object>) social.get("posts")).isEmpty();
+        assertThat((List<Object>) social.get("postReports")).isEmpty();
         List<Map<String, Object>> sessionDetails = (List<Map<String, Object>>) export.get("sessionDetails");
         assertThat(sessionDetails).hasSize(1);
         List<Map<String, Object>> exercises = (List<Map<String, Object>>) sessionDetails.get(0).get("exercises");

@@ -17,6 +17,7 @@ import { socialService } from "@/services/socialService";
 import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard";
 import type { ConnectionsTab } from "@/profile/social/SocialConnectionsScreen";
 import { followChange } from "./followStats";
+import { MyPostsSection } from "@/profile/posts/MyPostsSection";
 
 const AVATAR_SIZE = 88;
 
@@ -136,6 +137,8 @@ export function MyProfileScreen() {
             />
           </View>
         </View>
+
+        {username !== "" && <MyPostsSection username={username} />}
 
         <Text style={[styles.sectionTitle, { color: tokens.textSecondary }]}>{t("myProfile.completeTitle")}</Text>
         <View style={[styles.card, styles.prompts, { backgroundColor: tokens.surface }]}>

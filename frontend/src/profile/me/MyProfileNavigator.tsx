@@ -6,6 +6,8 @@ import { MyProfileScreen } from "./MyProfileScreen";
 import { PublicProfileScreen } from "@/profile/social/PublicProfileScreen";
 import { SocialConnectionsScreen } from "@/profile/social/SocialConnectionsScreen";
 import { UserSearchScreen } from "@/profile/social/UserSearchScreen";
+import { PostComposerScreen } from "@/profile/posts/PostComposerScreen";
+import { PostDetailScreen } from "@/profile/posts/PostDetailScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -34,6 +36,9 @@ export function MyProfileNavigator() {
       <Stack.Screen name="SocialConnections" component={SocialConnectionsScreen} options={{ title: t("social.connectionsTitle") }} />
       <Stack.Screen name="UserSearch" component={UserSearchScreen} options={{ title: t("social.searchTitle") }} />
       <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ title: t("social.profileTitle") }} />
+      {/* GYM-202: publish, read, edit a post. */}
+      <Stack.Screen name="PostComposer" component={PostComposerScreen} options={{ title: t("posts.newTitle") }} />
+      <Stack.Screen name="PostDetail" component={PostDetailScreen} options={{ title: t("posts.note") }} />
     </Stack.Navigator>
   );
 }

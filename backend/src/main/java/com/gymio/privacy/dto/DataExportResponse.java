@@ -28,6 +28,9 @@ import java.util.function.UnaryOperator;
  * not set.
  *
  * <p>formatVersion 5 (GYM-210) adds {@code social.profileReports}: the profiles the user reported.
+ *
+ * <p>formatVersion 6 (GYM-202) adds {@code social.posts} and {@code social.postReports}: the notes
+ * and articles written (image URLs signed like the other media) and the posts reported.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -44,7 +47,7 @@ public record DataExportResponse(
         SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 5;
+    public static final int FORMAT_VERSION = 6;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -59,7 +62,7 @@ public record DataExportResponse(
                 customExercises.stream().map(exercise -> exercise.withMediaUrls(mapper)).toList(),
                 media.stream().map(item -> item.withUrl(mapper)).toList(),
                 consents,
-                social,
+                social == null ? null : social.withMediaUrls(mapper),
                 goals,
                 exportedAt);
     }
