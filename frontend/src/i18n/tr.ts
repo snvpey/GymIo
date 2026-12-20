@@ -454,6 +454,7 @@ export default {
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
+    tab_posts: "Gönderiler",
     tab_activities: "Aktiviteler",
     tab_evolution: "Gelişim",
     tab_badges: "Rozetler",
@@ -466,6 +467,7 @@ export default {
     reportMessage: "İncelenecek. Bu hesabı engelleyebilirsin de.",
     reported: "Teşekkürler, profil bildirildi.",
     activitiesEmpty: "Henüz paylaşılan antrenman yok.",
+    postsEmpty: "Henüz gönderi yok.",
     activitiesFollowersOnly: "Paylaşılan antrenmanları takipçiler görebilir.",
     loadMore: "Daha fazla göster",
     evolutionTitle: "Son 12 hafta",

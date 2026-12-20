@@ -182,10 +182,10 @@ describe("profile of a friend (GYM-210)", () => {
     expect(followCounts(lockedProfile)).toBeNull();
   });
 
-  it("shows Activités always, Évolution and Badges only when their data is sent", () => {
-    expect(profileTabs(base)).toEqual(["activities"]);
-    expect(profileTabs({ ...base, evolution: [], badges: [] })).toEqual(["activities", "evolution", "badges"]);
-    expect(profileTabs({ ...base, records: [] })).toEqual(["activities", "evolution"]);
+  it("shows Posts first and Activités always, Évolution and Badges only when their data is sent", () => {
+    expect(profileTabs(base)).toEqual(["posts", "activities"]);
+    expect(profileTabs({ ...base, evolution: [], badges: [] })).toEqual(["posts", "activities", "evolution", "badges"]);
+    expect(profileTabs({ ...base, records: [] })).toEqual(["posts", "activities", "evolution"]);
   });
 
   it("keeps a real 0 follower but hides counts an older backend does not send", () => {

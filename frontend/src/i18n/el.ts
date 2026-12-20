@@ -454,6 +454,7 @@ export default {
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
+    tab_posts: "Αναρτήσεις",
     tab_activities: "Δραστηριότητες",
     tab_evolution: "Εξέλιξη",
     tab_badges: "Σήματα",
@@ -466,6 +467,7 @@ export default {
     reportMessage: "Θα εξεταστεί. Μπορείς επίσης να αποκλείσεις αυτόν τον λογαριασμό.",
     reported: "Ευχαριστούμε, το προφίλ αναφέρθηκε.",
     activitiesEmpty: "Δεν υπάρχουν ακόμη κοινοποιημένες προπονήσεις.",
+    postsEmpty: "Δεν υπάρχουν αναρτήσεις ακόμα.",
     activitiesFollowersOnly: "Οι κοινοποιημένες προπονήσεις φαίνονται στους ακολούθους.",
     loadMore: "Περισσότερα",
     evolutionTitle: "Τελευταίες 12 εβδομάδες",

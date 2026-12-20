@@ -454,6 +454,7 @@ export default {
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
+    tab_posts: "Публикации",
     tab_activities: "Активности",
     tab_evolution: "Развитие",
     tab_badges: "Значки",
@@ -466,6 +467,7 @@ export default {
     reportMessage: "Ще бъде прегледан. Можеш също да блокираш този профил.",
     reported: "Благодарим, профилът е докладван.",
     activitiesEmpty: "Все още няма споделени тренировки.",
+    postsEmpty: "Все още няма публикации.",
     activitiesFollowersOnly: "Споделените тренировки се виждат от последователите.",
     loadMore: "Покажи още",
     evolutionTitle: "Последните 12 седмици",
