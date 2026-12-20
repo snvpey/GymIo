@@ -162,7 +162,7 @@ export function GettingStartedCard() {
 
               {isCurrent && step.key === "weight" && (
                 <Pressable
-                  onPress={() => navigation.navigate("Profile", { screen: "ProfileHome", params: { initialTab: "measurements" } })}
+                  onPress={() => navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } })}
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.primary, styles.stepAction, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
                   <Ionicons name="scale-outline" size={16} color={tokens.onAccent} />

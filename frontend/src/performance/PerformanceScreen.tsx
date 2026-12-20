@@ -215,7 +215,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
       <FadeSlideIn index={1}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: tokens.textPrimary }]}>{t("performance.myDataMeasurements")}</Text>
-          <Pressable onPress={() => navigation.navigate("Profile", { screen: "ProfileHome", params: { initialTab: "measurements" } })} hitSlop={8}>
+          <Pressable onPress={() => navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } })} hitSlop={8}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataUpdate")}</Text>
           </Pressable>
         </View>
