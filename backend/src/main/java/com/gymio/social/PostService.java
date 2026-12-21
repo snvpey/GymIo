@@ -6,14 +6,19 @@ import com.gymio.media.MediaStorageService;
 import com.gymio.media.MediaUrls;
 import com.gymio.social.dto.PostRequest;
 import com.gymio.social.dto.PostResponse;
+import com.gymio.social.dto.RepostResponse;
 import com.gymio.user.User;
 import com.gymio.user.UserRepository;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -30,7 +35,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * unless one blocked the other, an accepted follower of the author, or anyone signed in when the
  * post is PUBLIC and the author's profile is public. A post the viewer reported disappears for
  * them at once (same moderation as the comments, GYM-168). Only the author edits or deletes.
- * A post never carries health data: it is free text written by its author.
+ * A post never carries health data: it is free text written by its author. GYM-222: someone else's
+ * PUBLIC post of a public profile can be reposted into the feed of the reposter's followers; the
+ * repost is read with the post's own rules at every read and goes with the post or the account.
  */
 @Service
 public class PostService {
@@ -55,6 +62,7 @@ public class PostService {
     private final MediaStorageService mediaStorageService;
     private final PostKudosRepository kudosRepository;
     private final PostCommentRepository commentRepository;
+    private final PostRepostRepository repostRepository;
 
     public PostService(
             PostRepository postRepository,
@@ -64,7 +72,8 @@ public class PostService {
             UserBlockRepository userBlockRepository,
             MediaStorageService mediaStorageService,
             PostKudosRepository kudosRepository,
-            PostCommentRepository commentRepository) {
+            PostCommentRepository commentRepository,
+            PostRepostRepository repostRepository) {
         this.postRepository = postRepository;
         this.reportRepository = reportRepository;
         this.userRepository = userRepository;
@@ -73,6 +82,7 @@ public class PostService {
         this.mediaStorageService = mediaStorageService;
         this.kudosRepository = kudosRepository;
         this.commentRepository = commentRepository;
+        this.repostRepository = repostRepository;
     }
 
     @Transactional
@@ -162,6 +172,77 @@ public class PostService {
                 .toList();
     }
 
+    /**
+     * GYM-222: reposts by the given accounts (the viewer and the accounts they follow) made before
+     * {@code before}, most recent first, each post once. Only what the viewer may still read: see
+     * {@link PostRepostRepository#findFeedBefore}.
+     */
+    @Transactional(readOnly = true)
+    public List<RepostedPost> repostsBefore(UUID viewerId, List<UUID> userIds, Instant before, int limit) {
+        List<UUID> excluded = new ArrayList<>(reportRepository.findPostIdsReportedBy(viewerId));
+        if (excluded.isEmpty()) {
+            excluded.add(NO_ID);
+        }
+        List<UUID> hiddenAuthors = new ArrayList<>(userBlockRepository.findBlockedIds(viewerId));
+        hiddenAuthors.addAll(userBlockRepository.findBlockerIds(viewerId));
+        if (hiddenAuthors.isEmpty()) {
+            hiddenAuthors.add(NO_ID);
+        }
+        List<PostRepost> reposts = repostRepository.findFeedBefore(
+                userIds, before, PostVisibility.PUBLIC, excluded, hiddenAuthors, PageRequest.of(0, limit));
+        if (reposts.isEmpty()) {
+            return List.of();
+        }
+        // A plain map: a display name may be missing (toMap refuses null values).
+        Map<UUID, String> names = new java.util.HashMap<>();
+        userRepository
+                .findAllById(reposts.stream().map(PostRepost::getUserId).collect(Collectors.toSet()))
+                .forEach(user -> names.put(user.getId(), user.getDisplayName()));
+        Map<UUID, Post> posts = postRepository
+                .findAllById(reposts.stream().map(PostRepost::getPostId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(Post::getId, post -> post));
+        Set<UUID> seen = new HashSet<>();
+        List<RepostedPost> result = new ArrayList<>();
+        for (PostRepost repost : reposts) {
+            Post post = posts.get(repost.getPostId());
+            String reposter = names.get(repost.getUserId());
+            if (post != null && reposter != null && seen.add(post.getId())) {
+                result.add(new RepostedPost(toResponse(post, viewerId), reposter, repost.getCreatedAt()));
+            }
+        }
+        return result;
+    }
+
+    /** GYM-222: a repost in the home feed, {@code repostedBy} the reposter's user name. */
+    public record RepostedPost(PostResponse post, String repostedBy, Instant at) {}
+
+    /**
+     * GYM-222: reposts someone else's post the viewer may read, only a PUBLIC post of a public
+     * profile. Twice is still one repost.
+     */
+    @Transactional
+    public RepostResponse repost(UUID viewerId, UUID postId) {
+        Post post = requireReadablePost(viewerId, postId);
+        if (post.getAuthor().getId().equals(viewerId)) {
+            throw new BusinessRuleException("post.repost-own", "You cannot repost your own post");
+        }
+        if (!isRepostable(post)) {
+            throw new BusinessRuleException("post.repost-not-public", "Only a public post of a public profile can be reposted");
+        }
+        if (!repostRepository.existsByPostIdAndUserId(postId, viewerId)) {
+            repostRepository.save(new PostRepost(postId, viewerId));
+        }
+        return new RepostResponse(repostRepository.countByPostId(postId), true);
+    }
+
+    @Transactional
+    public RepostResponse removeRepost(UUID viewerId, UUID postId) {
+        requireReadablePost(viewerId, postId);
+        repostRepository.deletePair(postId, viewerId);
+        return new RepostResponse(repostRepository.countByPostId(postId), false);
+    }
+
     @Transactional
     public void report(UUID viewerId, UUID postId, String reason) {
         Post post = postRepository.findById(postId).orElseThrow(() -> new ResourceNotFoundException("Post not found"));
@@ -196,6 +277,11 @@ public class PostService {
             return true;
         }
         return isAcceptedFollower(viewerId, authorId);
+    }
+
+    /** GYM-222: only a PUBLIC post of a public profile can be reposted (never a followers-only one). */
+    static boolean isRepostable(Post post) {
+        return post.getVisibility() == PostVisibility.PUBLIC && post.getAuthor().isPublicProfile();
     }
 
     private boolean isAcceptedFollower(UUID viewerId, UUID authorId) {
@@ -306,7 +392,11 @@ public class PostService {
                 // GYM-220: a post has no id until saved (create answers with zero of each).
                 post.getId() == null ? 0 : kudosRepository.countByPostId(post.getId()),
                 post.getId() != null && kudosRepository.existsByPostIdAndUserId(post.getId(), viewerId),
-                post.getId() == null ? 0 : commentRepository.countByPostId(post.getId()));
+                post.getId() == null ? 0 : commentRepository.countByPostId(post.getId()),
+                // GYM-222: reposts, and whether the viewer may repost (someone else's public post).
+                post.getId() == null ? 0 : repostRepository.countByPostId(post.getId()),
+                post.getId() != null && repostRepository.existsByPostIdAndUserId(post.getId(), viewerId),
+                !author.getId().equals(viewerId) && isRepostable(post));
     }
 
     /**

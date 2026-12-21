@@ -39,6 +39,8 @@ jest.mock("@/services/postService", () => ({
     report: jest.fn(async () => undefined),
     giveKudos: jest.fn(),
     removeKudos: jest.fn(),
+    repost: jest.fn(),
+    removeRepost: jest.fn(),
   },
 }));
 
@@ -196,5 +198,53 @@ describe("PostDetailScreen", () => {
     expect(screen.queryByTestId("post-kudos")).toBeNull();
     expect(screen.queryByTestId("post-kudos-count")).toBeNull();
     expect(screen.getByText(fr.social.commentsAction)).toBeTruthy();
+  });
+
+  it("reposts someone else's public post at once, and takes the repost back (GYM-222)", async () => {
+    (postService.get as jest.Mock).mockResolvedValue({
+      ...post,
+      mine: false,
+      visibility: "PUBLIC",
+      repostsCount: 1,
+      viewerReposted: false,
+      canRepost: true,
+    });
+    (postService.repost as jest.Mock).mockResolvedValue({ repostsCount: 2, viewerReposted: true });
+    (postService.removeRepost as jest.Mock).mockResolvedValue({ repostsCount: 1, viewerReposted: false });
+    mockParams = { postId: "p1" };
+    const screen = renderWith(<PostDetailScreen />);
+
+    const button = await screen.findByTestId("post-repost");
+    expect(screen.getByText(`${fr.posts.repost} · 1`)).toBeTruthy();
+    fireEvent.press(button);
+    expect(screen.getByText(`${fr.posts.repost} · 2`)).toBeTruthy();
+    await waitFor(() => expect(postService.repost).toHaveBeenCalledWith("p1"));
+    await waitFor(() => expect(screen.getByTestId("post-repost").props.accessibilityState).toMatchObject({ selected: true, disabled: false }));
+
+    fireEvent.press(screen.getByTestId("post-repost"));
+    await waitFor(() => expect(postService.removeRepost).toHaveBeenCalledWith("p1"));
+    expect(await screen.findByText(`${fr.posts.repost} · 1`)).toBeTruthy();
+  });
+
+  it("offers no repost on a followers-only post, nor when the backend sends nothing (GYM-222)", async () => {
+    (postService.get as jest.Mock).mockResolvedValue({ ...post, mine: false, canRepost: false, repostsCount: 0 });
+    mockParams = { postId: "p1" };
+    const screen = renderWith(<PostDetailScreen />);
+    await screen.findByTestId("post-reactions");
+    expect(screen.queryByTestId("post-repost")).toBeNull();
+
+    (postService.get as jest.Mock).mockResolvedValue({ ...post, mine: false });
+    const older = renderWith(<PostDetailScreen />);
+    await older.findAllByTestId("post-reactions");
+    expect(older.queryAllByTestId("post-repost")).toHaveLength(0);
+  });
+
+  it("shows its author how many reposts, never a 0 (GYM-222)", async () => {
+    (postService.get as jest.Mock).mockResolvedValue({ ...post, visibility: "PUBLIC", repostsCount: 4, canRepost: false });
+    mockParams = { postId: "p1" };
+    const screen = renderWith(<PostDetailScreen />);
+    expect(await screen.findByTestId("post-reposts-count")).toBeTruthy();
+    expect(screen.getByText(`${fr.posts.repost} · 4`)).toBeTruthy();
+    expect(screen.queryByTestId("post-repost")).toBeNull();
   });
 });

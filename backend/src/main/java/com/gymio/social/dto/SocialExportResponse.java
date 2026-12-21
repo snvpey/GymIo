@@ -15,7 +15,8 @@ import java.util.function.UnaryOperator;
  * (GYM-220, export format 9): the « Bravo » given to posts, the comments written on posts and the
  * post comments reported. {@code messages} and {@code messageReports} (GYM-203, export format 10):
  * every private message of the user's conversations, sent or received, with the other account's
- * user name, and the messages reported.
+ * user name, and the messages reported. {@code reposts} (GYM-222, export format 11): the posts the
+ * user reposted.
  */
 public record SocialExportResponse(
         PublicProfileSettingsResponse settings,
@@ -35,7 +36,8 @@ public record SocialExportResponse(
         List<PostCommentEntry> postComments,
         List<Report> postCommentReports,
         List<ExportedMessage> messages,
-        List<MessageReportEntry> messageReports) {
+        List<MessageReportEntry> messageReports,
+        List<RepostEntry> reposts) {
 
     /** Copy with the post image URLs mapped, used to sign them on the way out (KAN-107). */
     public SocialExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -57,7 +59,8 @@ public record SocialExportResponse(
                 postComments,
                 postCommentReports,
                 messages,
-                messageReports);
+                messageReports,
+                reposts);
     }
 
     /** {@code since}: acceptance date for a follow, request or block date otherwise. */
@@ -94,4 +97,6 @@ public record SocialExportResponse(
     public record ExportedMessage(UUID id, String withUsername, boolean sentByMe, String body, Instant createdAt) {}
 
     public record MessageReportEntry(UUID messageId, String reason, Instant createdAt) {}
+
+    public record RepostEntry(UUID postId, Instant createdAt) {}
 }

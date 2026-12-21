@@ -540,6 +540,10 @@ export default {
     myPosts: "Моите публикации",
     publishAction: "Публикувай",
     myPostsEmpty: "Все още не си публикувал нищо.",
+    // GYM-222
+    repost: "Сподели отново",
+    reposted: "Споделено отново",
+    repostedBy: "{{username}} сподели отново",
   },
   // GYM-200 : en-tête de l'Accueil et notifications.
   homeHeader: {

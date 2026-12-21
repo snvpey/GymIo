@@ -40,6 +40,7 @@ public class SocialDataExportService {
     private final ConversationRepository conversationRepository;
     private final DirectMessageRepository directMessageRepository;
     private final MessageReportRepository messageReportRepository;
+    private final PostRepostRepository postRepostRepository;
     private final UserRepository userRepository;
 
     public SocialDataExportService(
@@ -59,6 +60,7 @@ public class SocialDataExportService {
             ConversationRepository conversationRepository,
             DirectMessageRepository directMessageRepository,
             MessageReportRepository messageReportRepository,
+            PostRepostRepository postRepostRepository,
             UserRepository userRepository) {
         this.publicProfileService = publicProfileService;
         this.followRepository = followRepository;
@@ -76,6 +78,7 @@ public class SocialDataExportService {
         this.conversationRepository = conversationRepository;
         this.directMessageRepository = directMessageRepository;
         this.messageReportRepository = messageReportRepository;
+        this.postRepostRepository = postRepostRepository;
         this.userRepository = userRepository;
     }
 
@@ -139,6 +142,9 @@ public class SocialDataExportService {
                 messages(userId),
                 messageReportRepository.findByReporterIdOrderByCreatedAtAsc(userId).stream()
                         .map(r -> new SocialExportResponse.MessageReportEntry(r.getMessageId(), r.getReason(), r.getCreatedAt()))
+                        .toList(),
+                postRepostRepository.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                        .map(r -> new SocialExportResponse.RepostEntry(r.getPostId(), r.getCreatedAt()))
                         .toList());
     }
 

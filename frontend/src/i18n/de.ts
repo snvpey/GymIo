@@ -540,6 +540,10 @@ export default {
     myPosts: "Meine Beiträge",
     publishAction: "Veröffentlichen",
     myPostsEmpty: "Du hast noch nichts veröffentlicht.",
+    // GYM-222
+    repost: "Erneut teilen",
+    reposted: "Erneut geteilt",
+    repostedBy: "{{username}} hat erneut geteilt",
   },
   // GYM-200 : en-tête de l'Accueil et notifications.
   homeHeader: {

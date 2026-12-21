@@ -28,6 +28,19 @@ export interface Post {
   kudosCount?: number;
   viewerGaveKudos?: boolean;
   commentsCount?: number;
+  /**
+   * GYM-222: reposts. canRepost: someone else's public post of a public profile, the only kind
+   * that can be reposted. Absent on older backends (no button then).
+   */
+  repostsCount?: number;
+  viewerReposted?: boolean;
+  canRepost?: boolean;
+}
+
+/** GYM-222: answer of a repost or of taking it back. */
+export interface RepostState {
+  repostsCount: number;
+  viewerReposted: boolean;
 }
 
 export interface PostInput {
@@ -69,6 +82,9 @@ export const postService = {
       .get<PostPage>(`/posts/by-author?username=${encodeURIComponent(username)}&page=${page}&size=${size}`)
       .then((result) => ({ ...result, content: result.content.map(resolve) })),
   report: (id: string, reason?: string) => apiClient.post<void>(`/posts/${id}/report`, { reason: reason ?? null }),
+  // GYM-222: repost into the feed of one's followers, or take it back.
+  repost: (id: string) => apiClient.post<RepostState>(`/posts/${id}/repost`, {}),
+  removeRepost: (id: string) => apiClient.delete<RepostState>(`/posts/${id}/repost`),
   // GYM-220: « Bravo », comments and comment reports, same answers as on a session.
   giveKudos: (id: string) => apiClient.post<KudosState>(`/posts/${id}/kudos`, {}),
   removeKudos: (id: string) => apiClient.delete<KudosState>(`/posts/${id}/kudos`),

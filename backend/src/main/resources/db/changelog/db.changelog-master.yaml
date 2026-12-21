@@ -111,3 +111,5 @@ databaseChangeLog:
       file: db/changelog/modules/058-post-kudos-comments.yaml
   - include:
       file: db/changelog/modules/059-direct-messages.yaml
+  - include:
+      file: db/changelog/modules/060-post-reposts.yaml

@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
  * accounts the viewer follows (accepted follows only) and of the viewer, mixed and most recent
  * first. Paged by a time cursor, since two sources cannot share a page number: each page reads one
  * more item than asked from both sources, merges them and keeps the most recent ones. No health
- * data: session cards follow the feed rule, posts are free text written by their author.
+ * data: session cards follow the feed rule, posts are free text written by their author. GYM-222:
+ * the posts these accounts reposted join the mix as REPOST cards, at the time of the repost.
  */
 @Service
 public class HomeFeedService {
@@ -43,10 +44,14 @@ public class HomeFeedService {
         List<HomeFeedItemResponse> merged = new ArrayList<>();
         for (FeedItemResponse session : feedService.sharedSessionsBefore(viewerId, authorIds, cursor, limit + 1)) {
             Instant at = session.endedAt() != null ? session.endedAt() : session.startedAt();
-            merged.add(new HomeFeedItemResponse(HomeFeedItemResponse.SESSION, at, session, null));
+            merged.add(new HomeFeedItemResponse(HomeFeedItemResponse.SESSION, at, session, null, null));
         }
         for (PostResponse post : postService.feedBefore(viewerId, authorIds, cursor, limit + 1)) {
-            merged.add(new HomeFeedItemResponse(HomeFeedItemResponse.POST, post.createdAt(), null, post));
+            merged.add(new HomeFeedItemResponse(HomeFeedItemResponse.POST, post.createdAt(), null, post, null));
+        }
+        for (PostService.RepostedPost repost : postService.repostsBefore(viewerId, authorIds, cursor, limit + 1)) {
+            merged.add(new HomeFeedItemResponse(
+                    HomeFeedItemResponse.REPOST, repost.at(), null, repost.post(), repost.repostedBy()));
         }
         merged.sort(Comparator.comparing(HomeFeedItemResponse::at).reversed());
 

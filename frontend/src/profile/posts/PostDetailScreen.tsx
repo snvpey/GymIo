@@ -21,7 +21,8 @@ import { postActions } from "./postFormat";
 /**
  * One note or article (GYM-202). The « ... » menu edits or deletes one's own post, reports or
  * blocks the author of anyone else's. A reported post or a blocked author disappears at once.
- * GYM-220: « Bravo » and comments under the text, like on a shared session.
+ * GYM-220: « Bravo » and comments under the text, like on a shared session. GYM-222: « Repartager »
+ * on someone else's public post of a public profile.
  */
 export function PostDetailScreen() {
   const { t } = useTranslation();
@@ -170,6 +171,9 @@ export function PostDetailScreen() {
             kudosCount={post.kudosCount}
             viewerGaveKudos={post.viewerGaveKudos}
             commentsCount={post.commentsCount}
+            repostsCount={post.repostsCount}
+            viewerReposted={post.viewerReposted}
+            canRepost={post.canRepost}
             onOpenComments={() => (navigation as any).navigate("SessionComments", { postId: post.id })}
           />
         </ScrollView>
@@ -188,6 +192,9 @@ function PostReactions({
   kudosCount,
   viewerGaveKudos,
   commentsCount,
+  repostsCount,
+  viewerReposted,
+  canRepost,
   onOpenComments,
 }: {
   postId: string;
@@ -195,6 +202,9 @@ function PostReactions({
   kudosCount: number | undefined;
   viewerGaveKudos: boolean | undefined;
   commentsCount: number | undefined;
+  repostsCount: number | undefined;
+  viewerReposted: boolean | undefined;
+  canRepost: boolean | undefined;
   onOpenComments: () => void;
 }) {
   const { t } = useTranslation();
@@ -221,6 +231,35 @@ function PostReactions({
   };
   const kudosLabel = kudos.kudosCount > 0 ? `${t("social.kudos")} · ${kudos.kudosCount}` : t("social.kudos");
 
+  // GYM-222: same pattern as « Bravo ». A count missing (older backend) is never shown as 0.
+  const initialRepost = { repostsCount: repostsCount ?? 0, viewerReposted: viewerReposted ?? false };
+  const [repost, setRepost] = useState(initialRepost);
+  useEffect(
+    () => setRepost({ repostsCount: repostsCount ?? 0, viewerReposted: viewerReposted ?? false }),
+    [repostsCount, viewerReposted],
+  );
+  const repostMutation = useMutation({
+    mutationFn: (give: boolean) => (give ? postService.repost(postId) : postService.removeRepost(postId)),
+    onSuccess: (state) => {
+      setRepost(state);
+      queryClient.invalidateQueries({ queryKey: ["post", postId] });
+      queryClient.invalidateQueries({ queryKey: ["social", "home-feed"] });
+    },
+    onError: () => {
+      setRepost(initialRepost);
+      showAlert(t("social.followError"));
+    },
+  });
+  const toggleRepost = () => {
+    const give = !repost.viewerReposted;
+    setRepost((current) => ({ repostsCount: Math.max(0, current.repostsCount + (give ? 1 : -1)), viewerReposted: give }));
+    repostMutation.mutate(give);
+  };
+  const repostLabel = repost.repostsCount > 0 ? `${t("posts.repost")} · ${repost.repostsCount}` : t("posts.repost");
+  // Someone else's post: the button while it can be reposted, or to take back one's repost.
+  const showRepostButton = !mine && (canRepost === true || repost.viewerReposted);
+  const showRepostCount = mine && repostsCount !== undefined && repost.repostsCount > 0;
+
   return (
     <View testID="post-reactions" style={[styles.reactions, { borderTopColor: tokens.separator }]}>
       {!mine ? (
@@ -243,6 +282,27 @@ function PostReactions({
           </View>
         )
       )}
+      {showRepostButton && (
+        <Pressable
+          testID="post-repost"
+          onPress={toggleRepost}
+          disabled={repostMutation.isPending}
+          accessibilityRole="button"
+          accessibilityState={{ selected: repost.viewerReposted }}
+          accessibilityLabel={repost.viewerReposted ? t("posts.reposted") : t("posts.repost")}
+          style={styles.reaction}>
+          <Ionicons name="repeat" size={20} color={tokens.textPrimary} />
+          <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: repost.viewerReposted ? "600" : "400" }}>
+            {repostLabel}
+          </Text>
+        </Pressable>
+      )}
+      {showRepostCount && (
+        <View testID="post-reposts-count" style={styles.reaction}>
+          <Ionicons name="repeat" size={20} color={tokens.textPrimary} />
+          <Text style={{ color: tokens.textPrimary, ...typography.callout }}>{repostLabel}</Text>
+        </View>
+      )}
       <Pressable testID="post-comments" onPress={onOpenComments} accessibilityRole="button" style={styles.reaction}>
         <Ionicons name="chatbubble-outline" size={18} color={tokens.textPrimary} />
         <Text style={{ color: tokens.textPrimary, ...typography.callout }}>
@@ -256,6 +316,7 @@ function PostReactions({
 const styles = StyleSheet.create({
   reactions: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,

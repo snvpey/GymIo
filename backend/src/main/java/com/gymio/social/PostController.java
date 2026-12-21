@@ -8,6 +8,7 @@ import com.gymio.social.dto.KudosResponse;
 import com.gymio.social.dto.PostRequest;
 import com.gymio.social.dto.PostResponse;
 import com.gymio.social.dto.ReportRequest;
+import com.gymio.social.dto.RepostResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -83,6 +84,18 @@ public class PostController {
             @PathVariable UUID postId,
             @Valid @RequestBody(required = false) ReportRequest request) {
         postService.report(user.id(), postId, request == null ? null : request.reason());
+    }
+
+    // GYM-222: repost into the feed of one's followers (someone else's public post only).
+
+    @PostMapping("/{postId}/repost")
+    public RepostResponse repost(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID postId) {
+        return postService.repost(user.id(), postId);
+    }
+
+    @DeleteMapping("/{postId}/repost")
+    public RepostResponse removeRepost(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID postId) {
+        return postService.removeRepost(user.id(), postId);
     }
 
     // GYM-220: « Bravo », comments and comment reports on a post, same rules as on a session.

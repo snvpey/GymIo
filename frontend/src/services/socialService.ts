@@ -157,10 +157,14 @@ export interface FeedPage {
 
 export const FEED_PAGE_SIZE = 20;
 
-/** GYM-201: one card of the home feed, a shared session or a note or article. */
+/**
+ * GYM-201: one card of the home feed, a shared session or a note or article. GYM-222: REPOST is a
+ * post reposted by an account followed, repostedBy its user name, at the time of the repost.
+ */
 export type HomeFeedItem =
-  | { kind: "SESSION"; at: string; session: FeedItem; post: null }
-  | { kind: "POST"; at: string; session: null; post: Post };
+  | { kind: "SESSION"; at: string; session: FeedItem; post: null; repostedBy?: null }
+  | { kind: "POST"; at: string; session: null; post: Post; repostedBy?: null }
+  | { kind: "REPOST"; at: string; session: null; post: Post; repostedBy: string };
 
 /** GYM-201: nextBefore is the cursor of the next page, null on the last one. */
 export interface HomeFeedPage {

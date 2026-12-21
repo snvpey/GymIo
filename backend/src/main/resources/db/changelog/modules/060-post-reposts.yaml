@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 060-post-reposts
+      author: gymio
+      comment: >
+        Repartage d'une note ou d'un article (GYM-222, suite de GYM-220) : simple repartage, la
+        carte d'origine apparaît dans le fil des abonnés de la personne qui repartage avec « X a
+        repartagé ». Un repartage par personne et par post. Seuls les posts PUBLIC d'un profil
+        public se repartagent ; la lecture refait le contrôle (post redevenu réservé aux abonnés,
+        profil passé en privé, blocage, signalement). Tout suit la suppression du post ou du
+        compte (ON DELETE CASCADE).
+      changes:
+        - createTable:
+            tableName: post_reposts
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_reposts_post
+                    references: posts(id)
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_post_reposts_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: post_reposts
+            columnNames: post_id, user_id
+            constraintName: uq_post_reposts_pair
+        - createIndex:
+            tableName: post_reposts
+            indexName: idx_post_reposts_user_created
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: created_at
+      rollback:
+        - dropTable:
+            tableName: post_reposts
