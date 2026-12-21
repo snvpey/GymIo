@@ -55,7 +55,7 @@ import {
 import { navigateToExercisePerformance } from "@/navigation/navigationRef";
 import { pickImageFromLibrary, pickVideoOrGifFromLibrary } from "@/services/mediaPicker";
 import { SettingsLink } from "@/components/SettingsLink";
-import { mediaService } from "@/services/mediaService";
+import { mediaService, mediaUploadErrorKey } from "@/services/mediaService";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 import { exerciseInstructionsText } from "@/i18n/exerciseInstructions";
 import { MEDIA_BACKDROP, TIER_BADGE_COLOR } from "@/theme/fixedColors";
@@ -712,9 +712,9 @@ export function CreateExerciseForm({
     setMediaUploading("photo");
     try {
       setPhotoUrl(await mediaService.upload(picked));
-    } catch {
+    } catch (uploadError) {
       setPhotoLocalUri(null);
-      setMediaError(t("exercises.mediaUploadError"));
+      setMediaError(t(mediaUploadErrorKey(uploadError) ?? "exercises.mediaUploadError"));
     } finally {
       setMediaUploading(null);
     }
@@ -735,9 +735,9 @@ export function CreateExerciseForm({
     setMediaUploading("video");
     try {
       setVideoUrl(await mediaService.upload(picked));
-    } catch {
+    } catch (uploadError) {
       setVideoLocalUri(null);
-      setMediaError(t("exercises.mediaUploadError"));
+      setMediaError(t(mediaUploadErrorKey(uploadError) ?? "exercises.mediaUploadError"));
     } finally {
       setMediaUploading(null);
     }

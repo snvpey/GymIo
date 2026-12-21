@@ -30,8 +30,20 @@ function toPickedMedia(result: ImagePicker.ImagePickerResult): PickedMedia | nul
   const mimeType = asset.mimeType ?? guessMimeType(rawName);
   // The backend picks the format from the extension: on the web the "name" can be a data: URL
   // chunk with none, so rebuild one from the MIME type when it is missing.
-  const fileName = /^[^/?#]+\.[a-z0-9]{2,5}$/i.test(rawName) ? rawName : `upload-${Date.now()}.${extensionFor(mimeType)}`;
+  const named = /^[^/?#]+\.[a-z0-9]{2,5}$/i.test(rawName) ? rawName : `upload-${Date.now()}.${extensionFor(mimeType)}`;
+  // GYM-225: on iOS a library photo keeps its original name ("IMG_0001.HEIC") while the picker hands
+  // back a JPEG (re-encoded because of `quality`). The backend stores and serves the file by its
+  // extension, so the name has to follow the real content.
+  const fileName = asset.mimeType ? withExtensionOf(named, asset.mimeType) : named;
   return { uri: asset.uri, fileName, mimeType, fileSize: asset.fileSize ?? undefined };
+}
+
+function withExtensionOf(fileName: string, mimeType: string): string {
+  const expected = extensionFor(mimeType);
+  const dot = fileName.lastIndexOf(".");
+  const current = fileName.slice(dot + 1).toLowerCase();
+  if (current === expected || (expected === "jpg" && current === "jpeg")) return fileName;
+  return `${fileName.slice(0, dot)}.${expected}`;
 }
 
 function extensionFor(mimeType: string): string {

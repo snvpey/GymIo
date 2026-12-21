@@ -360,6 +360,13 @@ export default {
     later: "Plus tard",
     openSettings: "Ouvrir les Réglages",
   },
+  media: {
+    uploadNetwork: "Impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.",
+    uploadTooLarge: "Ce fichier est trop lourd (25 Mo maximum).",
+    uploadUnsupported: "Format non pris en charge : choisis une photo JPG, PNG, WebP ou HEIC, ou une vidéo MP4 ou MOV.",
+    uploadEmpty: "Ce fichier est vide, choisis-en un autre.",
+    uploadServer: "Le serveur n'a pas pu enregistrer le fichier. Réessaie dans un moment.",
+  },
   privacy: {
     title: "Confidentialité",
     consentsTitle: "Consentements",
