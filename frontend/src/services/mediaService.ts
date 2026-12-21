@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { apiClient } from "./apiClient";
+import { ApiError, apiClient } from "./apiClient";
 import { PickedMedia } from "./mediaPicker";
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api";
@@ -44,3 +44,24 @@ export const mediaService = {
     return resolveMediaUrl(result.url);
   },
 };
+
+/**
+ * GYM-225: i18n key of the message to show when an upload fails, or null to keep the screen's own
+ * generic message. The backend's errorCode and HTTP status are logged too, so a failure seen on the
+ * iPhone can be told apart (unreachable server, refused format, file too large, storage error).
+ */
+export function mediaUploadErrorKey(error: unknown): string | null {
+  if (!(error instanceof ApiError)) {
+    // fetch rejects (TypeError "Network request failed") when the server can't be reached at all:
+    // wrong EXPO_PUBLIC_API_BASE_URL, phone not on the same Wi-Fi, back stopped or asleep.
+    console.warn("[media] upload failed before reaching the server", error);
+    return "media.uploadNetwork";
+  }
+  const { errorCode, status } = error.problem;
+  console.warn("[media] upload refused", { status, errorCode });
+  if (errorCode === "media.unsupported-type" || errorCode === "media.missing-extension") return "media.uploadUnsupported";
+  if (errorCode === "media.empty-file") return "media.uploadEmpty";
+  if (status === 413) return "media.uploadTooLarge";
+  if (status !== undefined && status >= 500) return "media.uploadServer";
+  return null;
+}

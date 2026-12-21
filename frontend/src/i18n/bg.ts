@@ -360,6 +360,13 @@ export default {
     later: "По-късно",
     openSettings: "Отвори Настройки",
   },
+  media: {
+    uploadNetwork: "Сървърът не е достъпен. Провери връзката си и опитай отново.",
+    uploadTooLarge: "Файлът е твърде голям (максимум 25 MB).",
+    uploadUnsupported: "Неподдържан формат: избери снимка JPG, PNG, WebP или HEIC или видео MP4 или MOV.",
+    uploadEmpty: "Файлът е празен, избери друг.",
+    uploadServer: "Сървърът не успя да запази файла. Опитай отново след малко.",
+  },
   privacy: {
     title: "Поверителност",
     consentsTitle: "Съгласия",

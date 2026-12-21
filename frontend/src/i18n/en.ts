@@ -360,6 +360,13 @@ export default {
     later: "Later",
     openSettings: "Open Settings",
   },
+  media: {
+    uploadNetwork: "Can't reach the server. Check your connection, then try again.",
+    uploadTooLarge: "This file is too large (25 MB max).",
+    uploadUnsupported: "Unsupported format: pick a JPG, PNG, WebP or HEIC photo, or an MP4 or MOV video.",
+    uploadEmpty: "This file is empty, pick another one.",
+    uploadServer: "The server couldn't save the file. Try again in a moment.",
+  },
   privacy: {
     title: "Privacy",
     consentsTitle: "Consents",

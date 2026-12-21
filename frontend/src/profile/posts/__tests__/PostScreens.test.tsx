@@ -24,7 +24,11 @@ jest.mock("@/utils/secureStorage", () => ({
 jest.mock("@/components/avatar/UserAvatar", () => ({ UserAvatar: () => null }));
 jest.mock("@/utils/alert", () => ({ showAlert: jest.fn() }));
 jest.mock("@/services/mediaPicker", () => ({ pickImageFromLibrary: jest.fn() }));
-jest.mock("@/services/mediaService", () => ({ mediaService: { upload: jest.fn() }, resolveOptionalMediaUrl: (u: string | null) => u }));
+jest.mock("@/services/mediaService", () => ({
+  mediaService: { upload: jest.fn() },
+  mediaUploadErrorKey: () => null,
+  resolveOptionalMediaUrl: (u: string | null) => u,
+}));
 jest.mock("@/profile/social/PublicProfileCard", () => ({ PUBLIC_PROFILE_SETTINGS_KEY: ["public-profile-settings"] }));
 jest.mock("@/services/socialService", () => ({
   socialService: { getSettings: jest.fn(), block: jest.fn(async () => undefined) },

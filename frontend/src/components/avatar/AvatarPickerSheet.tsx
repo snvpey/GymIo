@@ -12,7 +12,7 @@ import { StatusButton, useProcessStatus } from "@/components/motion/StatusButton
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { PickedMedia, pickAvatar } from "@/services/mediaPicker";
 import { SettingsLink } from "@/components/SettingsLink";
-import { mediaService } from "@/services/mediaService";
+import { mediaService, mediaUploadErrorKey } from "@/services/mediaService";
 import { ApiError } from "@/services/apiClient";
 import { UserProfile, userService } from "@/services/userService";
 import { GeneratedAvatarFace, UserAvatar } from "./UserAvatar";
@@ -30,7 +30,7 @@ function avatarErrorKey(error: unknown): string {
     if (code === "media.unsupported-type" || code === "user.avatar-unsupported-type") return "profile.avatarUnsupportedType";
     if (code === "user.avatar-too-large" || error.problem.status === 413) return "profile.avatarTooLarge";
   }
-  return "profile.avatarUploadError";
+  return mediaUploadErrorKey(error) ?? "profile.avatarUploadError";
 }
 
 /**

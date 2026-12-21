@@ -8,7 +8,7 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { SettingsLink } from "@/components/SettingsLink";
 import { PickedMedia, takeSessionPhoto } from "@/services/mediaPicker";
-import { mediaService } from "@/services/mediaService";
+import { mediaService, mediaUploadErrorKey } from "@/services/mediaService";
 import { sessionService } from "@/services/sessionService";
 
 type Step = { kind: "ask" } | { kind: "denied" } | { kind: "preview"; photo: PickedMedia };
@@ -25,10 +25,10 @@ export function SessionPhotoStep({ sessionId, onDone }: { sessionId: string; onD
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>({ kind: "ask" });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const openCamera = async () => {
-    setError(false);
+    setError(null);
     const result = await takeSessionPhoto();
     if (result.kind === "denied") setStep({ kind: "denied" });
     else if (result.kind === "picked") setStep({ kind: "preview", photo: result.media });
@@ -37,13 +37,13 @@ export function SessionPhotoStep({ sessionId, onDone }: { sessionId: string; onD
 
   const keepPhoto = async (photo: PickedMedia) => {
     setSaving(true);
-    setError(false);
+    setError(null);
     try {
       const uploaded = await mediaService.upload(photo);
       const saved = await sessionService.setPhoto(sessionId, uploaded);
       onDone(saved.photoUrl);
-    } catch {
-      setError(true);
+    } catch (uploadError) {
+      setError(mediaUploadErrorKey(uploadError) ?? "session.photo.uploadError");
       setSaving(false);
     }
   };
@@ -65,7 +65,7 @@ export function SessionPhotoStep({ sessionId, onDone }: { sessionId: string; onD
       <View testID="session-photo-preview" style={[styles.preview, { backgroundColor: tokens.groupedBackground }]}>
         <Image source={{ uri: step.photo.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={t("session.photo.previewLabel")} />
         <View style={[styles.previewBar, { backgroundColor: tokens.surface, paddingBottom: insets.bottom + spacing.md }]}>
-          {error && <Text style={{ color: tokens.error, ...typography.callout }}>{t("session.photo.uploadError")}</Text>}
+          {error && <Text style={{ color: tokens.error, ...typography.callout }}>{t(error)}</Text>}
           <View style={styles.previewButtons}>
             <Button label={t("session.photo.retake")} variant="secondary" onPress={openCamera} disabled={saving} style={styles.flex} />
             <Button testID="session-photo-keep" label={t("session.photo.keep")} onPress={() => keepPhoto(step.photo)} loading={saving} style={styles.flex} />

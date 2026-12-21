@@ -12,7 +12,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { pickImageFromLibrary } from "@/services/mediaPicker";
-import { mediaService } from "@/services/mediaService";
+import { mediaService, mediaUploadErrorKey } from "@/services/mediaService";
 import { PostType, PostVisibility, SUBTITLE_MAX_LENGTH, TITLE_MAX_LENGTH, postService } from "@/services/postService";
 import { socialService } from "@/services/socialService";
 import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard";
@@ -71,8 +71,8 @@ export function PostComposerScreen() {
     try {
       const url = await mediaService.upload(result.media);
       setDraft((current) => (current ? { ...current, imageUrl: url } : current));
-    } catch {
-      showAlert(t("posts.imageError"));
+    } catch (uploadError) {
+      showAlert(t(mediaUploadErrorKey(uploadError) ?? "posts.imageError"));
     } finally {
       setUploading(false);
     }

@@ -360,6 +360,13 @@ export default {
     later: "Sonra",
     openSettings: "Ayarlar'ı aç",
   },
+  media: {
+    uploadNetwork: "Sunucuya ulaşılamıyor. Bağlantını kontrol et ve tekrar dene.",
+    uploadTooLarge: "Bu dosya çok büyük (en fazla 25 MB).",
+    uploadUnsupported: "Desteklenmeyen biçim: JPG, PNG, WebP veya HEIC bir fotoğraf ya da MP4 veya MOV bir video seç.",
+    uploadEmpty: "Bu dosya boş, başka bir tane seç.",
+    uploadServer: "Sunucu dosyayı kaydedemedi. Birazdan tekrar dene.",
+  },
   privacy: {
     title: "Gizlilik",
     consentsTitle: "İzinler",

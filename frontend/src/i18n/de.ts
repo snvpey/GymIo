@@ -360,6 +360,13 @@ export default {
     later: "Später",
     openSettings: "Einstellungen öffnen",
   },
+  media: {
+    uploadNetwork: "Der Server ist nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.",
+    uploadTooLarge: "Diese Datei ist zu groß (maximal 25 MB).",
+    uploadUnsupported: "Format nicht unterstützt: wähl ein JPG-, PNG-, WebP- oder HEIC-Foto oder ein MP4- oder MOV-Video.",
+    uploadEmpty: "Diese Datei ist leer, wähl eine andere.",
+    uploadServer: "Der Server konnte die Datei nicht speichern. Versuch es gleich noch einmal.",
+  },
   privacy: {
     title: "Datenschutz",
     consentsTitle: "Einwilligungen",

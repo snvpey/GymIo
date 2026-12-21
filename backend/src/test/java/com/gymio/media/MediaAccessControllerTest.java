@@ -90,6 +90,24 @@ class MediaAccessControllerTest {
     }
 
     @Test
+    void jpegAndHeicUploads_areServedBackThroughTheirSignedUrl() {
+        // GYM-225: a camera photo (JPEG) and a library photo kept as HEIC both go through.
+        String token = registerAndGetToken("media-a6@example.com", "MediaA6");
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F', 0, (byte) 0xFF, (byte) 0xD9};
+        byte[] heic = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c', 0, 0, 0, 0};
+
+        for (Object[] file : new Object[][] {{"IMG_0001.jpg", jpeg}, {"IMG_0002.HEIC", heic}}) {
+            String signedUrl = upload(token, (String) file[0], (byte[]) file[1]);
+            String extension = ((String) file[0]).substring(((String) file[0]).lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+            assertThat(signedUrl).matches("/api/media/files/[0-9a-f-]{36}\\." + extension + "\\?exp=\\d+&sig=[A-Za-z0-9_-]+");
+
+            ResponseEntity<byte[]> served = restTemplate.exchange(uri(signedUrl), HttpMethod.GET, HttpEntity.EMPTY, byte[].class);
+            assertThat(served.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(served.getBody()).isEqualTo((byte[]) file[1]);
+        }
+    }
+
+    @Test
     void anonymousCallWithoutSignature_isRefused() {
         String tokenA = registerAndGetToken("media-a2@example.com", "MediaA2");
         String bare = stripQuery(upload(tokenA));
@@ -194,11 +212,15 @@ class MediaAccessControllerTest {
     }
 
     private String upload(String token) {
+        return upload(token, "photo.png", PNG_BYTES);
+    }
+
+    private String upload(String token, String filename, byte[] content) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-        body.add("file", new ByteArrayResource(PNG_BYTES) {
+        body.add("file", new ByteArrayResource(content) {
             @Override
             public String getFilename() {
-                return "photo.png";
+                return filename;
             }
         });
         HttpHeaders headers = new HttpHeaders();

@@ -8,11 +8,15 @@ import { ThemeProvider } from "@/theme/ThemeProvider";
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("@/services/mediaPicker", () => ({ takeSessionPhoto: jest.fn() }));
-jest.mock("@/services/mediaService", () => ({ mediaService: { upload: jest.fn() } }));
+jest.mock("@/services/mediaService", () => ({
+  mediaService: { upload: jest.fn() },
+  mediaUploadErrorKey: jest.requireActual("@/services/mediaService").mediaUploadErrorKey,
+}));
 jest.mock("@/services/sessionService", () => ({ sessionService: { setPhoto: jest.fn() } }));
 
 import { takeSessionPhoto } from "@/services/mediaPicker";
 import { mediaService } from "@/services/mediaService";
+import { ApiError } from "@/services/apiClient";
 import { sessionService } from "@/services/sessionService";
 import { SessionPhotoStep } from "../SessionPhotoStep";
 
@@ -78,7 +82,7 @@ describe("SessionPhotoStep", () => {
 
   it("keeps the photo on screen when the upload fails", async () => {
     (takeSessionPhoto as jest.Mock).mockResolvedValue({ kind: "picked", media: photo });
-    (mediaService.upload as jest.Mock).mockRejectedValue(new Error("offline"));
+    (mediaService.upload as jest.Mock).mockRejectedValue(new ApiError({ status: 422, errorCode: "session.not-found" }));
     const { getByText, findByText, getByTestId, onDone } = renderStep();
     await act(async () => fireEvent.press(getByText(fr.session.photo.take)));
     await act(async () => fireEvent.press(getByText(fr.session.photo.keep)));
@@ -86,5 +90,14 @@ describe("SessionPhotoStep", () => {
     expect(getByTestId("session-photo-preview")).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
     await waitFor(() => expect(sessionService.setPhoto).not.toHaveBeenCalled());
+  });
+
+  it("says the server can't be reached when the upload never gets there (GYM-225)", async () => {
+    (takeSessionPhoto as jest.Mock).mockResolvedValue({ kind: "picked", media: photo });
+    (mediaService.upload as jest.Mock).mockRejectedValue(new TypeError("Network request failed"));
+    const { getByText, findByText } = renderStep();
+    await act(async () => fireEvent.press(getByText(fr.session.photo.take)));
+    await act(async () => fireEvent.press(getByText(fr.session.photo.keep)));
+    expect(await findByText(fr.media.uploadNetwork)).toBeTruthy();
   });
 });
