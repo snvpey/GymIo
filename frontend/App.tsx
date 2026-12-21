@@ -13,7 +13,6 @@ import { SPLASH_HOLD_MS, SplashScreen } from "@/splash/SplashScreen";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { WarpProvider, WarpStage } from "@/components/motion/Warp";
-import { GlobalFetchBar } from "@/components/motion/GlobalFetchBar";
 import { useOfflineSyncManager } from "@/sessions/offlineSetQueue";
 import { warmUpBackend } from "@/services/apiClient";
 import { BUNDLED_MUSCLES, hydrateLocalCatalog } from "@/exercises/localCatalog";
@@ -116,8 +115,6 @@ function App() {
               </WarpStage>
               {showSplash && <SplashScreen onFinished={() => setShowSplash(false)} />}
             </View>
-            {/* Loader between pages: thin progress bar while the backend is being waited on. */}
-            <GlobalFetchBar />
             {/* Rendered last, outside the splash/navigator tree, so it's visible above whichever
                 screen is on top no matter where the user navigated to when connectivity drops. */}
             <OfflineBanner />
