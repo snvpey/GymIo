@@ -541,6 +541,10 @@ export default {
     myPosts: "Mes posts",
     publishAction: "Publier",
     myPostsEmpty: "Tu n'as encore rien publié.",
+    // GYM-222
+    repost: "Repartager",
+    reposted: "Repartagé",
+    repostedBy: "{{username}} a repartagé",
   },
   // GYM-200 : en-tête de l'Accueil et notifications.
   homeHeader: {

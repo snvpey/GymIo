@@ -540,6 +540,10 @@ export default {
     myPosts: "Gönderilerim",
     publishAction: "Yayınla",
     myPostsEmpty: "Henüz bir şey yayınlamadın.",
+    // GYM-222
+    repost: "Yeniden paylaş",
+    reposted: "Yeniden paylaşıldı",
+    repostedBy: "{{username}} yeniden paylaştı",
   },
   // GYM-200 : en-tête de l'Accueil et notifications.
   homeHeader: {

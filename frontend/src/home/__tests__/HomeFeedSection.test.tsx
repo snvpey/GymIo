@@ -124,4 +124,27 @@ describe("HomeFeedSection (GYM-201)", () => {
     expect(homeFeedKey(firstPage.items[0])).toBe("post-a1");
     expect(homeFeedKey(firstPage.items[1])).toBe("session-s1");
   });
+
+  it("shows a repost under « X a repartagé », next to its original (GYM-222)", async () => {
+    const note = { ...basePost, id: "n2", type: "NOTE" as const, title: null, body: "Squat 5x5", readingMinutes: null };
+    getHomeFeed.mockResolvedValue({
+      items: [
+        { kind: "REPOST", at: "2026-12-20T13:00:00Z", session: null, post: note, repostedBy: "Chloe" },
+        { kind: "POST", at: "2026-12-20T10:00:00Z", session: null, post: note },
+      ],
+      nextBefore: null,
+    } satisfies HomeFeedPage);
+    const screen = renderSection();
+
+    expect(await screen.findByText("Chloe a repartagé")).toBeTruthy();
+    expect(screen.getAllByText("Squat 5x5")).toHaveLength(2);
+    expect(homeFeedKey({ kind: "REPOST", at: "x", session: null, post: note, repostedBy: "Chloe" })).toBe("repost-n2");
+
+    fireEvent.press(screen.getByText("Chloe a repartagé"));
+    expect(mockNavigate).toHaveBeenCalledWith("Profile", {
+      screen: "PublicProfile",
+      params: { username: "Chloe" },
+      initial: false,
+    });
+  });
 });

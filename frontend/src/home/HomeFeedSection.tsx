@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/Button";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
@@ -16,15 +17,17 @@ import { ArticleCard, NoteCard } from "@/profile/posts/PostCards";
 
 export const HOME_FEED_KEY = ["social", "home-feed"] as const;
 
-/** Stable key of a card: two sources share the list. */
+/** Stable key of a card: two sources share the list, and a repost may sit next to its original. */
 export function homeFeedKey(item: HomeFeedItem): string {
-  return item.kind === "SESSION" ? `session-${item.session.sessionId}` : `post-${item.post.id}`;
+  if (item.kind === "SESSION") return `session-${item.session.sessionId}`;
+  return item.kind === "REPOST" ? `repost-${item.post.id}` : `post-${item.post.id}`;
 }
 
 /**
  * Home feed (GYM-201), under the Home blocks: shared sessions, articles and notes of the accounts
  * followed, most recent first, page by page with « Voir plus ». Offline, what is loaded stays on
- * screen with a note. Profiles, posts and comments open in the Profil tab's stack.
+ * screen with a note. Profiles, posts and comments open in the Profil tab's stack. GYM-222: a
+ * repost is the original card under « X a repartagé », which opens the reposter's profile.
  */
 export function HomeFeedSection() {
   const { t } = useTranslation();
@@ -85,13 +88,30 @@ export function HomeFeedSection() {
           );
         }
         const Card = item.post.type === "ARTICLE" ? ArticleCard : NoteCard;
-        return (
+        const card = (
           <Card
             key={key}
             post={item.post}
             onOpen={() => openInProfileTab("PostDetail", { postId: item.post.id })}
             onOpenProfile={() => openProfile(item.post.authorUsername)}
           />
+        );
+        if (item.kind !== "REPOST") return card;
+        const repostedBy = item.repostedBy;
+        return (
+          <View key={key} testID={`home-feed-${key}`} style={styles.repost}>
+            <Pressable
+              onPress={() => openProfile(repostedBy)}
+              accessibilityRole="link"
+              hitSlop={8}
+              style={styles.repostHeader}>
+              <Ionicons name="repeat" size={16} color={tokens.textSecondary} />
+              <Text style={[styles.repostLabel, { color: tokens.textSecondary }]}>
+                {t("posts.repostedBy", { username: repostedBy })}
+              </Text>
+            </Pressable>
+            {card}
+          </View>
         );
       })}
       {feedQuery.hasNextPage && (
@@ -113,4 +133,7 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   title: { ...typography.headline },
   offline: { ...typography.caption },
+  repost: { gap: spacing.xs },
+  repostHeader: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44 },
+  repostLabel: { ...typography.caption, fontWeight: "600" },
 });

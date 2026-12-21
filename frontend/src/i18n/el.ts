@@ -540,6 +540,10 @@ export default {
     myPosts: "Οι αναρτήσεις μου",
     publishAction: "Δημοσίευση",
     myPostsEmpty: "Δεν έχεις δημοσιεύσει τίποτα ακόμη.",
+    // GYM-222
+    repost: "Αναδημοσίευση",
+    reposted: "Αναδημοσιεύτηκε",
+    repostedBy: "{{username}} αναδημοσίευσε",
   },
   // GYM-200 : en-tête de l'Accueil et notifications.
   homeHeader: {
