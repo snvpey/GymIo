@@ -18,7 +18,7 @@ describe("UserSearchScreen", () => {
   it("shows a local indicator while the first results load, then the results", async () => {
     let resolve: (value: { username: string; avatarUrl: null }[]) => void = () => {};
     (socialService.search as jest.Mock).mockReturnValue(new Promise((r) => (resolve = r)));
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     const screen = render(
       <QueryClientProvider client={client}>
         <ThemeProvider>

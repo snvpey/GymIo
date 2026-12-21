@@ -1,5 +1,5 @@
 import fr from "@/i18n/fr-FR";
-import { WORKOUT_EXAMPLES, buildWorkoutFromExample, examplesInDisplayOrder } from "../workoutExamples";
+import { EXAMPLE_THEMES, WORKOUT_EXAMPLES, buildWorkoutFromExample, examplesByTheme, examplesInDisplayOrder } from "../workoutExamples";
 
 function translationExists(key: string): boolean {
   let node: unknown = fr;
@@ -52,5 +52,17 @@ describe("workout examples (GYM-150)", () => {
     const firstOther = ordered.findIndex((e) => !e.beginnerFriendly);
     expect(ordered.slice(0, firstOther).every((e) => e.beginnerFriendly)).toBe(true);
     expect(ordered).toHaveLength(WORKOUT_EXAMPLES.length);
+  });
+
+  it("groups the examples by theme, in theme order, every example once and no empty theme (GYM-227)", () => {
+    const groups = examplesByTheme();
+    expect(groups.map((g) => g.theme)).toEqual(EXAMPLE_THEMES.filter((theme) => WORKOUT_EXAMPLES.some((e) => e.theme === theme)));
+    expect(groups.flatMap((g) => g.examples.map((e) => e.key)).sort()).toEqual(WORKOUT_EXAMPLES.map((e) => e.key).sort());
+    for (const group of groups) {
+      expect(group.examples.length).toBeGreaterThan(0);
+      expect(translationExists(`workouts.exampleThemes.${group.theme}`)).toBe(true);
+      expect(translationExists(`workouts.exampleThemes.${group.theme}Description`)).toBe(true);
+    }
+    expect(examplesByTheme(WORKOUT_EXAMPLES.filter((e) => e.theme === "core")).map((g) => g.theme)).toEqual(["core"]);
   });
 });

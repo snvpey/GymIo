@@ -11,6 +11,10 @@ import type { CreateOrUpdateWorkoutInput, WorkoutExerciseInput } from "@/service
  * No rest time here on purpose (GYM-150: "les temps de pause ça fait chier le monde").
  */
 
+/** GYM-227: rows of the "Tout prêts" tab, in display order. */
+export const EXAMPLE_THEMES = ["start", "gym", "core", "home"] as const;
+export type ExampleTheme = (typeof EXAMPLE_THEMES)[number];
+
 export interface WorkoutExampleExercise {
   code: string;
   sets: number;
@@ -26,6 +30,8 @@ export interface WorkoutExample {
   estimatedDurationMinutes: number;
   /** Shown first to a brand-new user. */
   beginnerFriendly?: boolean;
+  /** GYM-227: the row it appears in, under "Tout prêts". */
+  theme: ExampleTheme;
   exercises: WorkoutExampleExercise[];
 }
 
@@ -34,6 +40,7 @@ const x = (code: string, sets = 3, reps = 10): WorkoutExampleExercise => ({ code
 export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   {
     key: "full-body-beginner",
+    theme: "start",
     nameKey: "workouts.examples.fullBodyBeginner",
     focusKey: "workouts.examples.fullBodyBeginnerFocus",
     estimatedDurationMinutes: 40,
@@ -49,6 +56,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "upper-body",
+    theme: "start",
     nameKey: "workouts.examples.upperBody",
     focusKey: "workouts.examples.upperBodyFocus",
     estimatedDurationMinutes: 50,
@@ -64,6 +72,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "lower-body",
+    theme: "start",
     nameKey: "workouts.examples.lowerBody",
     focusKey: "workouts.examples.lowerBodyFocus",
     estimatedDurationMinutes: 45,
@@ -79,6 +88,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "push",
+    theme: "gym",
     nameKey: "workouts.examples.push",
     focusKey: "workouts.examples.pushFocus",
     estimatedDurationMinutes: 50,
@@ -93,6 +103,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "pull",
+    theme: "gym",
     nameKey: "workouts.examples.pull",
     focusKey: "workouts.examples.pullFocus",
     estimatedDurationMinutes: 50,
@@ -107,6 +118,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "legs",
+    theme: "gym",
     nameKey: "workouts.examples.legs",
     focusKey: "workouts.examples.legsFocus",
     estimatedDurationMinutes: 55,
@@ -121,6 +133,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "abs",
+    theme: "core",
     nameKey: "workouts.examples.abs",
     focusKey: "workouts.examples.absFocus",
     estimatedDurationMinutes: 20,
@@ -134,6 +147,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   // GYM-157: "À la maison", only no-equipment exercises (see exercises/noEquipment.ts).
   {
     key: "home-full-body",
+    theme: "home",
     nameKey: "workouts.examples.homeFullBody",
     focusKey: "workouts.examples.homeFullBodyFocus",
     estimatedDurationMinutes: 30,
@@ -148,6 +162,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "home-upper-body",
+    theme: "home",
     nameKey: "workouts.examples.homeUpperBody",
     focusKey: "workouts.examples.homeUpperBodyFocus",
     estimatedDurationMinutes: 30,
@@ -162,6 +177,7 @@ export const WORKOUT_EXAMPLES: WorkoutExample[] = [
   },
   {
     key: "home-abs",
+    theme: "core",
     nameKey: "workouts.examples.homeAbs",
     focusKey: "workouts.examples.homeAbsFocus",
     estimatedDurationMinutes: 20,
@@ -208,4 +224,13 @@ export function buildWorkoutFromExample(
 /** Examples to suggest first: the beginner-friendly ones lead, the rest keep their order. */
 export function examplesInDisplayOrder(): WorkoutExample[] {
   return [...WORKOUT_EXAMPLES.filter((e) => e.beginnerFriendly), ...WORKOUT_EXAMPLES.filter((e) => !e.beginnerFriendly)];
+}
+
+/** GYM-227: the examples grouped by theme, in theme order; a theme without example is left out. */
+export function examplesByTheme(
+  examples: readonly WorkoutExample[] = WORKOUT_EXAMPLES,
+): { theme: ExampleTheme; examples: WorkoutExample[] }[] {
+  return EXAMPLE_THEMES.map((theme) => ({ theme, examples: examples.filter((e) => e.theme === theme) })).filter(
+    (group) => group.examples.length > 0,
+  );
 }
