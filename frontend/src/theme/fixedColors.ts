@@ -40,3 +40,14 @@ export const SWITCH_THUMB_OFF = "#FFFFFF";
 /** System banner (offline): a dark translucent strip with white text, readable over any screen. */
 export const SYSTEM_BANNER_BACKGROUND = "#3C3C43E6";
 export const SYSTEM_BANNER_TEXT = "#FFFFFF";
+
+/**
+ * GYM-227: background of the square icon of each card row (Exercises groups, ready-made workouts),
+ * one per row in turn, with a white icon on top. Never red or orange: they stay for the muscle
+ * states and the destructive actions. Same in every theme, like the achievement colors.
+ */
+export const ROW_ICON_COLORS = ["#0A84FF", "#5856D6", "#248A3D", "#0E7C86", "#AF52DE", "#8E6E4E"] as const;
+
+export function rowIconColor(index: number): string {
+  return ROW_ICON_COLORS[index % ROW_ICON_COLORS.length];
+}

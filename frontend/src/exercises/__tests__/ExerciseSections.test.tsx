@@ -96,3 +96,13 @@ describe("ExerciseSections", () => {
     expect(onOpenGroup).toHaveBeenCalledWith("OWN");
   });
 });
+
+describe("ExerciseSections rows (GYM-227)", () => {
+  it("gives each row its description and leaves out empty groups", () => {
+    const { getByText, queryByTestId, getByTestId } = renderSections();
+    expect(getByText(fr.exercises.groupDescriptions.CHEST)).toBeTruthy();
+    expect(getByText(fr.exercises.groupDescriptions.LEGS)).toBeTruthy();
+    expect(getByTestId("exercise-row-CHEST")).toBeTruthy();
+    expect(queryByTestId("exercise-row-ABS")).toBeNull();
+  });
+});

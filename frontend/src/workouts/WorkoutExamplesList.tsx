@@ -21,16 +21,36 @@ import { SwitchLoader } from "@/components/motion/SwitchLoader";
 import { showAlert } from "@/utils/alert";
 import { ExerciseSummary, exerciseService } from "@/services/exerciseService";
 import { workoutService } from "@/services/workoutService";
-import { WorkoutExample, buildWorkoutFromExample, examplesInDisplayOrder, WORKOUT_EXAMPLES } from "./workoutExamples";
+import {
+  ExampleTheme,
+  WorkoutExample,
+  buildWorkoutFromExample,
+  examplesByTheme,
+  examplesInDisplayOrder,
+  WORKOUT_EXAMPLES,
+} from "./workoutExamples";
 import { workoutMetaLine } from "./workoutFormat";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
+import { BigCard, CardRow } from "@/components/cards/CardRow";
+import { MEDIA_BACKDROP, rowIconColor } from "@/theme/fixedColors";
 
 const ALL_EXAMPLE_CODES = Array.from(new Set(WORKOUT_EXAMPLES.flatMap((example) => example.exercises.map((e) => e.code))));
 
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+const THEME_ICONS: Record<ExampleTheme, IconName> = {
+  start: "rocket-outline",
+  gym: "barbell-outline",
+  core: "grid-outline",
+  home: "home-outline",
+};
+
 /**
  * "Exemples" tab of Workouts (GYM-150, Basic-Fit "Examples"): ready-made workouts added to "Mes
- * workouts" with one tap on "+". Tapping the row unfolds its exercises. Also what a brand-new
- * user lands on (GYM-149), with a heading that says where to start.
+ * workouts" with one tap on "+". Also what a brand-new user lands on (GYM-149), with a heading
+ * that says where to start. GYM-227: one horizontal row of big cards per theme; the chevron opens
+ * the theme's vertical list, where tapping a row unfolds its exercises, and a card opens that list
+ * with its workout unfolded.
  */
 export function WorkoutExamplesList({
   firstTime,
@@ -46,7 +66,14 @@ export function WorkoutExamplesList({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
-  const examples = useMemo(examplesInDisplayOrder, []);
+  const groups = useMemo(() => examplesByTheme(examplesInDisplayOrder()), []);
+  const [open, setOpen] = useState<{ theme: ExampleTheme; example: string | null } | null>(null);
+  // Kept here so a workout added from its card still shows as added in the theme's list.
+  const [addedKeys, setAddedKeys] = useState<ReadonlySet<string>>(new Set());
+  const markAdded = (key: string) => {
+    setAddedKeys((current) => new Set(current).add(key));
+    onAdded();
+  };
 
   // One request for every example's exercises: names and thumbnails when a row unfolds, and the
   // ids needed to create the workout without a second round trip.
@@ -60,13 +87,53 @@ export function WorkoutExamplesList({
     [exercisesQuery.data],
   );
 
+  const openGroup = open ? groups.find((group) => group.theme === open.theme) : undefined;
+  if (open && openGroup) {
+    return (
+      <FlatList
+        testID={`examples-theme-${open.theme}`}
+        data={openGroup.examples}
+        keyExtractor={(example) => example.key}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.list, { paddingBottom: contentPaddingBottom }]}
+        ListHeaderComponent={
+          <View style={styles.intro}>
+            <Pressable
+              testID="examples-theme-back"
+              onPress={() => setOpen(null)}
+              accessibilityRole="button"
+              hitSlop={8}
+              style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+              <Ionicons name="chevron-back" size={20} color={tokens.textSecondary} />
+              <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("workouts.back")}</Text>
+            </Pressable>
+            <Text style={[styles.introTitle, { color: tokens.textPrimary }]}>{t(`workouts.exampleThemes.${open.theme}`)}</Text>
+          </View>
+        }
+        renderItem={({ item, index }) => (
+          <FadeSlideIn index={index}>
+            <ExampleRow
+              example={item}
+              byCode={byCode}
+              resolving={exercisesQuery.isLoading}
+              initiallyExpanded={item.key === open.example}
+              added={addedKeys.has(item.key)}
+              onAdded={() => markAdded(item.key)}
+            />
+          </FadeSlideIn>
+        )}
+      />
+    );
+  }
+
   return (
     <FlatList
-      data={examples}
-      keyExtractor={(example) => example.key}
+      data={groups}
+      keyExtractor={(group) => group.theme}
       onScroll={onScroll}
       scrollEventThrottle={16}
-      contentContainerStyle={[styles.list, { paddingBottom: contentPaddingBottom }]}
+      contentContainerStyle={[styles.list, styles.rows, { paddingBottom: contentPaddingBottom }]}
       ListHeaderComponent={
         <View style={styles.intro}>
           {firstTime && (
@@ -79,32 +146,47 @@ export function WorkoutExamplesList({
       }
       renderItem={({ item, index }) => (
         <FadeSlideIn index={index}>
-          <ExampleRow example={item} byCode={byCode} resolving={exercisesQuery.isLoading} onAdded={onAdded} />
+          <CardRow
+            testID={`examples-row-${item.theme}`}
+            title={t(`workouts.exampleThemes.${item.theme}`)}
+            description={t(`workouts.exampleThemes.${item.theme}Description`)}
+            icon={THEME_ICONS[item.theme]}
+            iconColor={rowIconColor(index)}
+            countLabel={t("cards.workoutsCount", { count: item.examples.length })}
+            onOpen={() => setOpen({ theme: item.theme, example: null })}
+            data={item.examples}
+            keyExtractor={(example) => example.key}
+            renderCard={(example) => (
+              <ExampleCard
+                example={example}
+                byCode={byCode}
+                themeIcon={THEME_ICONS[item.theme]}
+                added={addedKeys.has(example.key)}
+                onAdded={() => markAdded(example.key)}
+                onOpen={() => setOpen({ theme: item.theme, example: example.key })}
+              />
+            )}
+          />
         </FadeSlideIn>
       )}
     />
   );
 }
 
-function ExampleRow({
-  example,
-  byCode,
-  resolving,
-  onAdded,
-}: {
-  example: WorkoutExample;
-  byCode: Map<string, ExerciseSummary>;
-  resolving: boolean;
-  onAdded: () => void;
-}) {
-  const { t } = useTranslation();
-  const { tokens } = useTheme();
-  const queryClient = useQueryClient();
-  const [expanded, setExpanded] = useState(false);
-  const [added, setAdded] = useState(false);
-  const name = t(example.nameKey);
+/** "Débutant · 40 min": what is known about the example, nothing when nothing is (GYM-227). */
+export function exampleInfoLine(example: WorkoutExample, t: (key: string, options?: Record<string, unknown>) => string): string | null {
+  const parts: string[] = [];
+  if (example.beginnerFriendly) parts.push(t("workouts.exampleLevelBeginner"));
+  if (example.estimatedDurationMinutes > 0) parts.push(t("workouts.metaMinutes", { count: example.estimatedDurationMinutes }));
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
 
-  const addMutation = useMutation({
+/** Adds the example to "Mes workouts" as a normal workout (GYM-150). */
+function useAddExample(example: WorkoutExample, byCode: Map<string, ExerciseSummary>, onAdded: () => void) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const name = t(example.nameKey);
+  return useMutation({
     mutationFn: async () => {
       const codes = example.exercises.map((e) => e.code);
       const resolved = codes.every((code) => byCode.has(code))
@@ -117,12 +199,106 @@ function ExampleRow({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workouts"] });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setAdded(true);
       onAdded();
     },
     onError: () => showAlert(t("workouts.exampleAddError")),
   });
+}
 
+function AddExampleButton({
+  example,
+  added,
+  pending,
+  onPress,
+}: {
+  example: WorkoutExample;
+  added: boolean;
+  pending: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const name = t(example.nameKey);
+  return (
+    <Pressable
+      testID={`example-add-${example.key}`}
+      onPress={() => !added && !pending && onPress()}
+      disabled={added}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={added ? t("workouts.exampleAdded") : t("workouts.exampleAdd", { name })}
+      style={[styles.addButton, { backgroundColor: added ? tokens.surfaceSecondary : tokens.accent }]}>
+      {pending ? (
+        <SwitchLoader color={tokens.onAccent} background={tokens.accent} size={18} />
+      ) : (
+        <Ionicons name={added ? "checkmark" : "add"} size={20} color={added ? tokens.textPrimary : tokens.onAccent} />
+      )}
+    </Pressable>
+  );
+}
+
+function ExampleCard({
+  example,
+  byCode,
+  themeIcon,
+  added,
+  onAdded,
+  onOpen,
+}: {
+  example: WorkoutExample;
+  byCode: Map<string, ExerciseSummary>;
+  themeIcon: IconName;
+  added: boolean;
+  onAdded: () => void;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const addMutation = useAddExample(example, byCode, onAdded);
+  // The visual is the photo of the first exercise that has one, from the GymIo catalog.
+  const photoUrl = example.exercises.map((item) => byCode.get(item.code)?.photoUrl).find((url) => !!url);
+  const info = exampleInfoLine(example, t);
+
+  return (
+    <BigCard
+      testID={`example-card-${example.key}`}
+      title={t(example.nameKey)}
+      info={info ? { icon: "time-outline", text: info } : null}
+      onPress={onOpen}
+      media={
+        photoUrl ? (
+          <View style={[styles.cardMedia, { backgroundColor: MEDIA_BACKDROP }]}>
+            <Image source={{ uri: photoUrl }} style={styles.cardImage} resizeMode="contain" />
+          </View>
+        ) : (
+          <Ionicons name={themeIcon} size={40} color={tokens.textTertiary} />
+        )
+      }
+      accessory={<AddExampleButton example={example} added={added} pending={addMutation.isPending} onPress={() => addMutation.mutate()} />}
+    />
+  );
+}
+
+function ExampleRow({
+  example,
+  byCode,
+  resolving,
+  initiallyExpanded,
+  added,
+  onAdded,
+}: {
+  example: WorkoutExample;
+  byCode: Map<string, ExerciseSummary>;
+  resolving: boolean;
+  initiallyExpanded: boolean;
+  added: boolean;
+  onAdded: () => void;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const name = t(example.nameKey);
+  const addMutation = useAddExample(example, byCode, onAdded);
   const meta = workoutMetaLine(example.exercises.length, example.estimatedDurationMinutes, t);
 
   return (
@@ -141,24 +317,11 @@ function ExampleRow({
             {added ? t("workouts.exampleAdded") : `${t(example.focusKey)} · ${meta}`}
           </Text>
         </View>
-        <Pressable
-          testID={`example-add-${example.key}`}
-          onPress={() => !added && !addMutation.isPending && addMutation.mutate()}
-          disabled={added}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={added ? t("workouts.exampleAdded") : t("workouts.exampleAdd", { name })}
-          style={[styles.addButton, { backgroundColor: added ? tokens.surfaceSecondary : tokens.accent }]}>
-          {addMutation.isPending ? (
-            <SwitchLoader color={tokens.onAccent} background={tokens.accent} size={18} />
-          ) : (
-            <Ionicons name={added ? "checkmark" : "add"} size={20} color={added ? tokens.textPrimary : tokens.onAccent} />
-          )}
-        </Pressable>
+        <AddExampleButton example={example} added={added} pending={addMutation.isPending} onPress={() => addMutation.mutate()} />
       </Pressable>
 
       {expanded && (
-        <View style={[styles.exercises, { borderTopColor: tokens.separator }]}>
+        <View testID={`example-exercises-${example.key}`} style={[styles.exercises, { borderTopColor: tokens.separator }]}>
           {resolving && <ActivityIndicator size="small" color={tokens.textSecondary} />}
           {example.exercises.map((item) => {
             const exercise = byCode.get(item.code);
@@ -189,6 +352,10 @@ function ExampleRow({
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.sm },
+  rows: { gap: spacing.xl },
+  back: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start", minHeight: 44 },
+  cardMedia: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
+  cardImage: { width: "100%", height: "100%" },
   intro: { gap: spacing.xs, marginBottom: spacing.sm, paddingHorizontal: spacing.xs },
   introTitle: { ...typography.title },
   card: { borderRadius: radius.lg, overflow: "hidden" },
