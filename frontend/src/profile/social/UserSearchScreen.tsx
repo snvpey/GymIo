@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
@@ -61,6 +61,10 @@ export function UserSearchScreen() {
       </View>
 
       {!enabled && <Text style={[styles.hint, { color: tokens.textSecondary }]}>{t("social.searchHint")}</Text>}
+      {/* GYM-230: no more global top bar, so the first search shows its own indicator. */}
+      {enabled && resultsQuery.isLoading && (
+        <ActivityIndicator testID="user-search-loading" style={styles.loading} color={tokens.textSecondary} accessibilityLabel={t("common.loading")} />
+      )}
       {enabled && resultsQuery.isError && (
         <InlineEmptyState
           icon="cloud-offline-outline"
@@ -106,6 +110,7 @@ export function UserSearchScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { marginTop: spacing.xl },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
