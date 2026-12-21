@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, defaultShouldDehydrateQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -84,9 +84,16 @@ function App() {
           persister: asyncStoragePersister,
           maxAge: ONE_WEEK_MS,
           dehydrateOptions: {
+            // defaultShouldDehydrateQuery keeps only successful queries: a pending one would be saved
+            // with its promise, which JSON turns into {} and makes the next restore throw
+            // ("undefined is not a function" in persistQueryClientRestore).
             shouldDehydrateQuery: (query) => {
               const [firstKey] = query.queryKey;
-              return typeof firstKey === "string" && PERSISTED_QUERY_KEY_PREFIXES.has(firstKey);
+              return (
+                defaultShouldDehydrateQuery(query) &&
+                typeof firstKey === "string" &&
+                PERSISTED_QUERY_KEY_PREFIXES.has(firstKey)
+              );
             },
           },
         }}>

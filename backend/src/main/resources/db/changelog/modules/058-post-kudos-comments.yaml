@@ -42,7 +42,7 @@ databaseChangeLog:
                     nullable: false
         - addUniqueConstraint:
             tableName: post_kudos
-            columnNames: session_id, user_id
+            columnNames: post_id, user_id
             constraintName: uq_post_kudos_pair
         - createTable:
             tableName: post_comments
