@@ -123,12 +123,12 @@ class PostRepostControllerTest {
 
         // Reported by the reader: gone for them only.
         report(reader, reported);
-        assertThat(homeFeed(reader)).extracting(item -> ((Map<?, ?>) item.get("post")).get("id")).containsExactly(deleted);
+        assertThat(homeFeed(reader)).extracting(item -> (String) ((Map<?, ?>) item.get("post")).get("id")).containsExactly(deleted);
         assertThat(homeFeed(other)).hasSize(2);
 
         // Deleted by its author: gone for everyone (cascade).
         assertThat(call(author, HttpMethod.DELETE, "/api/posts/" + deleted).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat(homeFeed(other)).extracting(item -> ((Map<?, ?>) item.get("post")).get("id")).containsExactly(reported);
+        assertThat(homeFeed(other)).extracting(item -> (String) ((Map<?, ?>) item.get("post")).get("id")).containsExactly(reported);
 
         // The reader of the repost blocks the author of the original: gone for them.
         block(other, "RpAuthorF");
