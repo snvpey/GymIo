@@ -77,7 +77,7 @@ export function PerformanceScreen() {
   const [tab, setTab] = useState<PerformanceTab>("progress");
   const [showAchievements, setShowAchievements] = useState(false);
   const [openExercise, setOpenExercise] = useState<{ id: string; name: string } | null>(null);
-  const { onScroll, hideProgress } = useHeaderScrollVisibility();
+  const { onScroll, hideProgress, scrolled } = useHeaderScrollVisibility();
 
   // Landed here from the exercise detail view's "Voir mes performances" button (item 10, see
   // navigateToExercisePerformance) - jump straight to the Évolution sub-tab pre-loaded for that
@@ -131,7 +131,7 @@ export function PerformanceScreen() {
 
       {/* Rendered last so it paints above the scroll content instead of relying only on zIndex,
           which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton hideProgress={hideProgress} />
+      <ProfileHeaderButton hideProgress={hideProgress} scrolled={scrolled} />
     </View>
   );
 }

@@ -133,7 +133,7 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
     [noEquipment, muscleSearchQuery.data],
   );
 
-  const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
+  const { onScroll: onHeaderScroll, hideProgress, scrolled } = useHeaderScrollVisibility();
 
   const toggleMuscle = (code: string) => {
     setSelection((current) => {
@@ -325,7 +325,7 @@ export function ExercisesScreen({ header }: { header?: React.ReactNode } = {}) {
 
         {/* Rendered last so it paints above the header and scroll content instead of relying only
             on zIndex, which some RN/platform combinations don't honor against later siblings. */}
-        <ProfileHeaderButton hideProgress={hideProgress} />
+        <ProfileHeaderButton hideProgress={hideProgress} scrolled={scrolled} />
       </View>
     </ScreenTransition>
   );

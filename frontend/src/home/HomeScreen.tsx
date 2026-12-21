@@ -91,7 +91,7 @@ export function HomeScreen() {
 
   // Every hook must run before the early return below: the Vault swap changes what this
   // component renders, and React requires the same hooks on every render (GYM-132).
-  const { onScroll, hideProgress } = useHeaderScrollVisibility();
+  const { onScroll, hideProgress, scrolled } = useHeaderScrollVisibility();
 
   if (showVault) {
     return <VaultScreen onBack={() => setShowVault(false)} />;
@@ -322,7 +322,7 @@ export function HomeScreen() {
 
       {/* Rendered last so it paints above the scroll content instead of relying only on zIndex,
           which some RN/platform combinations don't honor against later siblings. */}
-      <ProfileHeaderButton hideProgress={hideProgress} />
+      <ProfileHeaderButton hideProgress={hideProgress} scrolled={scrolled} />
       {/* GYM-200: publish, search and notifications around the avatar. */}
       <HomeHeaderActions hideProgress={hideProgress} />
     </View>
