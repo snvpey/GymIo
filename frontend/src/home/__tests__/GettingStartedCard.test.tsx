@@ -1,5 +1,6 @@
-// GYM-204: « Pour bien démarrer », five steps computed from existing data, each opening the
-// screen that sets it; hidden until every source answered (never a false 0/5).
+// GYM-204: five steps computed from existing data, each opening the screen that sets it; hidden
+// until every source answered (never a false 0/5). GYM-240: « Garde le rythme ! » redesign
+// (segments, follow counter, weight skipped in the row, cross to close).
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,11 +21,13 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
   default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined) },
 }));
+jest.mock("expo-haptics", () => ({}));
 jest.mock("@/performance/progress/ProgressView", () => ({ SESSION_GOALS_KEY: ["goals"] }));
 jest.mock("@/services/sessionService", () => ({ sessionService: { getLifetimeSessionsCount: jest.fn() } }));
 jest.mock("@/services/socialService", () => ({ socialService: { getFollowStats: jest.fn() } }));
 jest.mock("@/services/userService", () => ({ userService: { getProfile: jest.fn(), getSessionGoals: jest.fn() } }));
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { sessionService } from "@/services/sessionService";
 import { socialService } from "@/services/socialService";
 import { userService } from "@/services/userService";
@@ -57,25 +60,85 @@ describe("startChecklist", () => {
     expect(result.doneCount).toBe(3);
     expect(startChecklist({ sessionsCount: 0, following: 2, avatarUrl: null, weeklyGoal: 3, latestWeightKg: 70 }).doneCount).toBe(2);
   });
+
+  it("counts a skipped step as done (GYM-240)", () => {
+    const result = startChecklist({ sessionsCount: 1, following: 3, avatarUrl: "x", weeklyGoal: 2, latestWeightKg: null, skipped: ["weight"] });
+    expect(result.done.weight).toBe(true);
+    expect(result.allDone).toBe(true);
+  });
 });
 
-describe("GettingStartedCard (GYM-204)", () => {
-  it("shows the five steps with the progress and opens the right screens", async () => {
-    (sessionService.getLifetimeSessionsCount as jest.Mock).mockResolvedValue(1);
-    (socialService.getFollowStats as jest.Mock).mockResolvedValue({ following: 1, followers: 0 });
-    (userService.getProfile as jest.Mock).mockResolvedValue({ avatarUrl: null, latestWeightKg: null });
-    (userService.getSessionGoals as jest.Mock).mockResolvedValue({ sessionsPerWeek: null });
+function mockNewAccount(following = 1) {
+  (sessionService.getLifetimeSessionsCount as jest.Mock).mockResolvedValue(1);
+  (socialService.getFollowStats as jest.Mock).mockResolvedValue({ following, followers: 0 });
+  (userService.getProfile as jest.Mock).mockResolvedValue({ avatarUrl: null, latestWeightKg: null });
+  (userService.getSessionGoals as jest.Mock).mockResolvedValue({ sessionsPerWeek: null });
+}
+
+describe("GettingStartedCard (GYM-204, GYM-240)", () => {
+  it("shows the steps with the segments and opens the right screens", async () => {
+    mockNewAccount();
     const screen = renderCard();
 
     expect(await screen.findByText(fr.home.startTitle)).toBeTruthy();
+    expect(fr.home.startTitle).toBe("Garde le rythme !");
     expect(screen.getByTestId("getting-started-progress").props.children).toBe("1/5");
-    expect(screen.getByText(fr.home.startStepFollow)).toBeTruthy();
+    expect(screen.getByText("Suis 3 personnes (1/3)")).toBeTruthy();
+    expect(screen.getByText(fr.home.startHintFollow)).toBeTruthy();
     expect(screen.getByTestId("getting-started-session").props.accessibilityState).toMatchObject({ checked: true });
 
     fireEvent.press(screen.getByTestId("getting-started-follow"));
     expect(mockNavigate).toHaveBeenCalledWith("Profile", { screen: "UserSearch", params: {}, initial: false });
     fireEvent.press(screen.getByTestId("getting-started-goal"));
     expect(mockNavigate).toHaveBeenCalledWith("Performance");
+    fireEvent.press(screen.getByTestId("getting-started-photo"));
+    expect(mockNavigate).toHaveBeenCalledWith("Profile", { screen: "MyProfile" });
+    fireEvent.press(screen.getByTestId("getting-started-weight-add"));
+    expect(mockNavigate).toHaveBeenCalledWith("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } });
+  });
+
+  it("colors the done segments in positive and leaves the others neutral", async () => {
+    mockNewAccount();
+    const screen = renderCard();
+    await screen.findByTestId("getting-started-card");
+    const color = (step: string) => {
+      const style = screen.getByTestId(`getting-started-segment-${step}`).props.style;
+      return (Array.isArray(style) ? Object.assign({}, ...style) : style).backgroundColor;
+    };
+    expect(color("session")).not.toBe(color("follow"));
+    expect(color("follow")).toBe(color("photo"));
+  });
+
+  it("skips the weight from its row and remembers it", async () => {
+    mockNewAccount();
+    const screen = renderCard();
+    await screen.findByTestId("getting-started-card");
+
+    fireEvent.press(screen.getByTestId("getting-started-weight-skip"));
+    expect(screen.getByTestId("getting-started-progress").props.children).toBe("2/5");
+    expect(screen.queryByTestId("getting-started-weight-skip")).toBeNull();
+    expect(screen.getByTestId("getting-started-weight").props.accessibilityState).toMatchObject({ checked: true });
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith("gymio.gettingStarted.skipped.v1", JSON.stringify(["weight"]));
+  });
+
+  it("goes away for good when closed with the cross", async () => {
+    mockNewAccount();
+    const screen = renderCard();
+    await screen.findByTestId("getting-started-card");
+
+    fireEvent.press(screen.getByTestId("getting-started-hide"));
+    expect(screen.queryByTestId("getting-started-card")).toBeNull();
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith("gymio.gettingStarted.closed.v1", "1");
+  });
+
+  it("stays hidden once it was closed before", async () => {
+    mockNewAccount();
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => (key === "gymio.gettingStarted.closed.v1" ? "1" : null));
+    const screen = renderCard();
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByTestId("getting-started-card")).toBeNull();
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async () => null);
   });
 
   it("is not shown when everything is done", async () => {

@@ -1380,7 +1380,7 @@ export default {
     streakLogToday: "Antrenman kaydet",
     vaultEmptyHint: "Rekorların ilk ağırlıklı setlerinden sonra görünecek.",
     ghostCaption: "İlk antrenmanın bu kartı dolduracak.",
-    startTitle: "İyi bir başlangıç",
+    startTitle: "Ritmi koru!",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "İlk antrenmanını seç",
     startStepSession: "İlk antrenmanını yap",
@@ -1396,6 +1396,14 @@ export default {
     startFirstSession: "Antrenman başlat",
     startAddWeight: "Kilomu ekle",
     startHide: "Gizle",
+    // GYM-240 : carte « Garde le rythme ! ».
+    startStepFollowCount: "3 kişiyi takip et ({{count}}/{{total}})",
+    startHintSession: "Hazır bir workout seç ve başla.",
+    startHintFollow: "Onların antrenmanları akışında görünecek.",
+    startHintPhoto: "Arkadaşların seni tanısın diye.",
+    startHintGoal: "Haftada kaç antrenman?",
+    startHintWeight: "Yalnızca sen görebilirsin.",
+    startSkip: "İstemiyorum",
   },
   muscleNames: {
     UPPER_BODY: "Üst vücut",

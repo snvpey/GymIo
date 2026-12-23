@@ -1380,7 +1380,7 @@ export default {
     streakLogToday: "Einheit eintragen",
     vaultEmptyHint: "Deine Rekorde erscheinen nach deinen ersten Sätzen mit Gewicht.",
     ghostCaption: "Deine erste Einheit füllt diese Karte.",
-    startTitle: "Gut starten",
+    startTitle: "Bleib dran!",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "Wähle dein erstes Workout",
     startStepSession: "Mach deine erste Einheit",
@@ -1396,6 +1396,14 @@ export default {
     startFirstSession: "Einheit starten",
     startAddWeight: "Mein Gewicht eintragen",
     startHide: "Ausblenden",
+    // GYM-240 : carte « Garde le rythme ! ».
+    startStepFollowCount: "Folge 3 Personen ({{count}}/{{total}})",
+    startHintSession: "Wähl ein fertiges Workout und leg los.",
+    startHintFollow: "Ihre Einheiten erscheinen in deinem Feed.",
+    startHintPhoto: "Damit deine Freunde dich erkennen.",
+    startHintGoal: "Wie viele Einheiten pro Woche?",
+    startHintWeight: "Nur für dich sichtbar.",
+    startSkip: "Lieber nicht",
   },
   muscleNames: {
     UPPER_BODY: "Oberkörper",
