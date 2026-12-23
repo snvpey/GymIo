@@ -22,6 +22,7 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined) },
 }));
 jest.mock("expo-haptics", () => ({}));
+jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true, isReducedMotion: () => true }));
 jest.mock("@/performance/progress/ProgressView", () => ({ SESSION_GOALS_KEY: ["goals"] }));
 jest.mock("@/services/sessionService", () => ({ sessionService: { getLifetimeSessionsCount: jest.fn() } }));
 jest.mock("@/services/socialService", () => ({ socialService: { getFollowStats: jest.fn() } }));
@@ -97,16 +98,17 @@ describe("GettingStartedCard (GYM-204, GYM-240)", () => {
     expect(mockNavigate).toHaveBeenCalledWith("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } });
   });
 
-  it("colors the done segments in positive and leaves the others neutral", async () => {
+  it("fills the done segments in positive and leaves the others empty (GYM-236)", async () => {
     mockNewAccount();
     const screen = renderCard();
     await screen.findByTestId("getting-started-card");
-    const color = (step: string) => {
-      const style = screen.getByTestId(`getting-started-segment-${step}`).props.style;
-      return (Array.isArray(style) ? Object.assign({}, ...style) : style).backgroundColor;
+    const fill = (step: string) => {
+      const style = screen.getByTestId(`getting-started-segment-fill-${step}`).props.style;
+      return Array.isArray(style) ? Object.assign({}, ...style.flat()) : style;
     };
-    expect(color("session")).not.toBe(color("follow"));
-    expect(color("follow")).toBe(color("photo"));
+    expect(fill("session").width).toBe("100%");
+    expect(fill("follow").width).toBe("0%");
+    expect(fill("session").backgroundColor).toBe(fill("follow").backgroundColor);
   });
 
   it("skips the weight from its row and remembers it", async () => {

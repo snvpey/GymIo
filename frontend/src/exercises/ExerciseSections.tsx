@@ -66,7 +66,7 @@ export function ExerciseSections({
           <Text style={[styles.sectionTitle, { color: tokens.textPrimary }]}>{t("exercises.myExercises")}</Text>
           <View style={[styles.emptyOwn, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("exercises.myExercisesEmpty")}</Text>
-            <Button label={t("exercises.createExercise")} onPress={onCreateExercise} />
+            <Button label={t("exercises.createExercise")} onPress={onCreateExercise} variant="secondary" />
           </View>
         </View>
       )}

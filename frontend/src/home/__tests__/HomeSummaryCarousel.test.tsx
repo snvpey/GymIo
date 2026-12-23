@@ -8,6 +8,7 @@ import fr from "@/i18n/fr-FR";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import type { WeekProgress } from "@/performance/progress/weeklyProgress";
 import { goalProgress, weekSummary } from "../homeCarousel";
+import { lightTheme } from "@/theme/tokens";
 
 const mockNavigate = jest.fn();
 jest.mock("@react-navigation/native", () => ({
@@ -131,5 +132,14 @@ describe("HomeSummaryCarousel", () => {
     expect(screen.queryByTestId("home-summary-volume")).toBeNull();
     expect(await screen.findByText(fr.homeCarousel.goalReached)).toBeTruthy();
     expect(screen.queryByTestId("home-goal-start")).toBeNull();
+  });
+});
+
+describe("streak card colors (GYM-236)", () => {
+  it("shows the streak in positive", async () => {
+    const screen = renderCarousel({ weeks: [week(1)], goal: null, currentStreak: 4, longestStreak: 6 });
+    const count = await screen.findByTestId("home-streak-count");
+    const style = Array.isArray(count.props.style) ? Object.assign({}, ...count.props.style.flat()) : count.props.style;
+    expect(style.color).toBe(lightTheme.positive);
   });
 });

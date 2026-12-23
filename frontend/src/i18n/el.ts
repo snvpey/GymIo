@@ -13,6 +13,9 @@ export default {
     settings: "Ρυθμίσεις",
   },
   common: {
+    // GYM-236 : boutons − et + du Stepper.
+    decrease: "Μείωση",
+    increase: "Αύξηση",
     loading: "Φόρτωση…",
     error: "Παρουσιάστηκε σφάλμα",
     empty: "Τίποτα για εμφάνιση προς το παρόν",
@@ -1377,7 +1380,6 @@ export default {
     activitySessions: "προπονήσεις",
     activityEmpty: "Καμία προπόνηση αυτή την περίοδο",
     vaultSubtitle: "Οι καλύτερες επιδόσεις σου, άσκηση προς άσκηση",
-    streakDaysActive: "ενεργές ημέρες",
     streakPersonalBest: "Προσωπικό ρεκόρ",
     streakLogToday: "Καταγραφή προπόνησης",
     vaultEmptyHint: "Τα ρεκόρ σου θα εμφανιστούν μετά τα πρώτα σετ με βάρος.",

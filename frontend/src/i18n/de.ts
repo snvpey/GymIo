@@ -13,6 +13,9 @@ export default {
     settings: "Einstellungen",
   },
   common: {
+    // GYM-236 : boutons − et + du Stepper.
+    decrease: "Verringern",
+    increase: "Erhöhen",
     loading: "Wird geladen…",
     error: "Ein Fehler ist aufgetreten",
     empty: "Noch nichts anzuzeigen",
@@ -1377,7 +1380,6 @@ export default {
     activitySessions: "Einheiten",
     activityEmpty: "Keine Einheit in diesem Zeitraum gespeichert",
     vaultSubtitle: "Deine Bestwerte, Übung für Übung",
-    streakDaysActive: "aktive Tage",
     streakPersonalBest: "Persönlicher Rekord",
     streakLogToday: "Einheit eintragen",
     vaultEmptyHint: "Deine Rekorde erscheinen nach deinen ersten Sätzen mit Gewicht.",

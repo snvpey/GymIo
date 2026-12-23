@@ -10,6 +10,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { Stepper } from "@/components/Stepper";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -49,8 +50,8 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
   const [bodyView, setBodyView] = useState<BodyMapView>("front");
   // True while a finger is on the 3D body: the scroll pauses so the body can be handled.
   const bodyLocked = useBodyGestureLock((state) => state.locked);
-  const [sessionsPerWeek, setSessionsPerWeek] = useState("3");
-  const [averageDuration, setAverageDuration] = useState("45");
+  const [sessionsPerWeek, setSessionsPerWeek] = useState(3);
+  const [averageDuration, setAverageDuration] = useState(45);
   const [variety, setVariety] = useState<VarietyPreference>("HIGH");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<WorkoutBuilderResult | null>(null);
@@ -62,8 +63,8 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
     mutationFn: (seed: number) =>
       recommendationService.generateWorkoutBuilder({
         targetMuscleCodes: selectedMuscles,
-        sessionsPerWeek: Number(sessionsPerWeek),
-        averageSessionDurationMinutes: Number(averageDuration),
+        sessionsPerWeek,
+        averageSessionDurationMinutes: averageDuration,
         varietyPreference: variety,
         variationSeed: seed,
       }),
@@ -117,19 +118,26 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
       <FadeSlideIn index={1}>
         <Card>
           <Text style={[styles.label, { color: tokens.textSecondary, marginTop: 0 }]}>{t("builder.sessionsPerWeek")}</Text>
-          <TextInput
-            style={[styles.input, { color: tokens.textPrimary }]}
-            keyboardType="number-pad"
+          {/* GYM-236: chosen with − and + so the value always stays in range. */}
+          <Stepper
+            testID="builder-sessions-per-week"
             value={sessionsPerWeek}
-            onChangeText={setSessionsPerWeek}
+            onChange={setSessionsPerWeek}
+            min={1}
+            max={7}
+            accessibilityLabel={t("builder.sessionsPerWeek")}
           />
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           <Text style={[styles.label, { color: tokens.textSecondary }]}>{t("builder.averageDuration")}</Text>
-          <TextInput
-            style={[styles.input, { color: tokens.textPrimary }]}
-            keyboardType="number-pad"
+          <Stepper
+            testID="builder-average-duration"
             value={averageDuration}
-            onChangeText={setAverageDuration}
+            onChange={setAverageDuration}
+            min={15}
+            max={150}
+            step={5}
+            format={(n) => t("workouts.metaMinutes", { count: n })}
+            accessibilityLabel={t("builder.averageDuration")}
           />
         </Card>
       </FadeSlideIn>
@@ -160,9 +168,10 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
           disabled={generateMutation.isPending}
           accessibilityRole="button"
           accessibilityState={{ busy: generateMutation.isPending }}
-          style={({ pressed }) => [styles.generateButton, pressed && { opacity: 0.7 }]}>
-          <Ionicons name="sparkles" size={18} color={tokens.textPrimary} />
-          <Text style={[styles.generateLabel, { color: tokens.textPrimary }]}>
+          testID="builder-generate"
+          style={({ pressed }) => [styles.generateButton, { backgroundColor: tokens.accent }, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="sparkles" size={18} color={tokens.onAccent} />
+          <Text style={[styles.generateLabel, { color: tokens.onAccent }]}>
             {generateMutation.isPending ? t("builder.generatingTitle") : t("builder.submit")}
           </Text>
         </Pressable>
@@ -179,7 +188,7 @@ export function WorkoutBuilderScreen({ onBack, onCreated }: { onBack: () => void
       {result && (
         <ProgramProposal
           result={result}
-          averageDuration={Number(averageDuration) > 0 ? Number(averageDuration) : null}
+          averageDuration={averageDuration}
           regenerating={generateMutation.isPending}
           onRegenerate={onRegenerate}
           onSaved={onCreated}
@@ -525,7 +534,7 @@ const styles = StyleSheet.create({
   input: { fontSize: typography.body.fontSize, paddingVertical: spacing.sm },
   divider: { height: 1, marginVertical: spacing.sm },
   submitButton: { marginTop: spacing.lg },
-  generateButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 52, paddingHorizontal: spacing.lg },
+  generateButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 52, paddingHorizontal: spacing.lg, borderRadius: 18 },
   generateLabel: { fontSize: 17, fontWeight: "600" },
   generatingBody: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   resultsSection: { marginTop: spacing.lg },

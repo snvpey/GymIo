@@ -16,7 +16,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography, withAlpha } from "@/theme/tokens";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { EmptyState } from "@/components/EmptyState";
 import { DetailSkeleton } from "@/components/ScreenSkeletons";
@@ -580,8 +580,8 @@ function ExerciseDetailView({
               onPress={() => navigateToExercisePerformance(detail.id, exerciseDisplayName(detail.code, detail.name))}
               accessibilityRole="button"
               style={({ pressed }) => [styles.linkRow, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
-              <View style={[styles.linkRowIcon, { backgroundColor: tokens.surfaceSecondary }]}>
-                <Ionicons name="stats-chart-outline" size={16} color={tokens.textPrimary} />
+              <View style={[styles.linkRowIcon, { backgroundColor: withAlpha(tokens.chart, 0.16) }]}>
+                <Ionicons name="stats-chart-outline" size={16} color={tokens.chart} />
               </View>
               <Text style={{ color: tokens.textPrimary, ...typography.body, flex: 1 }}>{t("exercises.viewPerformanceShort")}</Text>
               <Ionicons name="chevron-forward" size={18} color={tokens.textTertiary} />

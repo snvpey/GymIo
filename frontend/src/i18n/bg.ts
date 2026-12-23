@@ -13,6 +13,9 @@ export default {
     settings: "Настройки",
   },
   common: {
+    // GYM-236 : boutons − et + du Stepper.
+    decrease: "Намали",
+    increase: "Увеличи",
     loading: "Зареждане…",
     error: "Възникна грешка",
     empty: "Засега няма какво да се покаже",
@@ -1377,7 +1380,6 @@ export default {
     activitySessions: "тренировки",
     activityEmpty: "Няма записани тренировки за този период",
     vaultSubtitle: "Най-добрите ти резултати, упражнение по упражнение",
-    streakDaysActive: "активни дни",
     streakPersonalBest: "Личен рекорд",
     streakLogToday: "Запиши тренировка",
     vaultEmptyHint: "Рекордите ти ще се появят след първите ти серии с тежест.",

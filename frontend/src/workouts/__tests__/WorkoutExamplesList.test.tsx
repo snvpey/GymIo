@@ -72,4 +72,14 @@ describe("WorkoutExamplesList", () => {
     expect(exampleInfoLine({ ...base, beginnerFriendly: false, estimatedDurationMinutes: 50 }, t)).toBe("50 min");
     expect(exampleInfoLine({ ...base, beginnerFriendly: false, estimatedDurationMinutes: 0 }, t)).toBeNull();
   });
+
+  it("gives a card without photo its theme color behind the icon (GYM-236)", () => {
+    const { getByTestId, client, unmount } = renderList();
+    const example = examplesByTheme()[0].examples[0];
+    const placeholder = getByTestId(`example-card-placeholder-${example.key}`);
+    const style = Array.isArray(placeholder.props.style) ? Object.assign({}, ...placeholder.props.style) : placeholder.props.style;
+    expect(style.backgroundColor).toMatch(/^#[0-9A-F]{8}$/);
+    unmount();
+    client.clear();
+  });
 });

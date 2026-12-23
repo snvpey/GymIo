@@ -13,6 +13,9 @@ export default {
     settings: "Settings",
   },
   common: {
+    // GYM-236 : boutons − et + du Stepper.
+    decrease: "Decrease",
+    increase: "Increase",
     loading: "Loading…",
     error: "Something went wrong",
     empty: "Nothing to show yet",
@@ -1377,7 +1380,6 @@ export default {
     activitySessions: "workouts",
     activityEmpty: "No workouts saved for this period",
     vaultSubtitle: "Your best scores, exercise by exercise",
-    streakDaysActive: "active days",
     streakPersonalBest: "Personal best",
     streakLogToday: "Log a workout",
     vaultEmptyHint: "Your records will show up after your first weighted sets.",

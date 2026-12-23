@@ -108,7 +108,7 @@ export function ExerciseHistorySummary({ exerciseId }: { exerciseId: string }) {
           {index > 0 && <RowDivider />}
           <View style={[styles.row, styles.recordRow]}>
             <Text style={{ color: tokens.textPrimary, ...typography.callout, flex: 1 }}>{line.label}</Text>
-            <Text style={{ color: tokens.highlight, ...typography.callout, fontWeight: "600" }}>{line.value}</Text>
+            <Text style={{ color: tokens.positive, ...typography.callout, fontWeight: "600" }}>{line.value}</Text>
           </View>
         </View>
       ))}

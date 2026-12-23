@@ -13,6 +13,9 @@ export default {
     settings: "Réglages",
   },
   common: {
+    // GYM-236 : boutons − et + du Stepper.
+    decrease: "Diminuer",
+    increase: "Augmenter",
     loading: "Chargement…",
     error: "Une erreur est survenue",
     empty: "Rien à afficher pour le moment",
@@ -1381,7 +1384,6 @@ export default {
     activitySessions: "séances",
     activityEmpty: "Aucune séance enregistrée sur cette période",
     vaultSubtitle: "Tes meilleurs scores, exercice par exercice",
-    streakDaysActive: "jours actifs",
     streakPersonalBest: "Record personnel",
     streakLogToday: "Enregistrer une séance",
     vaultEmptyHint: "Tes records apparaîtront après tes premières séries avec charge.",

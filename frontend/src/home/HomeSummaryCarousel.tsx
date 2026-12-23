@@ -179,12 +179,12 @@ export function HomeSummaryCarousel({ currentStreak, longestStreak }: { currentS
       testID="home-card-streak"
       width={cardWidth}
       icon="flame"
-      iconColor={rowIconColor(4)}
+      iconColor={tokens.positive}
       title={t("home.streakTitle")}>
       {currentStreak > 0 ? (
         <>
           <View style={styles.figureValue}>
-            <CountUpNumber testID="home-streak-count" value={currentStreak} style={{ color: tokens.textPrimary, ...typography.keyFigure }} />
+            <CountUpNumber testID="home-streak-count" value={currentStreak} style={{ color: tokens.positive, ...typography.keyFigure }} />
             <Text style={[styles.body, { color: tokens.textSecondary }]}>{t("home.streakDaysActive", { count: currentStreak })}</Text>
           </View>
         </>

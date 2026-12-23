@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
+import { AnimatedFill } from "@/components/motion/AnimatedFill";
 import { sessionService } from "@/services/sessionService";
 import { socialService } from "@/services/socialService";
 import { userService } from "@/services/userService";
@@ -152,11 +153,10 @@ export function GettingStartedCard() {
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: total, now: checklist.doneCount }}>
           {START_STEPS.map((step) => (
-            <View
-              key={step}
-              testID={`getting-started-segment-${step}`}
-              style={[styles.segment, { backgroundColor: checklist.done[step] ? tokens.positive : tokens.surfaceSecondary }]}
-            />
+            <View key={step} testID={`getting-started-segment-${step}`} style={[styles.segment, { backgroundColor: tokens.surfaceSecondary }]}>
+              {/* GYM-236: a done segment fills up instead of switching color at once. */}
+              <AnimatedFill testID={`getting-started-segment-fill-${step}`} ratio={checklist.done[step] ? 1 : 0} color={tokens.positive} />
+            </View>
           ))}
         </View>
         <Text testID="getting-started-progress" style={[styles.progressText, { color: tokens.textSecondary }]}>
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   closeButton: { minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" },
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   segments: { flex: 1, flexDirection: "row", gap: 4 },
-  segment: { flex: 1, height: 6, borderRadius: radius.pill },
+  segment: { flex: 1, height: 6, borderRadius: radius.pill, overflow: "hidden" },
   progressText: { ...typography.caption, fontVariant: ["tabular-nums"] },
   steps: { gap: 2 },
   stepBlock: { gap: spacing.xs },
