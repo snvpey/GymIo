@@ -71,7 +71,7 @@ function TermsStep({ outdated }: { outdated: boolean }) {
         <View style={[styles.textCard, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
           {["terms.summaryData", "terms.summaryRights", "terms.summaryMedical"].map((key) => (
             <View key={key} style={styles.summaryRow}>
-              <Ionicons name="checkmark-circle-outline" size={18} color={tokens.textPrimary} />
+              <Ionicons name="checkmark-circle" size={18} color={tokens.positive} />
               <Text style={{ color: tokens.textPrimary, ...typography.callout, flex: 1 }}>{t(key)}</Text>
             </View>
           ))}
@@ -108,6 +108,7 @@ function TermsStep({ outdated }: { outdated: boolean }) {
           label={t("terms.continueButton")}
           onPress={() => acceptMutation.mutate()}
           disabled={!checked || acceptMutation.isPending}
+          loading={acceptMutation.isPending}
         />
       </View>
     </View>

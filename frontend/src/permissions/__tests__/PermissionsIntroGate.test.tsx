@@ -20,6 +20,7 @@ jest.mock("@/permissions/permissionsIntro", () => ({
 
 import { loadPermissionsIntroState, requestAllPermissions, skipPermissionsIntro } from "@/permissions/permissionsIntro";
 import { PermissionsIntroGate } from "../PermissionsIntroGate";
+import { APPLE_HEALTH_PINK } from "@/theme/fixedColors";
 
 const load = jest.mocked(loadPermissionsIntroState);
 
@@ -66,5 +67,17 @@ describe("PermissionsIntroGate", () => {
 
     expect(await findByText("App")).toBeTruthy();
     await waitFor(() => expect(queryByTestId("permissions-intro")).toBeNull());
+  });
+
+  it("draws each access on its own colored tile, Santé in Apple Health pink (GYM-239)", async () => {
+    load.mockResolvedValue({ done: false, health: "skipped", photos: "skipped", camera: "skipped" });
+    const screen = renderGate();
+    const color = async (key: string) => {
+      const tile = await screen.findByTestId(`permission-tile-${key}`);
+      const style = Array.isArray(tile.props.style) ? Object.assign({}, ...tile.props.style) : tile.props.style;
+      return style.backgroundColor;
+    };
+    expect(await color("health")).toBe(APPLE_HEALTH_PINK);
+    expect(await color("photos")).not.toBe(await color("camera"));
   });
 });
