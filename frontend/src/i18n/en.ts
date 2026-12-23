@@ -1128,6 +1128,8 @@ export default {
     finishedTitle: "Well done!",
     finishedSubtitle: "You finished {{name}}.",
     finishedDone: "Continue",
+    // GYM-237 : ligne du récap quand un record tombe.
+    newRecord: "New record: {{name}}",
     photo: {
       title: "A photo to remember this session?",
       subtitle: "It goes with your session in your recap and, if you share the session, in your followers' feed.",

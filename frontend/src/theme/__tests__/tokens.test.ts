@@ -1,6 +1,6 @@
 // GYM-156: the Débutant theme keeps the dark mode's backgrounds and texts, with a short vivid palette
 // that stays readable (WCAG AA: 4.5:1 for text, 3:1 for components).
-import { beginnerTheme, contrastRatio, darkTheme, lightTheme, resolveTheme } from "../tokens";
+import { beginnerTheme, contrastRatio, darkTheme, lightTheme, resolveTheme, withAlpha } from "../tokens";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -140,5 +140,18 @@ describe("categorical palette (GYM-229)", () => {
     const custom = buildTheme({ background: "#101820", accent: "#FEE715" });
     expect(custom.categorical).toHaveLength(6);
     for (const color of custom.categorical) expect(contrastRatio(color, custom.surface)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("withAlpha (GYM-237)", () => {
+  it("adds the opacity as two hex digits", () => {
+    expect(withAlpha("#23845B", 0x22 / 255)).toBe("#23845B22");
+    expect(withAlpha("#fff", 1)).toBe("#FFFFFFFF");
+    expect(withAlpha("#000000", 0)).toBe("#00000000");
+  });
+
+  it("replaces an alpha already there and leaves a non-hex value unchanged", () => {
+    expect(withAlpha("#23845B80", 0.5)).toBe("#23845B80");
+    expect(withAlpha("rgba(0,0,0,0.5)", 0.2)).toBe("rgba(0,0,0,0.5)");
   });
 });

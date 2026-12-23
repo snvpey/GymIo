@@ -75,6 +75,18 @@ function toHex([r, g, b]: [number, number, number]): string {
   return `#${[r, g, b].map((c) => Math.round(Math.min(255, Math.max(0, c))).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 }
 
+/**
+ * GYM-237: `color` with an opacity of `alpha` (0..1), as "#RRGGBBAA". Replaces the two hex digits
+ * once glued by hand after a color (`${color}22`), which broke on a color that was not "#RRGGBB".
+ * A value that is not a hex color is returned unchanged.
+ */
+export function withAlpha(color: string, alpha: number): string {
+  const rgb = parseHex(color);
+  if (!rgb) return color;
+  const a = Math.round(Math.min(1, Math.max(0, alpha)) * 255).toString(16).padStart(2, "0").toUpperCase();
+  return `${toHex(rgb)}${a}`;
+}
+
 /** Mixes two colors, t = 0 gives `a`, t = 1 gives `b`. */
 export function mix(a: string, b: string, t: number): string {
   const ca = parseHex(a) ?? [0, 0, 0];

@@ -1128,6 +1128,8 @@ export default {
     finishedTitle: "Harika!",
     finishedSubtitle: "{{name}} antrenmanını bitirdin.",
     finishedDone: "Devam",
+    // GYM-237 : ligne du récap quand un record tombe.
+    newRecord: "Yeni rekor: {{name}}",
     photo: {
       title: "Bu anı saklamak için bir fotoğraf?",
       subtitle: "Antrenmanına özetinde eşlik eder ve antrenmanı paylaşırsan takipçilerinin akışında görünür.",
