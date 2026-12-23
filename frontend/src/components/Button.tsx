@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SwitchLoader } from "./motion/SwitchLoader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
@@ -18,9 +19,12 @@ export function Button({
   compact,
   style,
   testID,
+  icon,
 }: {
   testID?: string;
   label: string;
+  /** GYM-238: optional icon before the label. */
+  icon?: React.ComponentProps<typeof Ionicons>["name"];
   onPress: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
@@ -79,9 +83,12 @@ export function Button({
         // Shared loading motion of every button (kokonutui switch-button: sun folding into a moon).
         <SwitchLoader color={textColor} background={variant === "plain" ? tokens.background : backgroundColor} />
       ) : (
-        <Text style={[styles.label, compact && styles.compactLabel, { color: textColor }]} numberOfLines={2}>
-          {label}
-        </Text>
+        <View style={styles.content}>
+          {icon && <Ionicons name={icon} size={compact ? 16 : 18} color={textColor} />}
+          <Text style={[styles.label, compact && styles.compactLabel, { color: textColor }]} numberOfLines={2}>
+            {label}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -115,6 +122,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
+  content: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
   pressed: {
     opacity: 0.85,
   },

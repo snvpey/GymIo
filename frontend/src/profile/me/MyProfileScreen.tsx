@@ -149,8 +149,8 @@ export function MyProfileScreen() {
             {profile && !profile.avatarUrl && (
               <View
                 testID="my-profile-add-photo"
-                style={[styles.addBadge, { backgroundColor: tokens.textPrimary, borderColor: tokens.groupedBackground }]}>
-                <Ionicons name="add" size={18} color={tokens.groupedBackground} />
+                style={[styles.addBadge, { backgroundColor: tokens.accent, borderColor: tokens.groupedBackground }]}>
+                <Ionicons name="add" size={18} color={tokens.onAccent} />
               </View>
             )}
           </Pressable>
@@ -253,7 +253,7 @@ export function MyProfileScreen() {
           <Button
             testID="my-profile-first-session"
             compact
-            variant="secondary"
+            icon="barbell"
             label={t("profileDashboard.firstSession")}
             onPress={() => navigation.navigate("Workouts")}
           />

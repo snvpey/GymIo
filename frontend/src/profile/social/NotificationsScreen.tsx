@@ -10,7 +10,7 @@ import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { useTheme } from "@/theme/ThemeProvider";
-import { spacing, typography } from "@/theme/tokens";
+import { ThemeTokens, spacing, typography } from "@/theme/tokens";
 import {
   ActivityNotification,
   ActivityNotificationType,
@@ -26,6 +26,23 @@ const TYPE_ICON: Record<ActivityNotificationType, React.ComponentProps<typeof Io
   KUDOS: "flame-outline",
   COMMENT: "chatbubble-outline",
 };
+
+/**
+ * GYM-238: color of each notification type's icon (categorical palette; the Bravo flame in
+ * positive like the Bravo itself). Never red or orange: kept for muscle states and destructive actions.
+ */
+export function notificationTypeColor(type: ActivityNotificationType, tokens: ThemeTokens): string {
+  switch (type) {
+    case "FOLLOWED":
+      return tokens.categorical[0];
+    case "FOLLOW_REQUEST":
+      return tokens.categorical[1];
+    case "KUDOS":
+      return tokens.positive;
+    default:
+      return tokens.categorical[3];
+  }
+}
 
 /** i18n key of the sentence of a notification ("{{username}} te suit"). */
 export function notificationTextKey(type: ActivityNotificationType): string {
@@ -87,7 +104,13 @@ export function NotificationsScreen() {
         />
       )}
       {listQuery.isSuccess && items.length === 0 && (
-        <InlineEmptyState icon="notifications-outline" message={t("notifications.empty")} />
+        <InlineEmptyState
+          testID="notifications-empty"
+          icon="notifications-outline"
+          message={t("notifications.empty")}
+          actionLabel={t("myProfile.findAccounts")}
+          onAction={() => navigation.navigate("UserSearch")}
+        />
       )}
       <FlatList
         data={items}
@@ -117,7 +140,7 @@ export function NotificationsScreen() {
                 </Text>
               )}
               <View style={styles.meta}>
-                <Ionicons name={TYPE_ICON[item.type]} size={13} color={tokens.textSecondary} />
+                <Ionicons testID={`notification-${index}-icon`} name={TYPE_ICON[item.type]} size={13} color={notificationTypeColor(item.type, tokens)} />
                 <Text style={{ color: tokens.textSecondary, ...typography.footnote }}>
                   {formatDate(item.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                 </Text>
@@ -127,7 +150,7 @@ export function NotificationsScreen() {
               <View
                 testID={`notification-${index}-unread`}
                 accessibilityLabel={t("notifications.unread")}
-                style={[styles.dot, { backgroundColor: tokens.accent }]}
+                style={[styles.dot, { backgroundColor: tokens.chart }]}
               />
             )}
           </Pressable>

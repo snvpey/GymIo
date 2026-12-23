@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -11,6 +11,8 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { showAlert } from "@/utils/alert";
+import { lightImpact } from "@/components/motion/haptics";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ApiError } from "@/services/apiClient";
 import {
   CONVERSATIONS_KEY,
@@ -52,9 +54,18 @@ export function ConversationScreen() {
     refetchInterval: REFRESH_MS,
   });
   const conversation = conversationQuery.data?.conversation;
+  // GYM-238: the messages already there when the screen opens appear as is; new ones pop in.
+  const initialIds = useRef(new Set<string>());
+  const seeded = useRef(false);
+  if (!seeded.current && conversationQuery.data) {
+    for (const message of conversationQuery.data.messages) initialIds.current.add(message.id);
+    seeded.current = true;
+  }
   const sendMutation = useMutation({
     mutationFn: (body: string) => messageService.send(conversationId, body),
     onSuccess: () => {
+      // GYM-238: light tap when the message is sent.
+      lightImpact();
       setDraft("");
       queryClient.invalidateQueries({ queryKey });
     },
@@ -128,6 +139,7 @@ export function ConversationScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
         renderItem={({ item }) => (
+          <MessageAppear animate={!initialIds.current.has(item.id)}>
           <Pressable
             testID={`message-${item.id}`}
             onLongPress={() => openActions(item)}
@@ -140,6 +152,7 @@ export function ConversationScreen() {
             ]}>
             <Text style={{ color: item.mine ? tokens.onAccent : tokens.textPrimary, ...typography.body }}>{item.body}</Text>
           </Pressable>
+          </MessageAppear>
         )}
       />
       {conversation && !conversation.canSend && (
@@ -171,6 +184,24 @@ export function ConversationScreen() {
         </View>
       )}
     </KeyboardAvoidingView>
+  );
+}
+
+/** GYM-238: a new bubble fades and rises in (shown at once with Réduire les animations). */
+function MessageAppear({ animate, children }: { animate: boolean; children: React.ReactNode }) {
+  const reducedMotion = useReducedMotion();
+  const play = animate && !reducedMotion;
+  const progress = useRef(new Animated.Value(play ? 0 : 1)).current;
+  useEffect(() => {
+    if (!play) return;
+    Animated.spring(progress, { toValue: 1, damping: 14, stiffness: 220, useNativeDriver: true }).start();
+  }, [play, progress]);
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
+  return (
+    <Animated.View testID={animate ? "message-appear-new" : undefined} style={{ opacity: progress, transform: [{ translateY }, { scale }] }}>
+      {children}
+    </Animated.View>
   );
 }
 

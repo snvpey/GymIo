@@ -114,7 +114,9 @@ describe("PostComposerScreen", () => {
         visibility: "FOLLOWERS",
       }),
     );
-    await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
+    // GYM-238: a short confirmation shows first, then the composer closes.
+    expect(mockGoBack).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalled(), { timeout: 3000 });
   });
 
   it("offers the public visibility only with a public profile", async () => {

@@ -24,7 +24,8 @@ jest.mock("@/services/notificationService", () => ({
 }));
 
 import { notificationService } from "@/services/notificationService";
-import { NotificationsScreen } from "../NotificationsScreen";
+import { NotificationsScreen, notificationTypeColor } from "../NotificationsScreen";
+import { lightTheme } from "@/theme/tokens";
 
 const list = notificationService.list as jest.Mock;
 
@@ -76,5 +77,17 @@ describe("NotificationsScreen (GYM-200)", () => {
     const screen = renderScreen();
 
     expect(await screen.findByText(fr.notifications.empty)).toBeTruthy();
+    // GYM-238: the empty list offers to find accounts.
+    fireEvent.press(screen.getByTestId("notifications-empty-action"));
+    expect(mockNavigate).toHaveBeenCalledWith("UserSearch");
+  });
+});
+
+describe("notificationTypeColor (GYM-238)", () => {
+  it("gives each type its own color, the Bravo in positive, never the accent", () => {
+    const colors = (["FOLLOWED", "FOLLOW_REQUEST", "KUDOS", "COMMENT"] as const).map((type) => notificationTypeColor(type, lightTheme));
+    expect(new Set(colors).size).toBe(4);
+    expect(notificationTypeColor("KUDOS", lightTheme)).toBe(lightTheme.positive);
+    expect(colors).not.toContain(lightTheme.accent);
   });
 });

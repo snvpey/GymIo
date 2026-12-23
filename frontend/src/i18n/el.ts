@@ -577,6 +577,9 @@ export default {
     myPosts: "Οι αναρτήσεις μου",
     publishAction: "Δημοσίευση",
     myPostsEmpty: "Δεν έχεις δημοσιεύσει τίποτα ακόμη.",
+    // GYM-238 : invitation de l'onglet Posts vide et annonce après publication.
+    writeFirstNote: "Γράψε την πρώτη σου σημείωση",
+    publishedAnnouncement: "Δημοσιεύτηκε",
     // GYM-222
     repost: "Αναδημοσίευση",
     reposted: "Αναδημοσιεύτηκε",
