@@ -40,7 +40,7 @@ const ALL_EXAMPLE_CODES = Array.from(new Set(WORKOUT_EXAMPLES.flatMap((example) 
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
-const THEME_ICONS: Record<ExampleTheme, IconName> = {
+export const THEME_ICONS: Record<ExampleTheme, IconName> = {
   start: "rocket-outline",
   gym: "barbell-outline",
   core: "grid-outline",
@@ -54,31 +54,11 @@ const THEME_ICONS: Record<ExampleTheme, IconName> = {
  * the theme's vertical list, where tapping a row unfolds its exercises, and a card opens that list
  * with its workout unfolded.
  */
-export function WorkoutExamplesList({
-  firstTime,
-  contentPaddingBottom,
-  onScroll,
-  onAdded,
-}: {
-  /** No workout yet: the list leads with "start here" instead of the neutral intro. */
-  firstTime: boolean;
-  contentPaddingBottom: number;
-  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  onAdded: () => void;
-}) {
-  const { t } = useTranslation();
-  const { tokens } = useTheme();
-  const groups = useMemo(() => examplesByTheme(examplesInDisplayOrder()), []);
-  const [open, setOpen] = useState<{ theme: ExampleTheme; example: string | null } | null>(null);
-  // Kept here so a workout added from its card still shows as added in the theme's list.
-  const [addedKeys, setAddedKeys] = useState<ReadonlySet<string>>(new Set());
-  const markAdded = (key: string) => {
-    setAddedKeys((current) => new Set(current).add(key));
-    onAdded();
-  };
-
-  // One request for every example's exercises: names and thumbnails when a row unfolds, and the
-  // ids needed to create the workout without a second round trip.
+/**
+ * GYM-242: the exercises of every example in one request (names, thumbnails and the ids needed to
+ * create the workout). Same query as the list, so Home and Workouts share the cache.
+ */
+export function useExampleExercises() {
   const exercisesQuery = useQuery({
     queryKey: ["workout-examples-exercises"],
     queryFn: () => exerciseService.getByCodes(ALL_EXAMPLE_CODES),
@@ -88,6 +68,43 @@ export function WorkoutExamplesList({
     () => new Map((exercisesQuery.data ?? []).map((exercise) => [exercise.code, exercise])),
     [exercisesQuery.data],
   );
+  return { byCode, isLoading: exercisesQuery.isLoading };
+}
+
+export function WorkoutExamplesList({
+  firstTime,
+  contentPaddingBottom,
+  onScroll,
+  onAdded,
+  openExample,
+}: {
+  /** No workout yet: the list leads with "start here" instead of the neutral intro. */
+  firstTime: boolean;
+  contentPaddingBottom: number;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onAdded: () => void;
+  /** GYM-242: a workout to show unfolded in its theme's list (opened from Home); a new object each time. */
+  openExample?: { key: string } | null;
+}) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const groups = useMemo(() => examplesByTheme(examplesInDisplayOrder()), []);
+  const [open, setOpen] = useState<{ theme: ExampleTheme; example: string | null } | null>(null);
+  useEffect(() => {
+    if (!openExample) return;
+    const example = WORKOUT_EXAMPLES.find((e) => e.key === openExample.key);
+    if (example) setOpen({ theme: example.theme, example: example.key });
+  }, [openExample]);
+  // Kept here so a workout added from its card still shows as added in the theme's list.
+  const [addedKeys, setAddedKeys] = useState<ReadonlySet<string>>(new Set());
+  const markAdded = (key: string) => {
+    setAddedKeys((current) => new Set(current).add(key));
+    onAdded();
+  };
+
+  // One request for every example's exercises: names and thumbnails when a row unfolds, and the
+  // ids needed to create the workout without a second round trip.
+  const { byCode, isLoading: resolvingExercises } = useExampleExercises();
 
   const openGroup = open ? groups.find((group) => group.theme === open.theme) : undefined;
   if (open && openGroup) {
@@ -118,7 +135,7 @@ export function WorkoutExamplesList({
             <ExampleRow
               example={item}
               byCode={byCode}
-              resolving={exercisesQuery.isLoading}
+              resolving={resolvingExercises}
               initiallyExpanded={item.key === open.example}
               added={addedKeys.has(item.key)}
               onAdded={() => markAdded(item.key)}
@@ -254,7 +271,7 @@ function AddExampleButton({
   );
 }
 
-function ExampleCard({
+export function ExampleCard({
   example,
   byCode,
   themeIcon,

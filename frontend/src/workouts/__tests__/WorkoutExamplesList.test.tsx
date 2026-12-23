@@ -82,4 +82,20 @@ describe("WorkoutExamplesList", () => {
     unmount();
     client.clear();
   });
+
+  it("opens a workout asked from Home unfolded in its theme (GYM-242)", () => {
+    const example = examplesByTheme()[1].examples[0];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const screen = render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <WorkoutExamplesList firstTime={false} contentPaddingBottom={0} onAdded={jest.fn()} openExample={{ key: example.key }} />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId(`examples-theme-${example.theme}`)).toBeTruthy();
+    expect(screen.getByTestId(`example-exercises-${example.key}`)).toBeTruthy();
+    screen.unmount();
+    client.clear();
+  });
 });

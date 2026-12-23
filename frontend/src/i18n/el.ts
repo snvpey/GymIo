@@ -1408,6 +1408,9 @@ export default {
     startHintGoal: "Πόσες προπονήσεις την εβδομάδα;",
     startHintWeight: "Ορατό μόνο σε σένα.",
     startSkip: "Προτιμώ όχι",
+    // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
+    popularWorkoutsTitle: "Δημοφιλή έτοιμα workouts",
+    popularWorkoutsSubtitle: "Πλήρεις προπονήσεις, έτοιμες να ξεκινήσουν.",
   },
   muscleNames: {
     UPPER_BODY: "Άνω μέρος σώματος",

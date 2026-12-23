@@ -1408,6 +1408,9 @@ export default {
     startHintGoal: "Haftada kaç antrenman?",
     startHintWeight: "Yalnızca sen görebilirsin.",
     startSkip: "İstemiyorum",
+    // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
+    popularWorkoutsTitle: "Popüler hazır workoutlar",
+    popularWorkoutsSubtitle: "Başlamaya hazır, eksiksiz antrenmanlar.",
   },
   muscleNames: {
     UPPER_BODY: "Üst vücut",

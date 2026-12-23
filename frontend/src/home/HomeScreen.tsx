@@ -25,6 +25,7 @@ import { AnimatedFill } from "@/components/motion/AnimatedFill";
 import { HomeFeedSection } from "./HomeFeedSection";
 import { HomeHeaderActions } from "./HomeHeaderActions";
 import { HomeSummaryCarousel } from "./HomeSummaryCarousel";
+import { HomePopularWorkouts } from "./HomePopularWorkouts";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const ACTIVITY_WEEKS = 7;
@@ -153,6 +154,11 @@ export function HomeScreen() {
         {/* GYM-226: week summary, weekly goal and streak, swiped sideways like Strava's home. */}
         <FadeSlideIn index={1}>
           <HomeSummaryCarousel currentStreak={currentStreak} longestStreak={longestStreak} />
+        </FadeSlideIn>
+
+        {/* GYM-242: ready-made workouts to start from, between the carousel and the data blocks. */}
+        <FadeSlideIn index={2}>
+          <HomePopularWorkouts />
         </FadeSlideIn>
 
         <FadeSlideIn index={2}>

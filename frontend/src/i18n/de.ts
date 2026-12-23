@@ -1408,6 +1408,9 @@ export default {
     startHintGoal: "Wie viele Einheiten pro Woche?",
     startHintWeight: "Nur für dich sichtbar.",
     startSkip: "Lieber nicht",
+    // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
+    popularWorkoutsTitle: "Beliebte fertige Workouts",
+    popularWorkoutsSubtitle: "Komplette Einheiten, bereit zum Start.",
   },
   muscleNames: {
     UPPER_BODY: "Oberkörper",

@@ -1412,6 +1412,9 @@ export default {
     startHintGoal: "Combien de séances par semaine ?",
     startHintWeight: "Visible par toi seulement.",
     startSkip: "Je préfère pas",
+    // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
+    popularWorkoutsTitle: "Workouts tout prêts populaires",
+    popularWorkoutsSubtitle: "Des séances complètes, prêtes à lancer.",
   },
   // GYM-188: catalog muscle names by muscle code. In French the backend names are shown (catalogNames.ts).
   muscleNames: {

@@ -61,6 +61,8 @@ export function WorkoutsScreen() {
   const [mode, setMode] = useState<Mode>("list");
   const [listTab, setListTab] = useState<WorkoutsSection>("mine");
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null);
+  // GYM-242: a ready-made workout opened from Home's carousel, shown unfolded in "Tout prêts".
+  const [openExample, setOpenExample] = useState<{ key: string } | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [startAnimationVisible, setStartAnimationVisible] = useState(false);
@@ -105,12 +107,14 @@ export function WorkoutsScreen() {
       if (section) {
         setMode("list");
         setListTab(section);
+        const exampleKey = route.params?.exampleKey as string | undefined;
+        if (exampleKey) setOpenExample({ key: exampleKey });
       } else if (intent === "create") {
         startWorkoutForm();
       } else if (intent === "builder") {
         setMode("builder");
       }
-      navigation.setParams({ intent: undefined } as never);
+      navigation.setParams({ intent: undefined, exampleKey: undefined } as never);
     }
   }, [route.params, navigation]);
 
@@ -354,6 +358,7 @@ export function WorkoutsScreen() {
               contentPaddingBottom={listBottomPadding}
               onScroll={onHeaderScroll}
               onAdded={() => undefined}
+              openExample={openExample}
             />
           )}
         </TabSwitchTransition>
