@@ -1411,6 +1411,13 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Популярни готови тренировки",
     popularWorkoutsSubtitle: "Пълни тренировки, готови за старт.",
+    // GYM-241 : fête de la première séance dans le fil.
+    firstSessionTitle: "Браво за първата ти тренировка!",
+    firstSessionAchievement: "Първото ти постижение е отключено.",
+    firstSessionBody: "Началото на една хубава серия.",
+    firstSessionSee: "Виж",
+    firstSessionFriends: "Браво! Намери приятели, които да те вдъхновяват.",
+    firstSessionFriendsAction: "Намери приятели",
   },
   muscleNames: {
     UPPER_BODY: "Горна част на тялото",

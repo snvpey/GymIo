@@ -14,6 +14,7 @@ import { muscleService } from "@/services/muscleService";
 import { FEED_PAGE_SIZE, HomeFeedItem, socialService } from "@/services/socialService";
 import { FeedCard } from "@/profile/social/FeedCard";
 import { ArticleCard, NoteCard } from "@/profile/posts/PostCards";
+import { FirstSessionCelebration } from "./FirstSessionCelebration";
 
 export const HOME_FEED_KEY = ["social", "home-feed"] as const;
 
@@ -44,6 +45,9 @@ export function HomeFeedSection() {
   });
   const musclesQuery = useQuery({ queryKey: ["muscles"], queryFn: muscleService.listAll, enabled: !!expandedId });
   const items = feedQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  // GYM-241: the celebration goes under the user's own session (their first one, see the component).
+  const ownSessionKey = items.find((item) => item.kind === "SESSION" && item.session.mine);
+  const celebrationAfter = ownSessionKey ? homeFeedKey(ownSessionKey) : null;
 
   const openInProfileTab = (screen: string, params: Record<string, unknown>) =>
     navigation.navigate("Profile", { screen, params, initial: false });
@@ -75,7 +79,7 @@ export function HomeFeedSection() {
       {items.map((item) => {
         const key = homeFeedKey(item);
         if (item.kind === "SESSION") {
-          return (
+          const feedCard = (
             <FeedCard
               key={key}
               item={item.session}
@@ -85,6 +89,13 @@ export function HomeFeedSection() {
               onOpenComments={() => openInProfileTab("SessionComments", { sessionId: item.session.sessionId })}
               muscles={musclesQuery.data}
             />
+          );
+          if (key !== celebrationAfter) return feedCard;
+          return (
+            <View key={key} style={styles.repost}>
+              {feedCard}
+              <FirstSessionCelebration />
+            </View>
           );
         }
         const Card = item.post.type === "ARTICLE" ? ArticleCard : NoteCard;

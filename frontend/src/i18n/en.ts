@@ -1411,6 +1411,13 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Popular ready-made workouts",
     popularWorkoutsSubtitle: "Complete sessions, ready to start.",
+    // GYM-241 : fête de la première séance dans le fil.
+    firstSessionTitle: "Well done on your first session!",
+    firstSessionAchievement: "Your first achievement is unlocked.",
+    firstSessionBody: "The start of a great streak.",
+    firstSessionSee: "View",
+    firstSessionFriends: "Nice work! Find friends to inspire you.",
+    firstSessionFriendsAction: "Find friends",
   },
   muscleNames: {
     UPPER_BODY: "Upper body",

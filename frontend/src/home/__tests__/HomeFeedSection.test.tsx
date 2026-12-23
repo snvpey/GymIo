@@ -24,6 +24,10 @@ jest.mock("@/profile/social/FeedCard", () => {
   const { Text } = jest.requireActual("react-native");
   return { FeedCard: ({ item }: { item: { workoutName: string } }) => <Text>{`séance ${item.workoutName}`}</Text> };
 });
+jest.mock("../FirstSessionCelebration", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { FirstSessionCelebration: () => <Text>fête</Text> };
+});
 jest.mock("@/services/socialService", () => ({
   ...jest.requireActual("@/services/socialService"),
   socialService: { getHomeFeed: jest.fn() },
@@ -146,5 +150,25 @@ describe("HomeFeedSection (GYM-201)", () => {
       params: { username: "Chloe" },
       initial: false,
     });
+  });
+
+  it("puts the first-session celebration under the user's own session only (GYM-241)", async () => {
+    getHomeFeed.mockResolvedValueOnce({
+      items: [
+        { kind: "SESSION", at: "2026-12-20T12:00:00Z", session: { sessionId: "o1", workoutName: "Autre", mine: false } as never, post: null },
+        { kind: "SESSION", at: "2026-12-20T11:00:00Z", session: { sessionId: "m1", workoutName: "Moi", mine: true } as never, post: null },
+      ],
+      nextBefore: null,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const screen = render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <HomeFeedSection />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("séance Moi")).toBeTruthy();
+    expect(screen.getAllByText("fête")).toHaveLength(1);
   });
 });

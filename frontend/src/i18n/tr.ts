@@ -1411,6 +1411,13 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Popüler hazır workoutlar",
     popularWorkoutsSubtitle: "Başlamaya hazır, eksiksiz antrenmanlar.",
+    // GYM-241 : fête de la première séance dans le fil.
+    firstSessionTitle: "İlk antrenmanın için tebrikler!",
+    firstSessionAchievement: "İlk başarın açıldı.",
+    firstSessionBody: "Güzel bir serinin başlangıcı.",
+    firstSessionSee: "Gör",
+    firstSessionFriends: "Harika! Sana ilham verecek arkadaşlar bul.",
+    firstSessionFriendsAction: "Arkadaş bul",
   },
   muscleNames: {
     UPPER_BODY: "Üst vücut",
