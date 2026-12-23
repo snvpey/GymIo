@@ -577,6 +577,9 @@ export default {
     myPosts: "Meine Beiträge",
     publishAction: "Veröffentlichen",
     myPostsEmpty: "Du hast noch nichts veröffentlicht.",
+    // GYM-238 : invitation de l'onglet Posts vide et annonce après publication.
+    writeFirstNote: "Schreib deine erste Notiz",
+    publishedAnnouncement: "Veröffentlicht",
     // GYM-222
     repost: "Erneut teilen",
     reposted: "Erneut geteilt",

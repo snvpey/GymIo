@@ -577,6 +577,9 @@ export default {
     myPosts: "Моите публикации",
     publishAction: "Публикувай",
     myPostsEmpty: "Все още не си публикувал нищо.",
+    // GYM-238 : invitation de l'onglet Posts vide et annonce après publication.
+    writeFirstNote: "Напиши първата си бележка",
+    publishedAnnouncement: "Публикувано",
     // GYM-222
     repost: "Сподели отново",
     reposted: "Споделено отново",

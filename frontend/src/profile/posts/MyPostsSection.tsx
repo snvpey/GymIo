@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/Button";
+import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
@@ -36,7 +37,7 @@ export function MyPostsSection({ username }: { username: string }) {
         <Button
           testID="my-posts-publish"
           compact
-          variant="primary"
+          variant="secondary"
           label={t("posts.publishAction")}
           onPress={() => navigation.navigate("PostComposer")}
         />
@@ -47,9 +48,14 @@ export function MyPostsSection({ username }: { username: string }) {
           <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("common.loadError")}</Text>
         )}
         {postsQuery.isSuccess && posts.length === 0 && (
-          <Text testID="my-posts-empty" style={{ color: tokens.textSecondary, ...typography.callout }}>
-            {t("posts.myPostsEmpty")}
-          </Text>
+          // GYM-238: an invitation with its action instead of a bare sentence.
+          <InlineEmptyState
+            testID="my-posts-empty"
+            icon="create-outline"
+            message={t("posts.myPostsEmpty")}
+            actionLabel={t("posts.writeFirstNote")}
+            onAction={() => navigation.navigate("PostComposer")}
+          />
         )}
         {posts.map((post) => (
           <Pressable

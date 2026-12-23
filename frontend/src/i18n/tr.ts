@@ -577,6 +577,9 @@ export default {
     myPosts: "Gönderilerim",
     publishAction: "Yayınla",
     myPostsEmpty: "Henüz bir şey yayınlamadın.",
+    // GYM-238 : invitation de l'onglet Posts vide et annonce après publication.
+    writeFirstNote: "İlk notunu yaz",
+    publishedAnnouncement: "Yayınlandı",
     // GYM-222
     repost: "Yeniden paylaş",
     reposted: "Yeniden paylaşıldı",

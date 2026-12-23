@@ -7,6 +7,8 @@ import { formatDate } from "@/utils/format";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
 import { useTheme } from "@/theme/ThemeProvider";
+import { KudosIcon } from "@/profile/social/KudosIcon";
+import { lightImpact } from "@/components/motion/haptics";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { FeedItem, socialService } from "@/services/socialService";
 import { showAlert } from "@/utils/alert";
@@ -47,6 +49,8 @@ export function FeedCard({
   });
   const toggleKudos = () => {
     const give = !kudos.viewerGaveKudos;
+    // GYM-238: a light tap when the Bravo is given.
+    if (give) lightImpact();
     setKudos((current) => ({ kudosCount: Math.max(0, current.kudosCount + (give ? 1 : -1)), viewerGaveKudos: give }));
     kudosMutation.mutate(give);
   };
@@ -115,7 +119,7 @@ export function FeedCard({
             accessibilityState={{ selected: kudos.viewerGaveKudos }}
             accessibilityLabel={kudos.viewerGaveKudos ? t("social.kudosGiven") : t("social.kudos")}
             style={styles.reaction}>
-            <Ionicons name={kudos.viewerGaveKudos ? "flame" : "flame-outline"} size={20} color={tokens.textPrimary} />
+            <KudosIcon given={kudos.viewerGaveKudos} />
             <Text style={[styles.reactionText, { color: tokens.textPrimary }]}>
               {kudos.kudosCount > 0 ? `${t("social.kudos")} · ${kudos.kudosCount}` : t("social.kudos")}
             </Text>

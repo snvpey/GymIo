@@ -3,6 +3,8 @@
 // GYM-234: dashboard layout (top bar, counters, Modifier and Partager, icon tabs). A counter
 // without data is left out, a new account sees invitations instead of 0, empty tabs are hidden.
 import React from "react";
+import { StyleSheet } from "react-native";
+import { lightTheme } from "@/theme/tokens";
 import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/i18n";
@@ -191,6 +193,11 @@ describe("MyProfileScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("Workouts");
     expect(getByTestId("my-profile-add-photo")).toBeTruthy();
     expect(getByTestId("my-profile-avatar").props.accessibilityLabel).toBe(fr.myProfile.addPhoto);
+    // GYM-238: the invitation is the main button and the photo badge uses the accent.
+    expect(StyleSheet.flatten(getByTestId("my-profile-add-photo").props.style).backgroundColor).toBe(lightTheme.accent);
+    const firstSession = getByTestId("my-profile-first-session");
+    const firstStyle = typeof firstSession.props.style === "function" ? firstSession.props.style({ pressed: false }) : firstSession.props.style;
+    expect(StyleSheet.flatten(firstStyle).backgroundColor).toBe(lightTheme.accent);
   });
 
   it("hides empty tabs: a new account only has Posts", async () => {

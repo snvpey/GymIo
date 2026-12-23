@@ -16,6 +16,8 @@ import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
 import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { lightImpact } from "@/components/motion/haptics";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { ApiError } from "@/services/apiClient";
 import { ACHIEVEMENT_CATEGORY_LABEL_KEYS } from "@/services/achievementService";
@@ -324,6 +326,7 @@ function IconButton({
   onPress: () => void;
 }) {
   const { tokens } = useTheme();
+  const reducedMotion = useReducedMotion();
   return (
     <Pressable
       testID={testID}
@@ -331,7 +334,13 @@ function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
-      style={[styles.iconButton, { backgroundColor: tokens.surface }]}>
+      // GYM-238: answers the touch (dimmed, slightly smaller, light tap).
+      onPressIn={lightImpact}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { backgroundColor: tokens.surface },
+        pressed && { opacity: 0.7, transform: reducedMotion ? [] : [{ scale: 0.94 }] },
+      ]}>
       <Ionicons name={icon} size={20} color={tokens.textPrimary} />
     </Pressable>
   );

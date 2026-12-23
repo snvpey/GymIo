@@ -6,6 +6,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/Button";
+import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { LoadingState } from "@/components/LoadingState";
@@ -38,6 +39,7 @@ export function PostComposerScreen() {
     route.params?.type && !postId ? emptyDraft(route.params.type) : null,
   );
   const [uploading, setUploading] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const existingQuery = useQuery({ queryKey: ["post", postId], queryFn: () => postService.get(postId!), enabled: !!postId });
   const settingsQuery = useQuery({ queryKey: PUBLIC_PROFILE_SETTINGS_KEY, queryFn: socialService.getSettings });
@@ -55,7 +57,8 @@ export function PostComposerScreen() {
     onSuccess: (post) => {
       queryClient.setQueryData(["post", post.id], post);
       queryClient.invalidateQueries({ queryKey: ["posts"] });
-      navigation.goBack();
+      // GYM-238: a short confirmation first, then back to where the user came from.
+      setSaved(true);
     },
     onError: () => showAlert(t("posts.saveError")),
   });
@@ -215,6 +218,11 @@ export function PostComposerScreen() {
           onPress={() => saveMutation.mutate(draft)}
         />
       </ScrollView>
+      <SuccessOverlay
+        visible={saved}
+        onDone={() => navigation.goBack()}
+        announcement={postId ? undefined : t("posts.publishedAnnouncement")}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -239,7 +247,7 @@ function TypeChoice({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${hint}`}
-      style={[styles.choice, { backgroundColor: tokens.surface }]}>
+      style={({ pressed }) => [styles.choice, { backgroundColor: pressed ? tokens.surfaceSecondary : tokens.surface }]}>
       <Ionicons name={icon} size={28} color={tokens.textPrimary} />
       <View style={styles.choiceText}>
         <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{label}</Text>

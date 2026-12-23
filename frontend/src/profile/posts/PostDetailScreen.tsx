@@ -10,6 +10,8 @@ import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { useTheme } from "@/theme/ThemeProvider";
+import { KudosIcon } from "@/profile/social/KudosIcon";
+import { lightImpact } from "@/components/motion/haptics";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { ApiError } from "@/services/apiClient";
 import { postService } from "@/services/postService";
@@ -226,6 +228,8 @@ function PostReactions({
   });
   const toggleKudos = () => {
     const give = !kudos.viewerGaveKudos;
+    // GYM-238: a light tap when the Bravo is given.
+    if (give) lightImpact();
     setKudos((current) => ({ kudosCount: Math.max(0, current.kudosCount + (give ? 1 : -1)), viewerGaveKudos: give }));
     kudosMutation.mutate(give);
   };
@@ -271,7 +275,7 @@ function PostReactions({
           accessibilityState={{ selected: kudos.viewerGaveKudos }}
           accessibilityLabel={kudos.viewerGaveKudos ? t("social.kudosGiven") : t("social.kudos")}
           style={styles.reaction}>
-          <Ionicons name={kudos.viewerGaveKudos ? "flame" : "flame-outline"} size={20} color={tokens.textPrimary} />
+          <KudosIcon given={kudos.viewerGaveKudos} />
           <Text style={{ color: tokens.textPrimary, ...typography.callout }}>{kudosLabel}</Text>
         </Pressable>
       ) : (
