@@ -465,6 +465,26 @@ export default {
     sharedSessionsEmpty: "Henüz antrenman paylaşmadın.",
     seeAll: "Tümünü gör",
   },
+  // GYM-234 : tableau de bord du profil.
+  profileDashboard: {
+    create: "Oluştur",
+    settings: "Ayarlar",
+    sessionsWord_one: "antrenman",
+    sessionsWord_other: "antrenman",
+    sessionsCount_one: "{{count}} antrenman",
+    sessionsCount_other: "{{count}} antrenman",
+    followersWord_one: "takipçi",
+    followersWord_other: "takipçi",
+    followingWord_one: "takip",
+    followingWord_other: "takip",
+    firstSession: "İlk antrenmanını yap",
+    bioMore: "daha fazla",
+    bioLess: "daha az",
+    tab_progress: "İlerleme",
+    tab_sessions: "Antrenmanlar",
+    tab_posts: "Gönderiler",
+    sessionTileLabel: "Antrenman {{label}}",
+  },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
     tab_posts: "Gönderiler",

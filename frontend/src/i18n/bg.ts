@@ -465,6 +465,26 @@ export default {
     sharedSessionsEmpty: "Още не си споделил тренировка.",
     seeAll: "Виж всички",
   },
+  // GYM-234 : tableau de bord du profil.
+  profileDashboard: {
+    create: "Създай",
+    settings: "Настройки",
+    sessionsWord_one: "тренировка",
+    sessionsWord_other: "тренировки",
+    sessionsCount_one: "{{count}} тренировка",
+    sessionsCount_other: "{{count}} тренировки",
+    followersWord_one: "последовател",
+    followersWord_other: "последователи",
+    followingWord_one: "следван",
+    followingWord_other: "следвани",
+    firstSession: "Направи първата си тренировка",
+    bioMore: "още",
+    bioLess: "по-малко",
+    tab_progress: "Напредък",
+    tab_sessions: "Тренировки",
+    tab_posts: "Публикации",
+    sessionTileLabel: "Тренировка {{label}}",
+  },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
     tab_posts: "Публикации",

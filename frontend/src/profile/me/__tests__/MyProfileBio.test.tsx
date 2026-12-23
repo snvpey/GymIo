@@ -1,5 +1,5 @@
-// GYM-218: the bio editor (160 characters, 4 lines, blank removes it) and the user's shared
-// sessions on the Profil tab, never shown as a 0 while loading.
+// GYM-218: the bio editor (160 characters, 4 lines, blank removes it). The shared sessions of the
+// Profil tab moved to the Séances tab grid (GYM-234, MyProfileScreen.test.tsx).
 import React from "react";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,17 +20,9 @@ jest.mock("@/services/userService", () => ({
   ...jest.requireActual("@/services/userService"),
   userService: { updateBio: jest.fn() },
 }));
-jest.mock("@/services/socialService", () => ({ socialService: { getActivities: jest.fn() } }));
-jest.mock("@/services/muscleService", () => ({ muscleService: { listAll: jest.fn(async () => []) } }));
-jest.mock("@/profile/social/FeedCard", () => {
-  const { Text } = jest.requireActual("react-native");
-  return { FeedCard: ({ item }: { item: { workoutName: string } }) => <Text>{`séance ${item.workoutName}`}</Text> };
-});
 
 import { userService } from "@/services/userService";
-import { socialService } from "@/services/socialService";
 import { BioEditorSheet, limitBioLines } from "../BioEditorSheet";
-import { MY_SHARED_SESSIONS_PREVIEW, MySharedSessionsSection } from "../MySharedSessionsSection";
 
 function wrap(node: React.ReactElement) {
   // gcTime Infinity for mutations too: their default 5 min timer would keep Jest from exiting.
@@ -78,27 +70,5 @@ describe("BioEditorSheet", () => {
     await act(async () => fireEvent.press(getByTestId("bio-editor-save")));
     expect(await findByText(fr.myProfile.bioError)).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
-  });
-});
-
-describe("MySharedSessionsSection", () => {
-  it("lists the latest shared sessions and links to the whole list", async () => {
-    (socialService.getActivities as jest.Mock).mockResolvedValue({
-      content: [{ sessionId: "s1", workoutName: "Push day" }],
-      number: 0,
-      last: false,
-    });
-    const { findByText, getByTestId } = wrap(<MySharedSessionsSection username="snvpey" />);
-    expect(await findByText("séance Push day")).toBeTruthy();
-    expect(socialService.getActivities).toHaveBeenCalledWith("snvpey", 0, MY_SHARED_SESSIONS_PREVIEW);
-    fireEvent.press(getByTestId("my-shared-sessions-all"));
-    expect(mockNavigate).toHaveBeenCalledWith("PublicProfile", { username: "snvpey" });
-  });
-
-  it("says when nothing was shared yet, without a See all", async () => {
-    (socialService.getActivities as jest.Mock).mockResolvedValue({ content: [], number: 0, last: true });
-    const { findByTestId, queryByTestId } = wrap(<MySharedSessionsSection username="snvpey" />);
-    expect(await findByTestId("my-shared-sessions-empty")).toBeTruthy();
-    await waitFor(() => expect(queryByTestId("my-shared-sessions-all")).toBeNull());
   });
 });

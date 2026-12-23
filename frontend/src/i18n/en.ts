@@ -465,6 +465,26 @@ export default {
     sharedSessionsEmpty: "You haven't shared a session yet.",
     seeAll: "See all",
   },
+  // GYM-234 : tableau de bord du profil.
+  profileDashboard: {
+    create: "Create",
+    settings: "Settings",
+    sessionsWord_one: "session",
+    sessionsWord_other: "sessions",
+    sessionsCount_one: "{{count}} session",
+    sessionsCount_other: "{{count}} sessions",
+    followersWord_one: "follower",
+    followersWord_other: "followers",
+    followingWord_one: "following",
+    followingWord_other: "following",
+    firstSession: "Do your first session",
+    bioMore: "more",
+    bioLess: "less",
+    tab_progress: "Progress",
+    tab_sessions: "Sessions",
+    tab_posts: "Posts",
+    sessionTileLabel: "Session {{label}}",
+  },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
     tab_posts: "Posts",
