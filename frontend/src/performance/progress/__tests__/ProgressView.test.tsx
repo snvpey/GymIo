@@ -58,6 +58,16 @@ describe("ProgressView", () => {
     expect(mockNavigate).toHaveBeenCalledWith("Workouts");
   });
 
+  // GYM-229: and nothing else full of 0 next to it, only the invitation and the goal.
+  it("hides the week, the training log and the trends without any session", async () => {
+    const view = renderView({ weeks: weeks([null, null, null, null, null, null, null, null, null, 0, 0, 0]), trainingDays: [] }, null);
+    await view.findByTestId("progress-empty");
+    await view.findByTestId("progress-goal-empty");
+    expect(view.queryByTestId("progress-week")).toBeNull();
+    expect(view.queryByTestId("progress-log")).toBeNull();
+    expect(view.queryByTestId("progress-trends")).toBeNull();
+  });
+
   it("has no empty state once a session exists", async () => {
     const view = renderView({ weeks: weeks([null, null, null, null, null, null, null, null, null, null, 1, 0]), trainingDays: [] }, null);
 

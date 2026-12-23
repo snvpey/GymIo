@@ -9,6 +9,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
+import { InlineEmptyState } from "@/components/InlineEmptyState";
+import { Button } from "@/components/Button";
 import { LoadingState } from "@/components/LoadingState";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { FrequencyStat, FrequencyTicker } from "@/components/FrequencyTicker";
@@ -41,7 +43,7 @@ import { navigateToWorkouts } from "@/navigation/navigationRef";
 import { formatDate, formatDecimal, formatTime } from "@/utils/format";
 import i18n from "@/i18n";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
-import { scrim } from "@/theme/fixedColors";
+import { ON_MEDIA, scrim } from "@/theme/fixedColors";
 
 const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionKey: string; unitKey: string | null }[] = [
   { value: "MAX_EXTERNAL_LOAD_KG", labelKey: "performance.metricMaxExternalLoad", descriptionKey: "performance.metricMaxExternalLoadDescription", unitKey: "units.kg" },
@@ -53,14 +55,9 @@ const METRIC_OPTIONS: { value: ProgressionMetric; labelKey: string; descriptionK
 ];
 
 // Explicit, real-colored feedback the user asked for: a weight increase reads as a warning
-// (red), a decrease as progress (green) — same pairing used for the Évolution change pill below.
-const WEIGHT_GAIN_COLOR = "#FF3B30";
-const WEIGHT_LOSS_COLOR = "#34C759";
-// The Figma "Performance — Activité" calendar rings trained days in green (#5dd39e), not the
-// app's monochrome accent - this is the exact color the user flagged as missing ("plus de
-// couleur sur la maquette, ajoute-les"), so it's kept distinct from WEIGHT_LOSS_COLOR even
-// though both read as "good news green" for the same reason.
-const TRAINED_DAY_COLOR = "#5dd39e";
+// (red), a decrease as progress (green), same pairing on the Évolution change pill. GYM-229: from
+// the theme (tokens.error and tokens.positive) instead of fixed colors, like the trained days of
+// the calendar (tokens.positive, was a fixed #5dd39e).
 // GYM-189: low end of the muscle heatmap (least worked muscle), a muted warm brown that leads to
 // MUSCLE_GAUGE_COLORS[0]; part of the color scale, like the gauges.
 const MUSCLE_HEAT_LOW_COLOR = "#5b4a46";
@@ -144,7 +141,7 @@ function bmiZoneLabelKey(bmi: number): string {
   return "performance.bmiZoneObese";
 }
 
-function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => void }) {
+export function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => void }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const navigation = useNavigation<any>();
@@ -155,6 +152,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
   const bodyHistoryQuery = useQuery({ queryKey: ["body-history-mydata"], queryFn: userService.getBodyMeasurementHistory });
 
   const weightKg = profileQuery.data?.latestWeightKg ?? null;
+  const openMeasurements = () => navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } });
   const heightCm = profileQuery.data?.latestHeightCm ?? null;
   const bmi = weightKg != null && heightCm != null ? weightKg / (heightCm / 100) ** 2 : null;
 
@@ -212,27 +210,50 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
             );
           })
         ) : (
-          <EmptyState message={t("common.empty")} />
+          <InlineEmptyState
+            testID="my-data-achievements-empty"
+            icon="ribbon-outline"
+            message={t("performance.myDataAchievementsEmpty")}
+            actionLabel={t("home.streakLogToday")}
+            onAction={() => navigation.navigate("Workouts")}
+          />
         )}
       </FadeSlideIn>
 
       <FadeSlideIn index={1}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: tokens.textPrimary }]}>{t("performance.myDataMeasurements")}</Text>
-          <Pressable onPress={() => navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } })} hitSlop={8}>
-            <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataUpdate")}</Text>
-          </Pressable>
+          {weightKg != null && (
+            <Button
+              testID="my-data-update"
+              compact
+              variant="secondary"
+              label={t("performance.myDataUpdate")}
+              onPress={openMeasurements}
+            />
+          )}
         </View>
+        {weightKg == null ? (
+          <Card>
+            <InlineEmptyState
+              testID="my-data-measurements-empty"
+              icon="scale-outline"
+              message={t("performance.myDataMeasurementsEmpty")}
+              actionLabel={t("performance.myDataMeasurementsAdd")}
+              onAction={openMeasurements}
+            />
+          </Card>
+        ) : (
         <View style={styles.metricsRow}>
           <View style={[styles.metricCard, { backgroundColor: tokens.surface }]}>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.myDataWeight")}</Text>
             <Text style={{ color: tokens.textPrimary, ...typography.title, marginTop: 4 }}>
-              {weightKg != null ? formatDecimal(weightKg) : "—"} {t("units.kg")}
+              {formatDecimal(weightKg)} {t("units.kg")}
             </Text>
             {weightDeltaKg != null && (
               <Text
                 style={{
-                  color: weightDeltaKg > 0 ? WEIGHT_GAIN_COLOR : weightDeltaKg < 0 ? WEIGHT_LOSS_COLOR : tokens.textSecondary,
+                  color: weightDeltaKg > 0 ? tokens.error : weightDeltaKg < 0 ? tokens.positive : tokens.textSecondary,
                   ...typography.caption,
                   marginTop: 4,
                 }}>
@@ -251,6 +272,7 @@ function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: () => voi
             )}
           </View>
         </View>
+        )}
       </FadeSlideIn>
     </>
   );
@@ -293,7 +315,7 @@ function todayKey(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => void }) {
+export function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => void }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const queryClient = useQueryClient();
@@ -391,6 +413,8 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     ]);
   };
   const frequencyQuery = useQuery({ queryKey: ["session-frequency"], queryFn: sessionService.getFrequency });
+  const noSessionYet =
+    !!frequencyQuery.data && frequencyQuery.data.thisYearCount === 0 && frequencyQuery.data.averagePerWeek === 0;
   const frequencyStats: FrequencyStat[] = frequencyQuery.data
     ? [
         { label: t("performance.frequencyWeek"), value: t("performance.frequencyCount", { count: frequencyQuery.data.thisWeekCount }) },
@@ -404,8 +428,8 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
     <>
       <FadeSlideIn index={0}>
         <Card onPress={onViewAllAchievements} style={styles.achievementsAccessCard}>
-          <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 42, height: 42, borderRadius: radius.pill }]}>
-            <Ionicons name="trophy-outline" size={22} color={tokens.textPrimary} />
+          <View style={[styles.achievementBadge, { backgroundColor: tokens.categorical[1], width: 42, height: 42, borderRadius: radius.pill }]}>
+            <Ionicons name="trophy" size={22} color={ON_MEDIA} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("performance.viewAllAchievements")}</Text>
@@ -444,7 +468,7 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
           {dayQuery.isLoading ? (
             <LoadingState />
           ) : (dayQuery.data ?? []).length === 0 ? (
-            <EmptyState message={t("performance.activityDayEmpty")} />
+            <InlineEmptyState icon="calendar-outline" message={t("performance.activityDayEmpty")} />
           ) : (
             (dayQuery.data ?? []).map((session) => {
               const durationMinutes =
@@ -453,8 +477,8 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
                   : null;
               return (
                 <Card key={session.id} onPress={() => setDetailSessionId(session.id)} style={styles.dayCard}>
-                  <View style={[styles.achievementBadge, { backgroundColor: tokens.surfaceSecondary, width: 36, height: 36, borderRadius: radius.pill }]}>
-                    <Ionicons name="barbell-outline" size={18} color={tokens.textPrimary} />
+                  <View style={[styles.achievementBadge, { backgroundColor: tokens.categorical[0], width: 36, height: 36, borderRadius: radius.pill }]}>
+                    <Ionicons name="barbell" size={18} color={ON_MEDIA} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "500" }}>{session.workoutName}</Text>
@@ -476,6 +500,21 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
         </FadeSlideIn>
       )}
 
+      {/* GYM-229: no session at all yet: one invitation instead of « 0 séance » everywhere. */}
+      {noSessionYet ? (
+        <FadeSlideIn index={3}>
+          <Card>
+            <InlineEmptyState
+              testID="activity-empty"
+              icon="calendar-outline"
+              message={t("performance.activityEmpty")}
+              actionLabel={t("home.streakLogToday")}
+              onAction={() => navigateToWorkouts()}
+            />
+          </Card>
+        </FadeSlideIn>
+      ) : (
+      <>
       <FadeSlideIn index={3}>
         <FrequencyTicker stats={frequencyStats} />
       </FadeSlideIn>
@@ -485,21 +524,21 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
           {t("performance.calendarThisMonth")}
         </Text>
         <View style={styles.statsColumn}>
-          <View style={[styles.statCard, { backgroundColor: tokens.surface }]}>
+          <View style={[styles.statCard, { backgroundColor: tokens.surface, borderTopColor: tokens.categorical[0] }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{monthSummaryQuery.data?.sessionsCount ?? "—"}</Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarSessions")}</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: tokens.surface }]}>
+          <View style={[styles.statCard, { backgroundColor: tokens.surface, borderTopColor: tokens.categorical[1] }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.headline }}>
               {monthSummaryQuery.data ? formatDuration(monthSummaryQuery.data.totalDurationMinutes) : "—"}
             </Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarDuration")}</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: tokens.surface }]}>
+          <View style={[styles.statCard, { backgroundColor: tokens.surface, borderTopColor: tokens.categorical[2] }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{monthSummaryQuery.data?.activeWeeksCount ?? "—"}</Text>
             <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarActiveWeeks")}</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: tokens.surface }]}>
+          <View style={[styles.statCard, { backgroundColor: tokens.surface, borderTopColor: tokens.categorical[3] }]}>
             <Text style={{ color: tokens.textPrimary, ...typography.headline }}>
               {monthCalories != null ? t("performance.estimatedCaloriesValue", { value: monthCalories }) : "—"}
             </Text>
@@ -507,6 +546,8 @@ function ActivityTab({ onViewAllAchievements }: { onViewAllAchievements: () => v
           </View>
         </View>
       </FadeSlideIn>
+      </>
+      )}
 
       <SessionDetailModal sessionId={detailSessionId} onClose={() => setDetailSessionId(null)} />
     </>
@@ -644,7 +685,7 @@ function CalendarGrid({
                   style={[
                     styles.calendarDay,
                     isToday && { backgroundColor: tokens.accent },
-                    hasSession && !isToday && { borderWidth: 1.5, borderColor: TRAINED_DAY_COLOR },
+                    hasSession && !isToday && { borderWidth: 1.5, borderColor: tokens.positive },
                     isSelected && !isToday && { backgroundColor: tokens.accentSubtle },
                     isSelected && { borderWidth: 1.5, borderColor: tokens.textPrimary },
                   ]}>
@@ -657,7 +698,7 @@ function CalendarGrid({
       </View>
       <View style={styles.calendarLegend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { borderColor: TRAINED_DAY_COLOR, backgroundColor: "transparent" }]} />
+          <View style={[styles.legendDot, { borderColor: tokens.positive, backgroundColor: "transparent" }]} />
           <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("performance.calendarLegendTrained")}</Text>
         </View>
         <View style={styles.legendItem}>
@@ -678,6 +719,7 @@ function EvolutionTab({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const navigation = useNavigation<any>();
   const [searchText, setSearchText] = useState("");
   const [exercisePickerOpen, setExercisePickerOpen] = useState(false);
   const [metricPickerOpen, setMetricPickerOpen] = useState(false);
@@ -858,9 +900,9 @@ function EvolutionTab({
               <View
                 style={[
                   styles.changePill,
-                  { backgroundColor: `${changePct >= 0 ? WEIGHT_LOSS_COLOR : WEIGHT_GAIN_COLOR}22` },
+                  { backgroundColor: `${changePct >= 0 ? tokens.positive : tokens.error}22` },
                 ]}>
-                <Text style={{ color: changePct >= 0 ? WEIGHT_LOSS_COLOR : WEIGHT_GAIN_COLOR, ...typography.caption }}>
+                <Text style={{ color: changePct >= 0 ? tokens.positive : tokens.error, ...typography.caption }}>
                   {changePct > 0 ? "+" : ""}
                   {formatDecimal(changePct)} %
                 </Text>
@@ -870,7 +912,17 @@ function EvolutionTab({
           {chartPoints.length >= 2 ? (
             <LineChart points={chartPoints} unit={chartUnit(selectedExerciseId ? selectedMetricOption.unitKey : "units.kg", t)} />
           ) : (
-            <Text style={{ color: tokens.textSecondary, marginTop: spacing.sm }}>{t("performance.evolutionNoData")}</Text>
+            <InlineEmptyState
+              testID="evolution-chart-empty"
+              icon="analytics-outline"
+              message={t("performance.evolutionNoData")}
+              actionLabel={selectedExerciseId ? t("home.streakLogToday") : t("performance.myDataMeasurementsAdd")}
+              onAction={() =>
+                selectedExerciseId
+                  ? navigateToWorkouts()
+                  : navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } })
+              }
+            />
           )}
         </Card>
       </FadeSlideIn>
@@ -1086,7 +1138,8 @@ const styles = StyleSheet.create({
   metricsRow: { flexDirection: "row", gap: spacing.sm },
   metricCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md },
   statsColumn: { gap: spacing.sm },
-  statCard: { borderRadius: radius.md, padding: spacing.md },
+  // GYM-229: a colored line on top of each figure of the month (categorical palette).
+  statCard: { borderTopWidth: 3, borderRadius: radius.md, padding: spacing.md },
   monthNav: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   calendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
   weekdayRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },

@@ -1184,6 +1184,11 @@ export default {
     muscleNotWorked: "Pas travaillé ces 30 derniers jours",
   },
   performance: {
+    // GYM-229 : invitations à la place des zéros.
+    myDataAchievementsEmpty: "Tes succès apparaîtront ici dès ta première séance.",
+    myDataMeasurementsEmpty: "Ajoute ton poids et ta taille pour suivre ton évolution et ton IMC. Ces données restent privées.",
+    myDataMeasurementsAdd: "Ajouter mes mesures",
+    activityEmpty: "Ton calendrier se remplira avec tes séances. Commence par la première.",
     previousMonth: "Mois précédent",
     nextMonth: "Mois suivant",
     bodyWeight: "Poids corporel",

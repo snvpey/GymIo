@@ -3,6 +3,9 @@ import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { Button } from "../Button";
+import { lightImpact } from "../motion/haptics";
+
+jest.mock("../motion/haptics", () => ({ lightImpact: jest.fn() }));
 
 jest.mock("@/utils/secureStorage", () => ({
   secureStorage: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined), removeItem: jest.fn() },
@@ -42,5 +45,19 @@ describe("Button", () => {
     expect(getByTestId("switch-loader")).toBeTruthy();
     fireEvent.press(getByTestId("switch-loader"));
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("gives the main action a light tap, not the secondary ones (GYM-229)", () => {
+    (lightImpact as jest.Mock).mockClear();
+    const primary = renderButton();
+    fireEvent.press(primary.getByText("Se connecter"));
+    expect(lightImpact).toHaveBeenCalledTimes(1);
+    expect(primary.onPress).toHaveBeenCalledTimes(1);
+    primary.unmount();
+
+    const secondary = renderButton({ variant: "secondary" });
+    fireEvent.press(secondary.getByText("Se connecter"));
+    expect(lightImpact).toHaveBeenCalledTimes(1);
+    expect(secondary.onPress).toHaveBeenCalledTimes(1);
   });
 });

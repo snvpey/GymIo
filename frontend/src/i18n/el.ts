@@ -1180,6 +1180,11 @@ export default {
     muscleNotWorked: "Δεν δούλεψε τις τελευταίες 30 ημέρες",
   },
   performance: {
+    // GYM-229 : invitations à la place des zéros.
+    myDataAchievementsEmpty: "Τα επιτεύγματά σου θα εμφανιστούν εδώ από την πρώτη σου προπόνηση.",
+    myDataMeasurementsEmpty: "Πρόσθεσε βάρος και ύψος για να παρακολουθείς την πρόοδο και τον ΔΜΣ σου. Τα δεδομένα μένουν ιδιωτικά.",
+    myDataMeasurementsAdd: "Πρόσθεσε τις μετρήσεις μου",
+    activityEmpty: "Το ημερολόγιό σου θα γεμίσει με τις προπονήσεις σου. Ξεκίνα με την πρώτη.",
     previousMonth: "Προηγούμενος μήνας",
     nextMonth: "Επόμενος μήνας",
     bodyWeight: "Σωματικό βάρος",

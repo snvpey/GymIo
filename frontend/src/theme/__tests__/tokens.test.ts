@@ -1,6 +1,6 @@
 // GYM-156: the Débutant theme keeps the dark mode's backgrounds and texts, with a short vivid palette
 // that stays readable (WCAG AA: 4.5:1 for text, 3:1 for components).
-import { beginnerTheme, darkTheme, lightTheme, resolveTheme } from "../tokens";
+import { beginnerTheme, contrastRatio, darkTheme, lightTheme, resolveTheme } from "../tokens";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -117,5 +117,28 @@ describe("chart color (GYM-211)", () => {
       }
       expect([t.error, t.warning]).not.toContain(t.chart);
     }
+  });
+});
+
+describe("categorical palette (GYM-229)", () => {
+  const themes = { light: lightTheme, dark: darkTheme, beginner: beginnerTheme };
+
+  it.each(Object.entries(themes))("has six colors readable on the cards in %s, none red or orange", (_, theme) => {
+    expect(theme.categorical).toHaveLength(6);
+    for (const color of theme.categorical) {
+      expect(contrastRatio(color, theme.surface)).toBeGreaterThanOrEqual(3);
+      expect(color).not.toBe(theme.error);
+      expect(color).not.toBe(theme.warning);
+    }
+  });
+
+  it("starts with the lime and mint of Débutant", () => {
+    expect(beginnerTheme.categorical.slice(0, 2)).toEqual([beginnerTheme.accent, beginnerTheme.positive]);
+  });
+
+  it("is derived for a custom theme too", () => {
+    const custom = buildTheme({ background: "#101820", accent: "#FEE715" });
+    expect(custom.categorical).toHaveLength(6);
+    for (const color of custom.categorical) expect(contrastRatio(color, custom.surface)).toBeGreaterThanOrEqual(3);
   });
 });

@@ -10,7 +10,10 @@ import { Button } from "./Button";
  * a fresh account's screens looked bare with just a line of gray text floating in the middle).
  *
  * GYM-149: an empty screen should say what to do, not only that there is nothing. Pass
- * `actionLabel` + `onAction` to give it the one action that fills it. */
+ * `actionLabel` + `onAction` to give it the one action that fills it.
+ *
+ * GYM-229: no background of its own (it drew a black frame inside dark cards) and the icon sits on
+ * an accent-tinted tile. */
 export function EmptyState({
   message,
   icon = "file-tray-outline",
@@ -25,9 +28,9 @@ export function EmptyState({
   const { tokens } = useTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: tokens.background }]}>
-      <View style={[styles.iconBadge, { backgroundColor: tokens.surfaceSecondary }]}>
-        <Ionicons name={icon} size={26} color={tokens.textTertiary} />
+    <View style={styles.container}>
+      <View style={[styles.iconBadge, { backgroundColor: tokens.accentSubtle }]}>
+        <Ionicons name={icon} size={26} color={tokens.accent} />
       </View>
       <Text style={[styles.text, { color: tokens.textSecondary }]}>{message}</Text>
       {actionLabel && onAction && <Button label={actionLabel} onPress={onAction} compact style={styles.action} />}

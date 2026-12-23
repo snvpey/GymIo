@@ -1180,6 +1180,11 @@ export default {
     muscleNotWorked: "Не е трениран през последните 30 дни",
   },
   performance: {
+    // GYM-229 : invitations à la place des zéros.
+    myDataAchievementsEmpty: "Постиженията ти ще се появят тук след първата ти тренировка.",
+    myDataMeasurementsEmpty: "Добави тегло и ръст, за да следиш развитието и ИТМ си. Тези данни остават лични.",
+    myDataMeasurementsAdd: "Добави мерките ми",
+    activityEmpty: "Календарът ти ще се попълни с тренировките ти. Започни с първата.",
     previousMonth: "Предишен месец",
     nextMonth: "Следващ месец",
     bodyWeight: "Телесно тегло",

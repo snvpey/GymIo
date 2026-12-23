@@ -1180,6 +1180,11 @@ export default {
     muscleNotWorked: "Not worked in the last 30 days",
   },
   performance: {
+    // GYM-229 : invitations à la place des zéros.
+    myDataAchievementsEmpty: "Your achievements will show here from your first session.",
+    myDataMeasurementsEmpty: "Add your weight and height to follow your progress and BMI. This data stays private.",
+    myDataMeasurementsAdd: "Add my measurements",
+    activityEmpty: "Your calendar fills up with your sessions. Start with the first one.",
     previousMonth: "Previous month",
     nextMonth: "Next month",
     bodyWeight: "Body weight",

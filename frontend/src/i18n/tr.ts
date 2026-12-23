@@ -1180,6 +1180,11 @@ export default {
     muscleNotWorked: "Son 30 günde çalışılmadı",
   },
   performance: {
+    // GYM-229 : invitations à la place des zéros.
+    myDataAchievementsEmpty: "Başarıların ilk antrenmanından itibaren burada görünecek.",
+    myDataMeasurementsEmpty: "Gelişimini ve VKİ'ni takip etmek için kilonu ve boyunu ekle. Bu veriler gizli kalır.",
+    myDataMeasurementsAdd: "Ölçülerimi ekle",
+    activityEmpty: "Takvimin antrenmanlarınla dolacak. İlkiyle başla.",
     previousMonth: "Önceki ay",
     nextMonth: "Sonraki ay",
     bodyWeight: "Vücut ağırlığı",
