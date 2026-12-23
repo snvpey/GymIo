@@ -15,7 +15,7 @@ import { GoogleSignInButton } from "./google/GoogleSignInButton";
 import { AppleSignInButton } from "./apple/AppleSignInButton";
 import type { AppleCredentialInput } from "@/services/authService";
 import { accountErrorMessage } from "./accountErrors";
-import { ON_MEDIA, VIDEO_BACKDROP, scrim } from "@/theme/fixedColors";
+import { ON_MEDIA, ON_MEDIA_PILL_BACKGROUND, ON_MEDIA_PILL_TEXT, ON_MEDIA_SECONDARY, SCRIM_BASE, VIDEO_BACKDROP, scrim } from "@/theme/fixedColors";
 
 // The brand reel - a dark and a light cut, picked per theme mode (see `themeMode` below).
 const BACKGROUND_VIDEO_DARK = require("../../assets/videos/welcome-dark.mp4");
@@ -26,10 +26,7 @@ const BACKGROUND_VIDEO_LIGHT = require("../../assets/videos/welcome-light.mp4");
 const ACTIONS_SCRIM_OPACITY = 0.45;
 // GYM-189: the welcome screen sits on a video before any theme is chosen: white sign-in pills
 // (the Apple "white" button style) with black text, a black gradient behind the actions.
-const PILL_BACKGROUND = "#FFFFFF";
-const PILL_TEXT = "#000000";
-const SCRIM_COLOR = "#000000";
-const DEV_LABEL_COLOR = "rgba(255,255,255,0.6)";
+// GYM-239: these are the « onMedia » colors of fixedColors.ts.
 
 // admin@gymio.app seed account (012-demo-account-seed.yaml) — ~6 months of realistic history,
 // only ever present in the dev Liquibase context. Button itself is __DEV__-gated below.
@@ -104,7 +101,7 @@ export function WelcomeScreen() {
       onPress={onPress}
       disabled={signingIn}
       style={({ pressed }) => [styles.pillButton, styles.socialButton, (pressed || signingIn) && styles.pressed]}>
-      <Ionicons name={icon} size={19} color={PILL_TEXT} />
+      <Ionicons name={icon} size={19} color={ON_MEDIA_PILL_TEXT} />
       <Text numberOfLines={1} style={styles.pillButtonLabel}>
         {label}
       </Text>
@@ -131,9 +128,9 @@ export function WelcomeScreen() {
       <Svg pointerEvents="none" style={styles.actionsScrim} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="welcomeActionsScrim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={SCRIM_COLOR} stopOpacity={0} />
-            <Stop offset="0.45" stopColor={SCRIM_COLOR} stopOpacity={ACTIONS_SCRIM_OPACITY} />
-            <Stop offset="1" stopColor={SCRIM_COLOR} stopOpacity={ACTIONS_SCRIM_OPACITY} />
+            <Stop offset="0" stopColor={SCRIM_BASE} stopOpacity={0} />
+            <Stop offset="0.45" stopColor={SCRIM_BASE} stopOpacity={ACTIONS_SCRIM_OPACITY} />
+            <Stop offset="1" stopColor={SCRIM_BASE} stopOpacity={ACTIONS_SCRIM_OPACITY} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#welcomeActionsScrim)" />
@@ -202,15 +199,15 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 56,
     borderRadius: radius.pill,
-    backgroundColor: PILL_BACKGROUND,
+    backgroundColor: ON_MEDIA_PILL_BACKGROUND,
     alignItems: "center",
     justifyContent: "center",
   },
   socialButton: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg },
-  pillButtonLabel: { color: PILL_TEXT, fontSize: 15, fontWeight: "700", flexShrink: 1 },
+  pillButtonLabel: { color: ON_MEDIA_PILL_TEXT, fontSize: 15, fontWeight: "700", flexShrink: 1 },
   pressed: { opacity: 0.85 },
   wakingRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   wakingLabel: { color: ON_MEDIA, ...typography.caption, textAlign: "center", flexShrink: 1 },
   devRow: { width: "100%", alignItems: "center", paddingTop: spacing.md },
-  devLabel: { color: DEV_LABEL_COLOR, fontSize: 12, fontWeight: "600" },
+  devLabel: { color: ON_MEDIA_SECONDARY, fontSize: 12, fontWeight: "600" },
 });

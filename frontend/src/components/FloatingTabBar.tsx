@@ -69,7 +69,8 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
             styles.indicator,
             {
               width: tabWidth - 8,
-              backgroundColor: tokens.surfaceSecondary,
+              // GYM-239: the active tab sits on the accent's light tint.
+              backgroundColor: tokens.accentSubtle,
               transform: [{ translateX: indicatorX }, { scaleX: indicatorScaleX }],
             },
           ]}

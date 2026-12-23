@@ -6,20 +6,16 @@ import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { AvailabilityStatus } from "@/hooks/useAvailabilityCheck";
 import { useTranslation } from "react-i18next";
-import { SHADOW_COLOR } from "@/theme/fixedColors";
+import { CONTRAST_GRAY, SHADOW_COLOR } from "@/theme/fixedColors";
 
 /**
  * Shared building blocks for the Login/Register screens (Figma "login page" canvas, node 73:22 -
  * "Connexion Gymio" + the 5 "Inscription · ..." frames). Kept local to src/auth rather than in
  * src/components since the exact chrome here (pill buttons with a drop shadow, the specific
  * bordered-field style, the step footer) is specific to this onboarding flow and not reused
- * elsewhere in the app.
+ * elsewhere in the app. GYM-239: the main button is the app's Button as is (no radius or shadow
+ * of its own), so there is one shape of main button everywhere.
  */
-
-// GYM-143: field borders and upcoming progress segments must reach 3:1 against the background
-// (WCAG 1.4.11). iOS systemGray sits at ~3.3:1 on white and ~6:1 on black, so one value works in
-// both themes.
-const CONTRAST_GRAY = "#8E8E93";
 
 const PILL_SHADOW = {
   shadowColor: SHADOW_COLOR,
@@ -208,11 +204,10 @@ export function RegisterStepFooter({
           onPress={onPrimaryPress}
           disabled={primaryDisabled}
           loading={primaryLoading}
-          style={{ borderRadius: radius.pill, ...PILL_SHADOW }}
         />
       )}
       {secondaryLabel && onSecondaryPress && (
-        <Pressable onPress={onSecondaryPress}>
+        <Pressable onPress={onSecondaryPress} accessibilityRole="button" style={styles.secondaryLink}>
           <Text style={{ color: tokens.accent, textAlign: "center", fontSize: typography.callout.fontSize }}>{secondaryLabel}</Text>
         </Pressable>
       )}
@@ -254,6 +249,8 @@ const styles = StyleSheet.create({
   radioOuter: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   radioInner: { width: 10, height: 10, borderRadius: radius.pill },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
+  // GYM-239: 44 pt touch target for the secondary link under the main button.
+  secondaryLink: { minHeight: 44, justifyContent: "center" },
   backCircle: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   segment: { flex: 1, height: 4, borderRadius: radius.pill },
 });

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
+import { APPLE_HEALTH_PINK } from "@/theme/fixedColors";
 import { Button } from "@/components/Button";
 import { BrandLoader } from "@/splash/BrandLoader";
 import { isHealthKitPlatform } from "@/services/healthKitService";
@@ -76,7 +77,12 @@ export function PermissionsIntroScreen({ onDone }: { onDone: () => void }) {
                 styles.row,
                 index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.separator },
               ]}>
-              <Ionicons name={row.icon} size={22} color={tokens.textPrimary} />
+              {/* GYM-239: colored icon tiles, like in Réglages (Apple Health's pink for Santé). */}
+              <View
+                testID={`permission-tile-${row.key}`}
+                style={[styles.iconTile, { backgroundColor: row.key === "health" ? APPLE_HEALTH_PINK : tokens.categorical[index % tokens.categorical.length] }]}>
+                <Ionicons name={row.icon} size={18} color={tokens.surface} />
+              </View>
               <View style={styles.rowText}>
                 <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t(`permissions.${row.key}Title`)}</Text>
                 <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t(`permissions.${row.key}Why`)}</Text>
@@ -116,6 +122,7 @@ const styles = StyleSheet.create({
   title: { ...typography.largeTitle, marginBottom: spacing.md },
   card: { borderWidth: 1, borderRadius: radius.lg, marginBottom: spacing.md, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, padding: spacing.lg },
+  iconTile: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   rowText: { flex: 1, gap: spacing.xs },
   bottomBar: { padding: spacing.lg, borderTopWidth: 1, gap: spacing.sm },
 });

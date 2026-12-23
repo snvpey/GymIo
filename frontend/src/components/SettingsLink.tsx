@@ -24,5 +24,6 @@ export function SettingsLink({ testID }: { testID?: string }) {
 }
 
 const styles = StyleSheet.create({
-  link: { alignSelf: "flex-start", marginTop: spacing.xs },
+  // GYM-239: 44 pt touch target.
+  link: { alignSelf: "flex-start", marginTop: spacing.xs, minHeight: 44, justifyContent: "center" },
 });

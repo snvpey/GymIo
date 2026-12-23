@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
+import { APPLE_HEALTH_PINK } from "@/theme/fixedColors";
 import { FLOATING_TAB_BAR_CLEARANCE } from "@/components/FloatingTabBar";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { OpenStackPage, StackPanel, StackPanelPage } from "@/components/motion/StackPanel";
@@ -82,6 +83,7 @@ export function ProfileSettingsScreen() {
               <View style={[styles.group, { backgroundColor: tokens.surface }]}>
                 <SettingsRow
                   icon="person-circle-outline"
+                  color={tokens.categorical[SETTINGS_TILE_COLOR_INDEX.account]}
                   label={t("profile.menuAccount")}
                   value={profileQuery.data?.email}
                   pageKey="account"
@@ -94,13 +96,14 @@ export function ProfileSettingsScreen() {
               <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupPreferences")}</Text>
               <View style={[styles.group, { backgroundColor: tokens.surface }]}>
                 <View style={styles.row}>
-                  <RowIcon icon={mode === "dark" ? "moon-outline" : "sunny-outline"} />
+                  <RowIcon icon={mode === "dark" ? "moon-outline" : "sunny-outline"} color={tokens.categorical[SETTINGS_TILE_COLOR_INDEX.theme]} />
                   <Text style={[styles.rowLabel, styles.grow, { color: tokens.textPrimary }]}>{t("profile.appearanceDarkToggle")}</Text>
                   <ThemeSwitch />
                 </View>
                 <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
                 <SettingsRow
                   icon="color-palette-outline"
+                  color={tokens.categorical[SETTINGS_TILE_COLOR_INDEX.appearance]}
                   label={t("profile.menuAppearance")}
                   value={t(THEME_PREFERENCE_LABEL_KEYS[preference])}
                   pageKey="appearance"
@@ -109,6 +112,7 @@ export function ProfileSettingsScreen() {
                 <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
                 <SettingsRow
                   icon="language-outline"
+                  color={tokens.categorical[SETTINGS_TILE_COLOR_INDEX.language]}
                   label={t("language.title")}
                   value={findLanguage(appLocale())?.nativeName}
                   pageKey="language"
@@ -121,7 +125,7 @@ export function ProfileSettingsScreen() {
               <FadeSlideIn index={3}>
                 <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupHealth")}</Text>
                 <View style={[styles.group, { backgroundColor: tokens.surface }]}>
-                  <SettingsRow icon="heart-outline" label={t("health.title")} pageKey="health" open={open} />
+                  <SettingsRow icon="heart-outline" color={APPLE_HEALTH_PINK} label={t("health.title")} pageKey="health" open={open} />
                 </View>
               </FadeSlideIn>
             )}
@@ -130,7 +134,10 @@ export function ProfileSettingsScreen() {
               <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("profile.settingsGroupAbout")}</Text>
               <View style={[styles.group, { backgroundColor: tokens.surface }]}>
                 <View style={styles.row} accessible accessibilityLabel={`${buildInfo.release ? t("profile.settingsVersion") : t("profile.settingsBranch")} ${buildLabel(buildInfo)}`}>
-                  <RowIcon icon={buildInfo.release ? "information-circle-outline" : "git-branch-outline"} />
+                  <RowIcon
+                    icon={buildInfo.release ? "information-circle-outline" : "git-branch-outline"}
+                    color={tokens.categorical[SETTINGS_TILE_COLOR_INDEX.about]}
+                  />
                   <Text style={[styles.rowLabel, { color: tokens.textPrimary }]}>
                     {buildInfo.release ? t("profile.settingsVersion") : t("profile.settingsBranch")}
                   </Text>
@@ -147,23 +154,31 @@ export function ProfileSettingsScreen() {
   );
 }
 
-function RowIcon({ icon }: { icon: IoniconName }) {
+/**
+ * GYM-239: each settings row gets its own colored tile, like iOS Settings: a categorical color
+ * per row, Apple Health's pink for Santé.
+ */
+export const SETTINGS_TILE_COLOR_INDEX: Record<string, number> = { account: 0, theme: 1, appearance: 4, language: 3, about: 5 };
+
+function RowIcon({ icon, color }: { icon: IoniconName; color: string }) {
   const { tokens } = useTheme();
   return (
-    <View style={[styles.rowIcon, { backgroundColor: tokens.surfaceSecondary }]}>
-      <Ionicons name={icon} size={18} color={tokens.textPrimary} />
+    <View testID={`settings-tile-${icon}`} style={[styles.rowIcon, { backgroundColor: color }]}>
+      <Ionicons name={icon} size={18} color={tokens.surface} />
     </View>
   );
 }
 
 function SettingsRow({
   icon,
+  color,
   label,
   value,
   pageKey,
   open,
 }: {
   icon: IoniconName;
+  color: string;
   label: string;
   value?: string;
   pageKey: string;
@@ -177,7 +192,7 @@ function SettingsRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: tokens.surfaceSecondary }]}>
-      <RowIcon icon={icon} />
+      <RowIcon icon={icon} color={color} />
       <Text ref={labelRef} style={[styles.rowLabel, !value && styles.grow, { color: tokens.textPrimary }]} numberOfLines={1}>
         {label}
       </Text>
@@ -194,12 +209,12 @@ function SettingsRow({
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: PROFILE_CARD_RADIUS },
-  groupLabel: { fontSize: 13, fontWeight: "600", marginBottom: spacing.sm, marginLeft: spacing.xs },
+  groupLabel: { ...typography.caption, fontWeight: "600", marginBottom: spacing.sm, marginLeft: spacing.xs },
   group: { borderRadius: PROFILE_CARD_RADIUS, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
   rowIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  rowLabel: { fontSize: 15, fontWeight: "500", flexShrink: 0 },
-  rowValue: { flex: 1, fontSize: 15, textAlign: "right" },
+  rowLabel: { ...typography.callout, fontWeight: "500", flexShrink: 0 },
+  rowValue: { ...typography.callout, flex: 1, textAlign: "right" },
   grow: { flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
 });

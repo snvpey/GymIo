@@ -34,6 +34,20 @@ export const TIER_BADGE_COLOR = "#F5B84B";
 /** Apple Health pink (brand color of the Health app), for the "Connect Apple Health" particles. */
 export const APPLE_HEALTH_PINK = "#FF375F";
 
+/**
+ * GYM-239: border gray of the sign-up fields, radios and steps (iOS systemGray): about 3.3:1 on
+ * white and 6:1 on black, so one value meets WCAG 1.4.11 in both themes.
+ */
+export const CONTRAST_GRAY = "#8E8E93";
+
+/** GYM-239: « onMedia » pill buttons drawn over the welcome video: white pill, black text, in every theme. */
+export const ON_MEDIA_PILL_BACKGROUND = ON_MEDIA;
+export const ON_MEDIA_PILL_TEXT = "#000000";
+/** Secondary text over the welcome video. */
+export const ON_MEDIA_SECONDARY = "rgba(255,255,255,0.6)";
+/** Base color of the gradient scrims drawn under text on a video (opacity given by the gradient stop). */
+export const SCRIM_BASE = "#000000";
+
 /** Thumb of a switch that is off: white, like the iOS switch, in every theme. */
 export const SWITCH_THUMB_OFF = "#FFFFFF";
 

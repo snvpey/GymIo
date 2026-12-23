@@ -8,6 +8,8 @@ import { BrandLoaderContent } from "./BrandLoader";
 // Exported so App.tsx can time the Home screen's own rise-from-the-bottom to start when the
 // splash begins exiting (item 16).
 export const SPLASH_HOLD_MS = 900;
+/** GYM-239: hold when the saved session is already restored once the wordmark is in: no need to wait longer. */
+export const SPLASH_SHORT_HOLD_MS = 350;
 export const SPLASH_FADE_OUT_MS = 560;
 const FADE_IN_MS = 300;
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1); // "ease-out-expo" - fast start, soft landing
@@ -23,14 +25,24 @@ export function SplashScreen({ onFinished }: { onFinished: () => void }) {
   const restoring = useAuthStore((state) => state.status === "restoring");
   const [held, setHeld] = useState(false);
   const exiting = useRef(false);
+  const restoringRef = useRef(restoring);
+  restoringRef.current = restoring;
 
   const opacity = useRef(new Animated.Value(0)).current;
   const exitTranslateY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: FADE_IN_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
+    // GYM-239: when the session is already restored after the short hold, the splash leaves then;
+    // otherwise it keeps the full hold (and waits for the restore) so it does not flash away.
+    const shortTimer = setTimeout(() => {
+      if (!restoringRef.current) setHeld(true);
+    }, FADE_IN_MS + SPLASH_SHORT_HOLD_MS);
     const timer = setTimeout(() => setHeld(true), FADE_IN_MS + SPLASH_HOLD_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(shortTimer);
+      clearTimeout(timer);
+    };
   }, [opacity]);
 
   useEffect(() => {
