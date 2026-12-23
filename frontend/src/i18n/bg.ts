@@ -1128,6 +1128,8 @@ export default {
     finishedTitle: "Браво!",
     finishedSubtitle: "Завърши {{name}}.",
     finishedDone: "Продължи",
+    // GYM-237 : ligne du récap quand un record tombe.
+    newRecord: "Нов рекорд: {{name}}",
     photo: {
       title: "Снимка за спомен от този момент?",
       subtitle: "Тя придружава тренировката ти в обобщението и, ако я споделиш, в потока на последователите ти.",

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing } from "@/theme/tokens";
+import { radius, spacing, withAlpha } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { authService } from "@/services/authService";
 import { accountErrorMessage } from "@/auth/accountErrors";
@@ -15,7 +15,7 @@ function StatusChip({ ok, label }: { ok: boolean; label: string }) {
   const { tokens } = useTheme();
   const color = ok ? tokens.positive : tokens.warning;
   return (
-    <View style={[styles.chip, { backgroundColor: `${color}22` }]}>
+    <View style={[styles.chip, { backgroundColor: withAlpha(color, 0x22 / 255) }]}>
       <Ionicons name={ok ? "checkmark-circle" : "alert-circle"} size={13} color={color} />
       <Text style={{ color, fontSize: 12, fontWeight: "700" }}>{label}</Text>
     </View>

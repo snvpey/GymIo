@@ -5,11 +5,11 @@ import { AppSwitch } from "@/components/AppSwitch";
 import { socialService } from "@/services/socialService";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography, withAlpha } from "@/theme/tokens";
 import { useDeviceInsets } from "@/components/TopBanners";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
@@ -27,7 +27,9 @@ import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessio
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { CelebrationOverlay } from "@/components/motion/CelebrationOverlay";
 import { SessionPhotoStep } from "@/sessions/SessionPhotoStep";
-import { completedExerciseCount, plannedSetCount } from "@/sessions/sessionProgress";
+import { completedExerciseCount, externalVolumeKg, isRecordSession, plannedSetCount } from "@/sessions/sessionProgress";
+import { sessionDoneColors, setRowColors } from "@/sessions/sessionColors";
+import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import i18n from "@/i18n";
 import { formatDecimal } from "@/utils/format";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
@@ -48,6 +50,11 @@ interface FinishedSummary {
   elapsedSeconds: number;
   sets: number;
   calories: string | null;
+  /** GYM-237: external-load volume (kg), null without any set with a load (never shown as 0). */
+  volumeKg?: number | null;
+  /** GYM-237: what the « Nouveau record » lines are computed from. */
+  startedAt?: string;
+  exercises?: { exerciseId: string; exerciseCode: string; exerciseName: string }[];
 }
 
 /**
@@ -55,7 +62,7 @@ interface FinishedSummary {
  * running time in the header, a "minimise" chevron that keeps the session running behind the
  * banner, and a cross that offers "Enregistrer et quitter" or "Abandonner". One exercise card is
  * open at a time with its set table (Série, Précédent, Kg, Reps, check); a validated row turns
- * into the accent color, and once the planned sets of an exercise are all validated the next one
+ * into the positive color (GYM-237), and once the planned sets of an exercise are all validated the next one
  * opens by itself. No rest timer anymore (GYM-150). Saving, offline queue and set editing are
  * GymIo's own logic, unchanged.
  */
@@ -114,6 +121,13 @@ export function SessionScreen({
         elapsedSeconds: session ? Math.max(0, Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000)) : 0,
         sets: session ? session.exercises.reduce((sum, e) => sum + e.sets.length, 0) : 0,
         calories: formatEstimatedCalories(session?.estimatedCalories),
+        volumeKg: session ? externalVolumeKg(session.exercises) : null,
+        startedAt: session?.startedAt,
+        exercises: session
+          ? session.exercises
+              .filter((e) => e.sets.some((set) => set.repetitions != null && set.repetitions > 0))
+              .map((e) => ({ exerciseId: e.exerciseId, exerciseCode: e.exerciseCode, exerciseName: e.exerciseName }))
+          : [],
       });
     },
   });
@@ -277,7 +291,7 @@ export function SessionScreen({
         </View>
         <View style={styles.progressRow}>
           <View style={[styles.progressTrack, { backgroundColor: tokens.surfaceSecondary }]}>
-            <View style={[styles.progressValue, { backgroundColor: tokens.accent, width: `${Math.round(progressRatio * 100)}%` }]} />
+            <AnimatedProgressFill ratio={progressRatio} color={sessionDoneColors(tokens).progress} />
           </View>
           <Text style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }}>
             {t("session.exercisesProgressShort", { done: performedCount, total: totalCount })}
@@ -414,7 +428,7 @@ function ShareSessionToggle({ sessionId }: { sessionId: string }) {
   if (!settingsQuery.data) return null;
   return (
     <View style={styles.shareRow}>
-      <Text style={{ color: tokens.onAccent, ...typography.callout, flex: 1 }}>{t("social.shareThisSession")}</Text>
+      <Text style={{ color: tokens.textPrimary, ...typography.callout, flex: 1 }}>{t("social.shareThisSession")}</Text>
       <AppSwitch
         testID="session-finished-share"
         value={value}
@@ -469,54 +483,107 @@ function SessionFinishedView({
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const appear = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  // GYM-237: the figures count up from 0 once the recap is shown (CountUpNumber counts from a
+  // placeholder; with Réduire les animations it shows the final value at once).
+  const [counted, setCounted] = useState(false);
 
   useEffect(() => {
+    setCounted(true);
     if (reducedMotion) return;
     Animated.spring(appear, { toValue: 1, damping: 14, stiffness: 160, useNativeDriver: true }).start();
   }, [appear, reducedMotion]);
 
+  // GYM-237: « Nouveau record » for each exercise whose estimated 1RM beat every earlier session.
+  const exercises = summary.exercises ?? [];
+  const progressionQueries = useQueries({
+    queries: exercises.map((exercise) => ({
+      queryKey: ["performance", "progression", exercise.exerciseId, "ESTIMATED_ONE_REP_MAX_KG", "ALL"],
+      queryFn: () => performanceService.getProgression(exercise.exerciseId, "ESTIMATED_ONE_REP_MAX_KG", "ALL"),
+      enabled: !!summary.startedAt,
+    })),
+  });
+  const records = exercises.filter((_, index) => {
+    const points = progressionQueries[index]?.data;
+    return !!points && !!summary.startedAt && isRecordSession(points, summary.startedAt);
+  });
+
   const scale = appear.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
   const stats = [
-    { icon: "time-outline" as const, value: formatElapsed(summary.elapsedSeconds), label: t("session.duration") },
-    { icon: "layers-outline" as const, value: String(summary.sets), label: t("session.setsDone", { count: summary.sets }) },
-    ...(summary.calories != null ? [{ icon: "flame-outline" as const, value: summary.calories, label: t("session.kcal") }] : []),
+    {
+      key: "duration",
+      icon: "time-outline" as const,
+      value: summary.elapsedSeconds as number | string,
+      format: formatElapsed,
+      label: t("session.duration"),
+    },
+    { key: "sets", icon: "layers-outline" as const, value: summary.sets as number | string, format: undefined, label: t("session.setsDone", { count: summary.sets }) },
+    ...(summary.volumeKg != null
+      ? [
+          {
+            key: "volume",
+            icon: "barbell-outline" as const,
+            value: summary.volumeKg as number | string,
+            format: (n: number) => t("progress.volumeValue", { value: formatDecimal(Math.round(n)) }),
+            label: t("social.feedVolume"),
+          },
+        ]
+      : []),
+    ...(summary.calories != null
+      ? [{ key: "calories", icon: "flame-outline" as const, value: summary.calories as number | string, format: undefined, label: t("session.kcal") }]
+      : []),
   ];
 
   return (
     <View
       testID="session-finished"
-      style={[styles.finished, { backgroundColor: tokens.accent, paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.lg }]}>
+      style={[styles.finished, { backgroundColor: tokens.background, paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.lg }]}>
       <View style={styles.finishedCenter}>
-        <Animated.View style={[styles.trophy, { borderColor: tokens.onAccent, opacity: appear, transform: [{ scale }] }]}>
+        <Animated.View style={[styles.trophy, { borderColor: tokens.positive, opacity: appear, transform: [{ scale }] }]}>
           {photoUrl ? (
             <Image testID="session-finished-photo" source={{ uri: photoUrl }} style={styles.finishedPhoto} accessibilityLabel={t("session.photo.previewLabel")} />
           ) : (
-            <Ionicons name="trophy-outline" size={56} color={tokens.onAccent} />
+            <Ionicons name="trophy-outline" size={56} color={tokens.positive} />
           )}
         </Animated.View>
-        <Text style={[styles.finishedTitle, { color: tokens.onAccent }]} accessibilityRole="header">
+        <Text style={[styles.finishedTitle, { color: tokens.textPrimary }]} accessibilityRole="header">
           {t("session.finishedTitle")}
         </Text>
-        <Text style={{ color: tokens.onAccent, ...typography.callout, textAlign: "center", opacity: 0.8 }}>
+        <Text style={{ color: tokens.textSecondary, ...typography.callout, textAlign: "center" }}>
           {t("session.finishedSubtitle", { name: summary.workoutName })}
         </Text>
         <View style={styles.finishedStats}>
-          {stats.map((stat) => (
-            <View key={stat.label} style={styles.finishedStat}>
-              <Ionicons name={stat.icon} size={20} color={tokens.onAccent} />
-              <Text style={{ color: tokens.onAccent, ...typography.headline, fontVariant: ["tabular-nums"] }}>{stat.value}</Text>
-              <Text style={{ color: tokens.onAccent, ...typography.caption, opacity: 0.75 }}>{stat.label}</Text>
+          {stats.map((stat, index) => (
+            <View key={stat.key} testID={`session-finished-stat-${stat.key}`} style={styles.finishedStat}>
+              <Ionicons name={stat.icon} size={20} color={tokens.categorical[index % tokens.categorical.length]} />
+              {typeof stat.value === "number" ? (
+                <CountUpNumber value={counted ? stat.value : null} format={stat.format} style={{ color: tokens.textPrimary, ...typography.headline }} />
+              ) : (
+                <Text style={{ color: tokens.textPrimary, ...typography.headline, fontVariant: ["tabular-nums"] }}>{stat.value}</Text>
+              )}
+              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{stat.label}</Text>
             </View>
           ))}
         </View>
+        {records.length > 0 && (
+          <View testID="session-finished-records" style={styles.finishedRecords}>
+            {records.map((exercise) => (
+              <View key={exercise.exerciseId} style={[styles.recordRow, { backgroundColor: withAlpha(tokens.positive, 0.14) }]}>
+                <Ionicons name="trophy" size={16} color={tokens.positive} />
+                <Text style={{ color: tokens.textPrimary, ...typography.callout, flexShrink: 1 }}>
+                  {t("session.newRecord", { name: exerciseDisplayName(exercise.exerciseCode, exercise.exerciseName) })}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
       <ShareSessionToggle sessionId={sessionId} />
       <Pressable
         testID="session-finished-done"
         onPress={onDone}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.finishedButton, { backgroundColor: tokens.onAccent }, pressed && styles.pressed]}>
-        <Text style={{ color: tokens.accent, ...typography.headline }}>{t("session.finishedDone")}</Text>
+        style={({ pressed }) => [styles.finishedButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
+        <Text style={{ color: tokens.onAccent, ...typography.headline }}>{t("session.finishedDone")}</Text>
       </Pressable>
     </View>
   );
@@ -525,6 +592,61 @@ function SessionFinishedView({
 // Temporary id of a set shown before the server answered (optimistic update). Not the offline
 // queue's "local-" ids: those are real pending writes, these only live until the refetch.
 const OPTIMISTIC_SET_PREFIX = "optimistic-";
+
+/** GYM-237: progress bar of the session, sliding to its new width (instant with Réduire les animations). */
+function AnimatedProgressFill({ ratio, color }: { ratio: number; color: string }) {
+  const reducedMotion = useReducedMotion();
+  const value = useRef(new Animated.Value(ratio)).current;
+  useEffect(() => {
+    if (reducedMotion) {
+      value.setValue(ratio);
+      return;
+    }
+    Animated.timing(value, { toValue: ratio, duration: 320, useNativeDriver: false }).start();
+  }, [ratio, reducedMotion, value]);
+  const width = value.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"], extrapolate: "clamp" });
+  return <Animated.View testID="session-progress-fill" style={[styles.progressValue, { backgroundColor: color, width }]} />;
+}
+
+/** GYM-237: light positive fill of a validated set, sweeping in from the left. */
+function ValidatedRowFill({ active, color }: { active: boolean; color: string }) {
+  const reducedMotion = useReducedMotion();
+  const value = useRef(new Animated.Value(active ? 1 : 0)).current;
+  useEffect(() => {
+    if (reducedMotion) {
+      value.setValue(active ? 1 : 0);
+      return;
+    }
+    Animated.timing(value, { toValue: active ? 1 : 0, duration: active ? 260 : 160, useNativeDriver: false }).start();
+  }, [active, reducedMotion, value]);
+  const width = value.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
+  return (
+    <Animated.View
+      testID={active ? "set-row-fill-active" : "set-row-fill"}
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: color, width }]}
+    />
+  );
+}
+
+/** GYM-237: positive check over the thumbnail of a finished exercise, with a small pop when it appears. */
+function ExerciseDoneBadge({ animate }: { animate: boolean }) {
+  const { tokens } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const colors = sessionDoneColors(tokens);
+  const scale = useRef(new Animated.Value(animate && !reducedMotion ? 0.6 : 1)).current;
+  useEffect(() => {
+    if (!animate || reducedMotion) return;
+    Animated.spring(scale, { toValue: 1, damping: 9, stiffness: 260, useNativeDriver: true }).start();
+  }, [animate, reducedMotion, scale]);
+  return (
+    <Animated.View
+      testID="exercise-done-badge"
+      style={[styles.thumbBadge, styles.thumbDone, { backgroundColor: colors.doneBadge, transform: [{ scale }] }]}>
+      <Ionicons name="checkmark" size={20} color={colors.doneIcon} />
+    </Animated.View>
+  );
+}
 
 // A set's value as typed text ("" means none).
 function parseSetNumber(text: string): number | null {
@@ -611,6 +733,9 @@ function SessionExerciseCard({
   const plannedRows = editable ? Math.max(sortedSets.length, 1, minRows + rowDelta) : sortedSets.length;
   const canRemoveRow = editable && plannedRows > Math.max(sortedSets.length, 1);
   const allPlannedDone = sortedSets.length > 0 && sortedSets.length >= Math.max(minRows + rowDelta, 1);
+  // GYM-237: the « done » check pops only when the exercise gets finished, not when an already
+  // finished one is shown again.
+  const doneAtMount = useRef(allPlannedDone).current;
 
   // Validating a set is instant: the cached session is patched right away (optimistic update) and
   // the row turns to its validated color on the tap, instead of after the server round trip and
@@ -721,9 +846,7 @@ function SessionExerciseCard({
             <Ionicons name="barbell-outline" size={18} color={tokens.textTertiary} />
           )}
           {allPlannedDone ? (
-            <View style={[styles.thumbBadge, styles.thumbDone, { backgroundColor: tokens.accent }]}>
-              <Ionicons name="checkmark" size={20} color={tokens.onAccent} />
-            </View>
+            <ExerciseDoneBadge animate={!doneAtMount} />
           ) : (
             videoUrl && (
               <View style={[styles.thumbBadge, { backgroundColor: tokens.textPrimary }]}>
@@ -847,24 +970,26 @@ function SessionExerciseCard({
             // Still waiting for the next reconnect: a small cloud instead of the number.
             const pendingSync =
               isDone && (isLocalSetId(set!.id) || pendingActions.some((a) => a.type === "update" && a.setId === set!.id));
-            const textColor = confirmed ? tokens.onAccent : tokens.textPrimary;
-            const boxColor = confirmed ? `${tokens.onAccent}26` : tokens.surfaceSecondary;
+            const rowColors = setRowColors(confirmed, tokens);
+            const textColor = rowColors.text;
+            const boxColor = rowColors.box;
             const previousText = formatPreviousSet(previousSets[row], valueColumn);
 
             return (
               <View
                 key={draftKey}
                 testID={`set-row-${row + 1}`}
-                style={[styles.setRow, confirmed && { backgroundColor: tokens.accent }]}>
+                style={styles.setRow}>
+                <ValidatedRowFill active={confirmed} color={rowColors.fill} />
                 <View style={styles.colSet}>
                   {pendingSync ? (
-                    <Ionicons name="cloud-upload-outline" size={13} color={confirmed ? tokens.onAccent : tokens.textTertiary} />
+                    <Ionicons name="cloud-upload-outline" size={13} color={tokens.textTertiary} />
                   ) : (
-                    <Text style={{ color: confirmed ? tokens.onAccent : tokens.textSecondary, fontSize: 13, fontWeight: "600" }}>{row + 1}</Text>
+                    <Text style={{ color: rowColors.secondaryText, fontSize: 13, fontWeight: "600" }}>{row + 1}</Text>
                   )}
                 </View>
                 <Text
-                  style={[styles.colPrevious, styles.previousText, { color: confirmed ? tokens.onAccent : tokens.textSecondary }]}
+                  style={[styles.colPrevious, styles.previousText, { color: rowColors.secondaryText }]}
                   numberOfLines={2}>
                   {previousText}
                 </Text>
@@ -874,7 +999,7 @@ function SessionExerciseCard({
                       testID="set-weight-input"
                       style={[styles.valueInput, { color: textColor }]}
                       placeholder={target?.targetLoadKg?.toString() ?? "0"}
-                      placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
+                      placeholderTextColor={rowColors.placeholder}
                       keyboardType="decimal-pad"
                       editable={editable}
                       value={weightText}
@@ -888,7 +1013,7 @@ function SessionExerciseCard({
                     testID="set-value-input"
                     style={[styles.valueInput, { color: textColor }]}
                     placeholder={(valueColumn === "reps" ? target?.targetReps : target?.targetDurationSeconds)?.toString() ?? "0"}
-                    placeholderTextColor={confirmed ? `${tokens.onAccent}99` : tokens.textTertiary}
+                    placeholderTextColor={rowColors.placeholder}
                     keyboardType="number-pad"
                     editable={editable}
                     value={valueText}
@@ -903,8 +1028,8 @@ function SessionExerciseCard({
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   accessibilityRole="button"
                   accessibilityLabel={t(confirmed ? "session.setValidated" : "session.validateSet", { index: row + 1 })}
-                  style={[styles.colCheck, styles.check, { backgroundColor: confirmed ? tokens.onAccent : tokens.surfaceSecondary }]}>
-                  <Ionicons name="checkmark" size={16} color={confirmed ? tokens.accent : tokens.textTertiary} />
+                  style={[styles.colCheck, styles.check, { backgroundColor: rowColors.checkBackground }]}>
+                  <Ionicons name="checkmark" size={16} color={rowColors.checkIcon} />
                 </Pressable>
               </View>
             );
@@ -1022,7 +1147,7 @@ const styles = StyleSheet.create({
   modeOption: { paddingHorizontal: spacing.md, minHeight: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   tableHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.xs },
   headText: { fontSize: 12, fontWeight: "600", textAlign: "center" },
-  setRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radius.md, paddingHorizontal: spacing.xs, paddingVertical: 6 },
+  setRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radius.md, paddingHorizontal: spacing.xs, paddingVertical: 6, overflow: "hidden" },
   colSet: { width: 28, alignItems: "center", justifyContent: "center" },
   colPrevious: { flex: 1.3 },
   colValue: { flex: 1 },
@@ -1077,8 +1202,10 @@ const styles = StyleSheet.create({
   trophy: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, alignItems: "center", justifyContent: "center", marginBottom: spacing.md, overflow: "hidden" },
   finishedPhoto: { width: "100%", height: "100%" },
   finishedTitle: { fontSize: 34, fontWeight: "800", textAlign: "center" },
-  finishedStats: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.xl },
+  finishedStats: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: spacing.xl, rowGap: spacing.md, marginTop: spacing.xl },
   finishedStat: { alignItems: "center", gap: 4 },
+  finishedRecords: { alignSelf: "stretch", gap: spacing.xs, marginTop: spacing.lg },
+  recordRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   shareRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52, marginBottom: spacing.md },
   finishedButton: { minHeight: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
 });

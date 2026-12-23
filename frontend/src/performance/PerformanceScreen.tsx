@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography, withAlpha } from "@/theme/tokens";
 import { EmptyState } from "@/components/EmptyState";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { Button } from "@/components/Button";
@@ -900,7 +900,7 @@ function EvolutionTab({
               <View
                 style={[
                   styles.changePill,
-                  { backgroundColor: `${changePct >= 0 ? tokens.positive : tokens.error}22` },
+                  { backgroundColor: withAlpha(changePct >= 0 ? tokens.positive : tokens.error, 0x22 / 255) },
                 ]}>
                 <Text style={{ color: changePct >= 0 ? tokens.positive : tokens.error, ...typography.caption }}>
                   {changePct > 0 ? "+" : ""}
