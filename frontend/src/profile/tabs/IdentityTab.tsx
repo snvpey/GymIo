@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
-import { Chip } from "@/components/Chip";
+import { Button } from "@/components/Button";
+import { OptionWheelPicker } from "@/components/WheelPicker";
 import { EditableField } from "@/components/EditableField";
 import { AuthChoiceRow } from "@/auth/AuthUI";
 import { DateInput } from "@/components/DateInput";
@@ -304,19 +305,16 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
             label={t("profile.declaredLevel")}
             displayValue={t(LEVEL_OPTIONS.find((o) => o.value === values.declaredLevel)?.labelKey ?? "profile.levelUnspecified")}
             {...fieldProps("declaredLevel")}>
-            <View style={styles.chipRow}>
-              {LEVEL_OPTIONS.map((option) => (
-                <Chip
-                  key={String(option.value)}
-                  label={t(option.labelKey)}
-                  selected={values.declaredLevel === option.value}
-                  onPress={() => {
-                    change("declaredLevel", { declaredLevel: option.value }, "now");
-                    setEditingField(null);
-                  }}
-                />
-              ))}
-            </View>
+            {/* GYM-232: a wheel like the birth date and the measurements, saved on Valider only (not on
+                every notch of the wheel); Annuler keeps the saved level. */}
+            <LevelWheelEditor
+              initial={values.declaredLevel}
+              onCancel={() => setEditingField(null)}
+              onConfirm={(level) => {
+                change("declaredLevel", { declaredLevel: level }, "now");
+                setEditingField(null);
+              }}
+            />
           </EditableField>
           <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
           {/* KAN-39 : niveau calculé par le backend, lecture seule, distinct du niveau déclaré. */}
@@ -342,7 +340,49 @@ export function IdentityTab({ profile }: { profile: UserProfile }) {
   );
 }
 
+/** Value of the wheel for "Non précisé": the native picker has no null value. */
+const LEVEL_UNSPECIFIED = "UNSPECIFIED";
+type LevelWheelValue = ExperienceLevel | typeof LEVEL_UNSPECIFIED;
+
+/** GYM-232: the declared level on a wheel, with Annuler and Valider. */
+export function LevelWheelEditor({
+  initial,
+  onConfirm,
+  onCancel,
+}: {
+  initial: ExperienceLevel | null;
+  onConfirm: (level: ExperienceLevel | null) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<LevelWheelValue>(initial ?? LEVEL_UNSPECIFIED);
+  return (
+    <View testID="level-wheel-editor" style={styles.levelEditor}>
+      <OptionWheelPicker<LevelWheelValue>
+        testID="level-wheel"
+        accessibilityLabel={t("profile.declaredLevel")}
+        value={draft}
+        onChange={setDraft}
+        options={LEVEL_OPTIONS.map((option) => ({ value: option.value ?? LEVEL_UNSPECIFIED, label: t(option.labelKey) }))}
+      />
+      <View style={styles.levelActions}>
+        <Button testID="level-wheel-cancel" compact variant="secondary" label={t("common.cancel")} onPress={onCancel} style={styles.levelAction} />
+        <Button
+          testID="level-wheel-confirm"
+          compact
+          label={t("common.validate")}
+          onPress={() => onConfirm(draft === LEVEL_UNSPECIFIED ? null : draft)}
+          style={styles.levelAction}
+        />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  levelEditor: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  levelActions: { flexDirection: "row", gap: spacing.sm },
+  levelAction: { flex: 1 },
   container: { gap: spacing.lg },
   introTitle: { fontSize: 22, fontWeight: "700", marginBottom: spacing.xs },
   introDescription: { fontSize: 13, lineHeight: 18 },
@@ -350,7 +390,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: PROFILE_CARD_RADIUS },
   input: { fontSize: 15, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
   divider: { height: 1 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   choiceRow: { gap: spacing.sm, paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   staticRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: PROFILE_CARD_PADDING, paddingVertical: PROFILE_ROW_PADDING_VERTICAL },
   // Same paddings and label style as EditableField's read mode.

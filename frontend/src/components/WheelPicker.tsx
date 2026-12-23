@@ -42,3 +42,36 @@ export function WheelPicker({
     </Picker>
   );
 }
+
+/**
+ * Native wheel picker for a short list of named choices (GYM-232: declared level). Same iOS
+ * UIPickerView as WheelPicker: VoiceOver can adjust it (swipe up or down) and reads the choice.
+ */
+export function OptionWheelPicker<T extends string>({
+  value,
+  onChange,
+  options,
+  testID,
+  accessibilityLabel,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
+  testID?: string;
+  accessibilityLabel?: string;
+}) {
+  const { tokens } = useTheme();
+  return (
+    <Picker
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      selectedValue={value}
+      onValueChange={(itemValue) => onChange(itemValue as T)}
+      style={{ color: tokens.textPrimary }}
+      itemStyle={{ color: tokens.textPrimary }}>
+      {options.map((option) => (
+        <Picker.Item key={option.value} label={option.label} value={option.value} />
+      ))}
+    </Picker>
+  );
+}

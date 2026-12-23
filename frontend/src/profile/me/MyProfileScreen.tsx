@@ -14,20 +14,37 @@ import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { AvatarPickerSheet } from "@/components/avatar/AvatarPickerSheet";
 import { userService } from "@/services/userService";
 import { socialService } from "@/services/socialService";
+import { sessionService } from "@/services/sessionService";
 import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard";
 import type { ConnectionsTab } from "@/profile/social/SocialConnectionsScreen";
-import { followChange } from "./followStats";
 import { MyPostsSection } from "@/profile/posts/MyPostsSection";
+import { ThisWeekCard, WEEKLY_PROGRESS_KEY } from "@/performance/progress/ProgressView";
+import { ProfileCounters } from "@/profile/dashboard/ProfileCounters";
+import { ProfileIconTabs } from "@/profile/dashboard/ProfileIconTabs";
+import { SharedSessionsGrid } from "@/profile/dashboard/SharedSessionsGrid";
+import { MyProfileTab, myProfileTabs, profileDisplayName } from "@/profile/dashboard/myProfileTabs";
+import { followChange } from "./followStats";
 import { BioEditorSheet } from "./BioEditorSheet";
-import { MySharedSessionsSection } from "./MySharedSessionsSection";
 
-const AVATAR_SIZE = 88;
+const AVATAR_SIZE = 96;
+/** Shared sessions shown in the grid before « Tout voir ». */
+export const MY_SESSIONS_GRID_SIZE = 30;
+/** Past this length the bio is folded to two lines with « plus ». */
+const BIO_FOLD_LENGTH = 90;
+
+const TAB_ICONS: Record<MyProfileTab, React.ComponentProps<typeof Ionicons>["name"]> = {
+  progress: "stats-chart-outline",
+  sessions: "barbell-outline",
+  posts: "grid-outline",
+};
 
 /**
- * Profil tab (GYM-214): the view others have of oneself. Photo, user name, followers and follows
- * with their change over the last 7 days, and buttons that help fill it in (photo, edit, share).
- * GYM-218 adds the bio, then the user's posts and shared sessions under the header.
- * The account settings themselves are in the Réglages tab (GYM-213).
+ * Profil tab, laid out like the account dashboards of Strava, Instagram and TikTok (GYM-234,
+ * after GYM-214 and GYM-218). Top bar: Créer, Rechercher, Réglages. Header: photo (with a « + »
+ * when there is none), name, @user name with a lock when private, folding bio. Counters (séances,
+ * abonnés, abonnements), Modifier and Partager, then tabs with icons: Progrès (this week and
+ * 12 weeks), Séances (grid of shared sessions), Posts. Never weight, measurements nor calories.
+ * A counter without data is left out, and a new account sees an invitation instead of a 0.
  */
 export function MyProfileScreen() {
   const { t } = useTranslation();
@@ -36,14 +53,38 @@ export function MyProfileScreen() {
   const navigation = useNavigation<any>();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [bioOpen, setBioOpen] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<MyProfileTab | null>(null);
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const statsQuery = useQuery({ queryKey: ["social", "stats"], queryFn: socialService.getFollowStats });
   const settingsQuery = useQuery({ queryKey: PUBLIC_PROFILE_SETTINGS_KEY, queryFn: socialService.getSettings });
+  // Same key as the home screen, so finishing a session refreshes both.
+  const sessionsCountQuery = useQuery({
+    queryKey: ["profile", "lifetimeSessionsCount"],
+    queryFn: sessionService.getLifetimeSessionsCount,
+  });
+  const progressQuery = useQuery({ queryKey: WEEKLY_PROGRESS_KEY, queryFn: () => sessionService.getWeeklyProgress(12) });
 
   const profile = profileQuery.data;
   const stats = statsQuery.data;
   const username = profile?.displayName ?? "";
+  const isPrivate = settingsQuery.data ? !settingsQuery.data.publicProfile : null;
+
+  const activitiesQuery = useQuery({
+    // Same key prefix as the Activités tab, so sharing or unsharing refreshes both.
+    queryKey: ["profile-activities", username, "grid"],
+    queryFn: () => socialService.getActivities(username, 0, MY_SESSIONS_GRID_SIZE),
+    enabled: !!username,
+  });
+  const sharedSessions = activitiesQuery.data?.content ?? [];
+
+  const sessionsCount = sessionsCountQuery.data;
+  const tabs = myProfileTabs({
+    weeks: progressQuery.isError ? [] : progressQuery.data?.weeks,
+    sharedSessions: activitiesQuery.isError ? 0 : activitiesQuery.data ? sharedSessions.length : undefined,
+  });
+  const tab = selectedTab && tabs.includes(selectedTab) ? selectedTab : tabs[0];
 
   const openConnections = (initialTab: ConnectionsTab) => navigation.navigate("SocialConnections", { initialTab });
   const editProfile = () => navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "identity" } });
@@ -52,6 +93,9 @@ export function MyProfileScreen() {
     Share.share({ message: t("myProfile.shareMessage", { username }) }).catch(() => undefined);
   };
 
+  const bio = profile?.bio ?? null;
+  const bioFoldable = !!bio && (bio.length > BIO_FOLD_LENGTH || bio.split("\n").length > 2);
+
   return (
     <View style={{ flex: 1, backgroundColor: tokens.groupedBackground }}>
       <ScrollView
@@ -59,136 +103,227 @@ export function MyProfileScreen() {
           styles.content,
           { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + FLOATING_TAB_BAR_CLEARANCE },
         ]}>
-        <Text style={{ color: tokens.textPrimary, ...typography.largeTitle }}>{t("tabs.profile")}</Text>
-
-        <View style={[styles.card, { backgroundColor: tokens.surface }]}>
-          <View style={styles.identity}>
-            <Pressable
-              testID="my-profile-avatar"
-              disabled={!profile}
-              onPress={() => setPickerOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t("profile.avatarChangeLabel")}>
-              {profile ? (
-                <UserAvatar
-                  avatarUrl={profile.avatarUrl}
-                  firstName={profile.firstName}
-                  lastName={profile.lastName}
-                  displayName={profile.displayName}
-                  size={AVATAR_SIZE}
-                  backgroundColor={tokens.surfaceSecondary}
-                  textColor={tokens.textPrimary}
-                />
-              ) : (
-                <SkeletonBlock style={styles.avatarSkeleton} />
-              )}
-            </Pressable>
-            <View style={styles.identityText}>
-              {profile ? (
-                <Text testID="my-profile-username" style={{ color: tokens.textPrimary, ...typography.title }} numberOfLines={1}>
-                  {profile.displayName}
-                </Text>
-              ) : (
-                <SkeletonBlock style={styles.nameSkeleton} />
-              )}
-              {settingsQuery.data && (
-                <View style={styles.visibility}>
-                  <Ionicons
-                    name={settingsQuery.data.publicProfile ? "globe-outline" : "lock-closed-outline"}
-                    size={13}
-                    color={tokens.textSecondary}
-                  />
-                  <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                    {settingsQuery.data.publicProfile ? t("myProfile.publicProfile") : t("myProfile.privateProfile")}
-                  </Text>
-                </View>
-              )}
-            </View>
+        <View style={styles.topBar}>
+          <TopBarButton
+            testID="my-profile-create"
+            icon="add"
+            label={t("profileDashboard.create")}
+            onPress={() => navigation.navigate("PostComposer")}
+          />
+          <View style={styles.topBarRight}>
+            <TopBarButton
+              testID="my-profile-search"
+              icon="search-outline"
+              label={t("myProfile.findAccounts")}
+              onPress={() => navigation.navigate("UserSearch")}
+            />
+            <TopBarButton
+              testID="my-profile-settings"
+              icon="settings-outline"
+              label={t("profileDashboard.settings")}
+              onPress={() => navigation.navigate("Settings")}
+            />
           </View>
+        </View>
+
+        <View style={styles.identity}>
+          <Pressable
+            testID="my-profile-avatar"
+            disabled={!profile}
+            onPress={() => setPickerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={profile && !profile.avatarUrl ? t("myProfile.addPhoto") : t("profile.avatarChangeLabel")}>
+            {profile ? (
+              <UserAvatar
+                avatarUrl={profile.avatarUrl}
+                firstName={profile.firstName}
+                lastName={profile.lastName}
+                displayName={profile.displayName}
+                size={AVATAR_SIZE}
+                backgroundColor={tokens.surfaceSecondary}
+                textColor={tokens.textPrimary}
+              />
+            ) : (
+              <SkeletonBlock style={styles.avatarSkeleton} />
+            )}
+            {profile && !profile.avatarUrl && (
+              <View
+                testID="my-profile-add-photo"
+                style={[styles.addBadge, { backgroundColor: tokens.textPrimary, borderColor: tokens.groupedBackground }]}>
+                <Ionicons name="add" size={18} color={tokens.groupedBackground} />
+              </View>
+            )}
+          </Pressable>
+
+          {profile ? (
+            <>
+              <Text testID="my-profile-name" style={[styles.name, { color: tokens.textPrimary }]} numberOfLines={1}>
+                {profileDisplayName(profile)}
+              </Text>
+              <View style={styles.handleRow}>
+                {isPrivate === true && <Ionicons name="lock-closed" size={13} color={tokens.textSecondary} />}
+                <Text testID="my-profile-username" style={{ color: tokens.textSecondary, ...typography.callout }} numberOfLines={1}>
+                  @{profile.displayName}
+                </Text>
+                {isPrivate !== null && (
+                  <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
+                    · {isPrivate ? t("myProfile.privateProfile") : t("myProfile.publicProfile")}
+                  </Text>
+                )}
+              </View>
+            </>
+          ) : (
+            <SkeletonBlock style={styles.nameSkeleton} />
+          )}
 
           {profile &&
-            (profile.bio ? (
+            (bio ? (
               <View style={styles.bio}>
-                <Text testID="my-profile-bio" style={{ color: tokens.textPrimary, ...typography.callout }}>
-                  {profile.bio}
+                <Text
+                  testID="my-profile-bio"
+                  style={{ color: tokens.textPrimary, ...typography.callout, textAlign: "center" }}
+                  numberOfLines={bioFoldable && !bioExpanded ? 2 : undefined}>
+                  {bio}
                 </Text>
-                <Button
-                  testID="my-profile-edit-bio"
-                  compact
-                  variant="plain"
-                  label={t("myProfile.editBio")}
-                  onPress={() => setBioOpen(true)}
-                  style={styles.bioEdit}
-                />
+                <View style={styles.bioActions}>
+                  {bioFoldable && (
+                    <Button
+                      testID="my-profile-bio-more"
+                      compact
+                      variant="plain"
+                      label={bioExpanded ? t("profileDashboard.bioLess") : t("profileDashboard.bioMore")}
+                      onPress={() => setBioExpanded((value) => !value)}
+                    />
+                  )}
+                  <Button testID="my-profile-edit-bio" compact variant="plain" label={t("myProfile.editBio")} onPress={() => setBioOpen(true)} />
+                </View>
               </View>
             ) : (
               <Button
                 testID="my-profile-write-bio"
                 compact
-                variant="secondary"
-                label={t("myProfile.writeBio")}
+                variant="plain"
+                label={`+ ${t("myProfile.writeBio")}`}
                 onPress={() => setBioOpen(true)}
               />
             ))}
-
-          <View style={[styles.statsRow, { borderTopColor: tokens.separator }]}>
-            <FollowStat
-              testID="my-profile-followers"
-              count={stats?.followers}
-              change={stats?.followersChange}
-              windowDays={stats?.changeWindowDays}
-              labelKey="myProfile.followers"
-              titleKey="social.tabFollowers"
-              onPress={() => openConnections("followers")}
-            />
-            <View style={[styles.statDivider, { backgroundColor: tokens.separator }]} />
-            <FollowStat
-              testID="my-profile-following"
-              count={stats?.following}
-              change={stats?.followingChange}
-              windowDays={stats?.changeWindowDays}
-              labelKey="myProfile.following"
-              titleKey="social.tabFollowing"
-              onPress={() => openConnections("following")}
-            />
-          </View>
-
-          <View style={styles.actions}>
-            <Button testID="my-profile-edit" compact variant="secondary" label={t("myProfile.edit")} onPress={editProfile} style={styles.action} />
-            <Button
-              testID="my-profile-share"
-              compact
-              variant="secondary"
-              label={t("myProfile.share")}
-              onPress={shareProfile}
-              disabled={!username}
-              style={styles.action}
-            />
-          </View>
         </View>
 
-        {username !== "" && <MyPostsSection username={username} />}
-        {username !== "" && <MySharedSessionsSection username={username} />}
+        <ProfileCounters
+          testID="my-profile-counters"
+          counters={[
+            {
+              key: "sessions",
+              testID: "my-profile-sessions",
+              // A new account has no session yet: an invitation below instead of a 0.
+              value: sessionsCount === 0 ? null : sessionsCount,
+              loading: sessionsCountQuery.isLoading,
+              label: t("profileDashboard.sessionsWord", { count: sessionsCount ?? 0 }),
+              accessibilityLabel: t("profileDashboard.sessionsCount", { count: sessionsCount ?? 0 }),
+              onPress: () => navigation.navigate("Performance"),
+            },
+            followCounter({
+              t,
+              key: "followers",
+              count: stats?.followers,
+              change: stats?.followersChange,
+              windowDays: stats?.changeWindowDays,
+              loading: statsQuery.isLoading,
+              wordKey: "profileDashboard.followersWord",
+              labelKey: "myProfile.followers",
+              changeColors: { up: tokens.positive, down: tokens.error },
+              onPress: () => openConnections("followers"),
+            }),
+            followCounter({
+              t,
+              key: "following",
+              count: stats?.following,
+              change: stats?.followingChange,
+              windowDays: stats?.changeWindowDays,
+              loading: statsQuery.isLoading,
+              wordKey: "profileDashboard.followingWord",
+              labelKey: "myProfile.following",
+              changeColors: { up: tokens.positive, down: tokens.error },
+              onPress: () => openConnections("following"),
+            }),
+          ]}
+        />
 
-        <Text style={[styles.sectionTitle, { color: tokens.textSecondary }]}>{t("myProfile.completeTitle")}</Text>
-        <View style={[styles.card, styles.prompts, { backgroundColor: tokens.surface }]}>
-          {profile && !profile.avatarUrl && (
-            <PromptRow testID="my-profile-add-photo" icon="camera-outline" label={t("myProfile.addPhoto")} onPress={() => setPickerOpen(true)} />
-          )}
-          <PromptRow
-            testID="my-profile-find"
-            icon="person-add-outline"
-            label={t("myProfile.findAccounts")}
-            onPress={() => navigation.navigate("UserSearch")}
+        {sessionsCount === 0 && (
+          <Button
+            testID="my-profile-first-session"
+            compact
+            variant="secondary"
+            label={t("profileDashboard.firstSession")}
+            onPress={() => navigation.navigate("Workouts")}
           />
-          <PromptRow
-            testID="my-profile-preview"
-            icon="eye-outline"
-            label={t("social.previewAction")}
+        )}
+
+        <View style={styles.actions}>
+          <Button testID="my-profile-edit" compact variant="secondary" label={t("myProfile.edit")} onPress={editProfile} style={styles.action} />
+          <Button
+            testID="my-profile-share"
+            compact
+            variant="secondary"
+            label={t("myProfile.share")}
+            onPress={shareProfile}
             disabled={!username}
-            onPress={() => navigation.navigate("PublicProfile", { username })}
+            style={styles.action}
           />
+          <Pressable
+            testID="my-profile-find"
+            onPress={() => navigation.navigate("UserSearch")}
+            accessibilityRole="button"
+            accessibilityLabel={t("myProfile.findAccounts")}
+            style={({ pressed }) => [styles.squareButton, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+            <Ionicons name="person-add-outline" size={18} color={tokens.textPrimary} />
+          </Pressable>
         </View>
+        <Button
+          testID="my-profile-preview"
+          compact
+          variant="plain"
+          label={t("social.previewAction")}
+          disabled={!username}
+          onPress={() => navigation.navigate("PublicProfile", { username })}
+        />
+
+        <ProfileIconTabs
+          tabs={tabs.map((value) => ({ value, icon: TAB_ICONS[value], label: t(`profileDashboard.tab_${value}`) }))}
+          value={tab}
+          onChange={setSelectedTab}
+        />
+
+        {tab === "progress" &&
+          (progressQuery.data ? (
+            <ThisWeekCard weeks={progressQuery.data.weeks} />
+          ) : (
+            <SkeletonBlock style={styles.tabSkeleton} />
+          ))}
+
+        {tab === "sessions" && (
+          <View testID="my-profile-sessions-tab" style={styles.tabContent}>
+            {activitiesQuery.data ? (
+              <SharedSessionsGrid
+                items={sharedSessions}
+                onOpen={(item) => navigation.navigate("SessionComments", { sessionId: item.sessionId })}
+              />
+            ) : (
+              <SkeletonBlock style={styles.tabSkeleton} />
+            )}
+            {activitiesQuery.data && !activitiesQuery.data.last && (
+              <Button
+                testID="my-profile-sessions-all"
+                compact
+                variant="plain"
+                label={t("myProfile.seeAll")}
+                onPress={() => navigation.navigate("PublicProfile", { username })}
+              />
+            )}
+          </View>
+        )}
+
+        {tab === "posts" && username !== "" && <MyPostsSection username={username} />}
       </ScrollView>
 
       {profile && <AvatarPickerSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} profile={profile} />}
@@ -197,110 +332,109 @@ export function MyProfileScreen() {
   );
 }
 
-/** "12 abonnés" with, when it changed, a green up arrow or a red down arrow and the amount. */
-function FollowStat({
-  testID,
+/** Followers or follows counter, with the change over the last days as an arrow (GYM-214). */
+function followCounter({
+  t,
+  key,
   count,
   change,
   windowDays,
+  loading,
+  wordKey,
   labelKey,
-  titleKey,
+  changeColors,
   onPress,
 }: {
-  testID: string;
+  t: (key: string, options?: Record<string, unknown>) => string;
+  key: string;
   count: number | undefined;
   change: number | undefined;
   windowDays: number | undefined;
-  /** "{{count}} abonnés", once the count is known. */
+  loading: boolean;
+  /** « abonnés » under the number. */
+  wordKey: string;
+  /** « 12 abonnés », read out. */
   labelKey: string;
-  /** "Abonnés", read out while the count is loading (never shown as 0). */
-  titleKey: string;
+  changeColors: { up: string; down: string };
   onPress: () => void;
 }) {
-  const { t } = useTranslation();
-  const { tokens } = useTheme();
+  const testID = `my-profile-${key}`;
   const evolution = followChange(change);
-  const label = count === undefined ? t(titleKey) : t(labelKey, { count });
-  const changeColor = evolution?.direction === "up" ? tokens.positive : tokens.error;
+  const label = t(labelKey, { count: count ?? 0 });
   const changeLabel = evolution
     ? t(evolution.direction === "up" ? "myProfile.changeUp" : "myProfile.changeDown", { count: evolution.amount, days: windowDays })
     : undefined;
-
-  return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={changeLabel ? `${label}, ${changeLabel}` : label}
-      style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
-      {count === undefined ? (
-        <SkeletonBlock style={styles.countSkeleton} />
-      ) : (
-        <View style={styles.countRow}>
-          <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{label}</Text>
-          {evolution && (
-            <View testID={`${testID}-change`} style={styles.change}>
-              <Ionicons name={evolution.direction === "up" ? "arrow-up" : "arrow-down"} size={14} color={changeColor} />
-              <Text style={{ color: changeColor, ...typography.caption, fontWeight: "600" }}>{evolution.amount}</Text>
-            </View>
-          )}
-        </View>
-      )}
-    </Pressable>
-  );
+  const color = evolution?.direction === "up" ? changeColors.up : changeColors.down;
+  return {
+    key,
+    testID,
+    value: count,
+    loading,
+    label: t(wordKey, { count: count ?? 0 }),
+    accessibilityLabel: changeLabel ? `${label}, ${changeLabel}` : label,
+    onPress,
+    accessory: evolution ? (
+      <View testID={`${testID}-change`} style={styles.change}>
+        <Ionicons name={evolution.direction === "up" ? "arrow-up" : "arrow-down"} size={13} color={color} />
+        <Text style={{ color, ...typography.caption, fontWeight: "600" }}>{evolution.amount}</Text>
+      </View>
+    ) : undefined,
+  };
 }
 
-function PromptRow({
+function TopBarButton({
   testID,
   icon,
   label,
   onPress,
-  disabled,
 }: {
   testID: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
   label: string;
   onPress: () => void;
-  disabled?: boolean;
 }) {
   const { tokens } = useTheme();
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
-      disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.promptRow, pressed && styles.pressed]}>
-      <View style={[styles.promptIcon, { backgroundColor: tokens.surfaceSecondary }]}>
-        <Ionicons name={icon} size={18} color={tokens.textPrimary} />
-      </View>
-      <Text style={{ flex: 1, color: tokens.textPrimary, ...typography.body }}>{label}</Text>
-      <Ionicons name="chevron-forward" size={18} color={tokens.textSecondary} />
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={({ pressed }) => [styles.topBarButton, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={24} color={tokens.textPrimary} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
-  card: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.lg },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  identityText: { flex: 1, gap: spacing.xs },
-  visibility: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  bio: { gap: spacing.xs },
-  bioEdit: { alignSelf: "flex-start" },
+  content: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  topBarRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  topBarButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  identity: { alignItems: "center", gap: spacing.xs },
+  addBadge: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  name: { ...typography.title, fontSize: 26, marginTop: spacing.sm },
+  handleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  bio: { alignItems: "center", gap: 0, marginTop: spacing.xs },
+  bioActions: { flexDirection: "row", gap: spacing.sm },
   avatarSkeleton: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 },
-  nameSkeleton: { width: 140, height: 22, borderRadius: radius.sm },
-  statsRow: { flexDirection: "row", alignItems: "stretch", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md },
-  statDivider: { width: StyleSheet.hairlineWidth },
-  stat: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  countRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  countSkeleton: { width: 96, height: 20, borderRadius: radius.sm },
-  change: { flexDirection: "row", alignItems: "center", gap: 2 },
-  actions: { flexDirection: "row", gap: spacing.sm },
+  nameSkeleton: { width: 160, height: 26, borderRadius: radius.sm, marginTop: spacing.sm },
+  change: { flexDirection: "row", alignItems: "center", gap: 1 },
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   action: { flex: 1 },
-  sectionTitle: { ...typography.footnote, textTransform: "uppercase", marginBottom: -spacing.sm, paddingHorizontal: spacing.xs },
-  prompts: { paddingVertical: spacing.xs, gap: 0 },
-  promptRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52 },
-  promptIcon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  squareButton: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  tabContent: { gap: spacing.sm },
+  tabSkeleton: { height: 180, borderRadius: radius.lg },
   pressed: { opacity: 0.7 },
 });
