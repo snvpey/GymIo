@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Animated,
   ActivityIndicator,
   FlatList,
   Image,
@@ -15,7 +16,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radius, spacing, typography } from "@/theme/tokens";
+import { radius, spacing, typography, withAlpha } from "@/theme/tokens";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
 import { SwitchLoader } from "@/components/motion/SwitchLoader";
 import { showAlert } from "@/utils/alert";
@@ -161,6 +163,7 @@ export function WorkoutExamplesList({
                 example={example}
                 byCode={byCode}
                 themeIcon={THEME_ICONS[item.theme]}
+                themeColor={rowIconColor(index)}
                 added={addedKeys.has(example.key)}
                 onAdded={() => markAdded(example.key)}
                 onOpen={() => setOpen({ theme: item.theme, example: example.key })}
@@ -218,7 +221,18 @@ function AddExampleButton({
 }) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
+  const reducedMotion = useReducedMotion();
   const name = t(example.nameKey);
+  const morph = useRef(new Animated.Value(added ? 1 : 0)).current;
+  useEffect(() => {
+    if (reducedMotion) {
+      morph.setValue(added ? 1 : 0);
+      return;
+    }
+    Animated.spring(morph, { toValue: added ? 1 : 0, damping: 10, stiffness: 220, useNativeDriver: true }).start();
+  }, [added, reducedMotion, morph]);
+  const iconScale = morph.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.6, 1] });
+  const iconRotate = morph.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] });
   return (
     <Pressable
       testID={`example-add-${example.key}`}
@@ -231,7 +245,10 @@ function AddExampleButton({
       {pending ? (
         <SwitchLoader color={tokens.onAccent} background={tokens.accent} size={18} />
       ) : (
-        <Ionicons name={added ? "checkmark" : "add"} size={20} color={added ? tokens.textPrimary : tokens.onAccent} />
+        // GYM-236: the + turns into the check with a small turn and pop once the workout is added.
+        <Animated.View style={{ transform: [{ scale: iconScale }, { rotate: iconRotate }] }}>
+          <Ionicons name={added ? "checkmark" : "add"} size={20} color={added ? tokens.positive : tokens.onAccent} />
+        </Animated.View>
       )}
     </Pressable>
   );
@@ -241,6 +258,7 @@ function ExampleCard({
   example,
   byCode,
   themeIcon,
+  themeColor,
   added,
   onAdded,
   onOpen,
@@ -248,12 +266,13 @@ function ExampleCard({
   example: WorkoutExample;
   byCode: Map<string, ExerciseSummary>;
   themeIcon: IconName;
+  /** GYM-236: the theme's color, behind the icon of a card without photo. */
+  themeColor: string;
   added: boolean;
   onAdded: () => void;
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
-  const { tokens } = useTheme();
   const addMutation = useAddExample(example, byCode, onAdded);
   // The visual is the photo of the first exercise that has one, from the GymIo catalog.
   const photoUrl = example.exercises.map((item) => byCode.get(item.code)?.photoUrl).find((url) => !!url);
@@ -271,7 +290,9 @@ function ExampleCard({
             <Image source={{ uri: photoUrl }} style={styles.cardImage} resizeMode="contain" />
           </View>
         ) : (
-          <Ionicons name={themeIcon} size={40} color={tokens.textTertiary} />
+          <View testID={`example-card-placeholder-${example.key}`} style={[styles.cardMedia, { backgroundColor: withAlpha(themeColor, 0.16) }]}>
+            <Ionicons name={themeIcon} size={40} color={themeColor} />
+          </View>
         )
       }
       accessory={<AddExampleButton example={example} added={added} pending={addMutation.isPending} onPress={() => addMutation.mutate()} />}

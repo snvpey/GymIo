@@ -14,6 +14,7 @@ import { LoadingFallback } from "@/components/LoadingFallback";
 import { ScreenTransition } from "@/components/ScreenTransition";
 import { WorkoutListSkeleton } from "@/components/ScreenSkeletons";
 import { FadeSlideIn } from "@/components/FadeSlideIn";
+import { Button } from "@/components/Button";
 import { SuccessOverlay } from "@/components/SuccessOverlay";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { TabSwitchTransition } from "@/components/motion/TabSwitchTransition";
@@ -335,6 +336,7 @@ export function WorkoutsScreen() {
                     <FadeSlideIn index={index}>
                       <WorkoutRow
                         workout={item}
+                        colorIndex={index}
                         onPress={() => {
                           setSelectedWorkoutId(item.id);
                           setMode("detail");
@@ -400,7 +402,17 @@ export function WorkoutsScreen() {
 }
 
 /** One workout in "Mes workouts": name, "6 exercices · 45 min", and "…" for the actions. */
-function WorkoutRow({ workout, onPress, onMenu }: { workout: WorkoutSummary; onPress: () => void; onMenu: () => void }) {
+function WorkoutRow({
+  workout,
+  colorIndex,
+  onPress,
+  onMenu,
+}: {
+  workout: WorkoutSummary;
+  colorIndex: number;
+  onPress: () => void;
+  onMenu: () => void;
+}) {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const meta = workoutMetaLine(workout.exerciseCount, workout.estimatedDurationMinutes, t);
@@ -412,6 +424,10 @@ function WorkoutRow({ workout, onPress, onMenu }: { workout: WorkoutSummary; onP
       accessibilityRole="button"
       accessibilityLabel={`${workout.name}, ${meta}`}
       style={({ pressed }) => [styles.row, { backgroundColor: tokens.surface }, pressed && styles.pressed]}>
+      {/* GYM-236: a colored tile per row (categorical palette), so the list is not all text. */}
+      <View testID={`workout-row-tile-${workout.id}`} style={[styles.rowTile, { backgroundColor: tokens.categorical[colorIndex % tokens.categorical.length] }]}>
+        <Ionicons name="barbell" size={18} color={tokens.surface} />
+      </View>
       <View style={styles.rowText}>
         <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={1}>
           {workout.name}
@@ -443,12 +459,8 @@ function MineEmpty({ onShowExamples }: { onShowExamples: () => void }) {
       </View>
       <Text style={{ color: tokens.textPrimary, ...typography.headline, textAlign: "center" }}>{t("workouts.noWorkoutsYet")}</Text>
       <Text style={{ color: tokens.textSecondary, ...typography.callout, textAlign: "center" }}>{t("workouts.noWorkoutsHint")}</Text>
-      <Pressable
-        onPress={onShowExamples}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.emptyButton, { backgroundColor: tokens.surfaceSecondary }, pressed && styles.pressed]}>
-        <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }}>{t("workouts.seeExamples")}</Text>
-      </Pressable>
+      {/* GYM-236: the one action of the empty list is the main button. */}
+      <Button testID="workouts-empty-examples" compact label={t("workouts.seeExamples")} onPress={onShowExamples} style={styles.emptyButton} />
     </View>
   );
 }
@@ -458,10 +470,11 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radius.lg, paddingLeft: spacing.lg, minHeight: 68 },
   rowText: { flex: 1, gap: 2, paddingVertical: spacing.md },
+  rowTile: { width: 36, height: 36, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   menuButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   empty: { borderRadius: radius.lg, padding: spacing.xl, alignItems: "center", gap: spacing.sm },
   emptyIcon: { width: 52, height: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-  emptyButton: { marginTop: spacing.sm, paddingHorizontal: spacing.xl, minHeight: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  emptyButton: { marginTop: spacing.sm, paddingHorizontal: spacing.xl },
   footer: {
     position: "absolute",
     left: 0,

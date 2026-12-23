@@ -21,6 +21,7 @@ import { performanceService } from "@/services/performanceService";
 import { CountUpNumber } from "@/components/motion/CountUpNumber";
 import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
+import { AnimatedFill } from "@/components/motion/AnimatedFill";
 import { HomeFeedSection } from "./HomeFeedSection";
 import { HomeHeaderActions } from "./HomeHeaderActions";
 import { HomeSummaryCarousel } from "./HomeSummaryCarousel";
@@ -183,7 +184,7 @@ export function HomeScreen() {
                         <Text style={[styles.musclePercent, { color: tokens.textPrimary }]}>{share}%</Text>
                       </View>
                       <View style={[styles.gauge, { backgroundColor: tokens.surfaceSecondary }]}>
-                        <View style={[styles.gaugeFill, { backgroundColor: tokens.textPrimary, width: `${barWidth}%` }]} />
+                        <AnimatedFill testID={`home-muscle-gauge-${muscle.muscleCode}`} ratio={barWidth / 100} color={tokens.chart} style={styles.gaugeFill} />
                       </View>
                     </View>
                   );
@@ -225,7 +226,9 @@ export function HomeScreen() {
                       </Text>
                     </View>
                     <View style={styles.recordExercise}>
-                      <Text style={[styles.recordName, { color: tokens.textPrimary }]}>{exerciseDisplayName(record.exerciseCode, record.exerciseName)}</Text>
+                      <Text style={[styles.recordName, { color: tokens.textPrimary }]} numberOfLines={1}>
+                        {exerciseDisplayName(record.exerciseCode, record.exerciseName)}
+                      </Text>
                       <Text style={[styles.recordDate, { color: tokens.textSecondary }]}>
                         {formatDate(record.achievedAt, { day: "numeric", month: "short", year: "numeric" })}
                       </Text>
@@ -250,9 +253,12 @@ export function HomeScreen() {
           <Card>
             <View style={styles.cardHeaderRow}>
               <Text style={{ color: tokens.textPrimary, ...typography.headline }}>{t("home.activityTitle")}</Text>
-              <Text style={[styles.activityCount, { color: tokens.textPrimary }]}>
-                {t("home.activitySessionsCount", { count: activeDaysInWindow })}
-              </Text>
+              {/* GYM-236: no « 0 séance » next to the title for a new account, the invitation says it. */}
+              {!firstTime && activeDaysInWindow > 0 && (
+                <Text testID="home-activity-count" style={[styles.activityCount, { color: tokens.textPrimary }]}>
+                  {t("home.activitySessionsCount", { count: activeDaysInWindow })}
+                </Text>
+              )}
             </View>
             {firstTime ? (
               <GhostPreview kind="activity" />

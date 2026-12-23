@@ -13,6 +13,9 @@ export default {
     settings: "Ayarlar",
   },
   common: {
+    // GYM-236 : boutons − et + du Stepper.
+    decrease: "Azalt",
+    increase: "Artır",
     loading: "Yükleniyor…",
     error: "Bir hata oluştu",
     empty: "Şimdilik gösterilecek bir şey yok",
@@ -1377,7 +1380,6 @@ export default {
     activitySessions: "antrenman",
     activityEmpty: "Bu dönemde kayıtlı antrenman yok",
     vaultSubtitle: "En iyi skorların, egzersiz egzersiz",
-    streakDaysActive: "aktif gün",
     streakPersonalBest: "Kişisel rekor",
     streakLogToday: "Antrenman kaydet",
     vaultEmptyHint: "Rekorların ilk ağırlıklı setlerinden sonra görünecek.",
