@@ -1380,7 +1380,7 @@ export default {
     streakLogToday: "Καταγραφή προπόνησης",
     vaultEmptyHint: "Τα ρεκόρ σου θα εμφανιστούν μετά τα πρώτα σετ με βάρος.",
     ghostCaption: "Η πρώτη σου προπόνηση θα γεμίσει αυτή την κάρτα.",
-    startTitle: "Καλή αρχή",
+    startTitle: "Κράτα τον ρυθμό!",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "Διάλεξε το πρώτο σου πρόγραμμα",
     startStepSession: "Κάνε την πρώτη σου προπόνηση",
@@ -1396,6 +1396,14 @@ export default {
     startFirstSession: "Έναρξη προπόνησης",
     startAddWeight: "Πρόσθεσε το βάρος μου",
     startHide: "Απόκρυψη",
+    // GYM-240 : carte « Garde le rythme ! ».
+    startStepFollowCount: "Ακολούθησε 3 άτομα ({{count}}/{{total}})",
+    startHintSession: "Διάλεξε ένα έτοιμο workout και ξεκίνα.",
+    startHintFollow: "Οι προπονήσεις τους θα εμφανίζονται στη ροή σου.",
+    startHintPhoto: "Για να σε αναγνωρίζουν οι φίλοι σου.",
+    startHintGoal: "Πόσες προπονήσεις την εβδομάδα;",
+    startHintWeight: "Ορατό μόνο σε σένα.",
+    startSkip: "Προτιμώ όχι",
   },
   muscleNames: {
     UPPER_BODY: "Άνω μέρος σώματος",

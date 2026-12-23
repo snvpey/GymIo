@@ -1380,7 +1380,7 @@ export default {
     streakLogToday: "Log a workout",
     vaultEmptyHint: "Your records will show up after your first weighted sets.",
     ghostCaption: "Your first workout will fill this card.",
-    startTitle: "Get started",
+    startTitle: "Keep the momentum!",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "Choose your first workout",
     startStepSession: "Do your first workout",
@@ -1396,6 +1396,14 @@ export default {
     startFirstSession: "Start a workout",
     startAddWeight: "Add my weight",
     startHide: "Hide",
+    // GYM-240 : carte « Garde le rythme ! ».
+    startStepFollowCount: "Follow 3 people ({{count}}/{{total}})",
+    startHintSession: "Pick a ready-made workout and get going.",
+    startHintFollow: "Their sessions will show up in your feed.",
+    startHintPhoto: "So your friends recognize you.",
+    startHintGoal: "How many sessions per week?",
+    startHintWeight: "Only visible to you.",
+    startSkip: "I'd rather not",
   },
   muscleNames: {
     UPPER_BODY: "Upper body",

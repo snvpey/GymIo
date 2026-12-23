@@ -1380,7 +1380,7 @@ export default {
     streakLogToday: "Запиши тренировка",
     vaultEmptyHint: "Рекордите ти ще се появят след първите ти серии с тежест.",
     ghostCaption: "Първата ти тренировка ще запълни тази карта.",
-    startTitle: "Добро начало",
+    startTitle: "Дръж темпото!",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "Избери първата си тренировка",
     startStepSession: "Направи първата си тренировка",
@@ -1396,6 +1396,14 @@ export default {
     startFirstSession: "Започни тренировка",
     startAddWeight: "Добави теглото ми",
     startHide: "Скрий",
+    // GYM-240 : carte « Garde le rythme ! ».
+    startStepFollowCount: "Последвай 3 души ({{count}}/{{total}})",
+    startHintSession: "Избери готова тренировка и започни.",
+    startHintFollow: "Техните тренировки ще се появят в твоя поток.",
+    startHintPhoto: "За да те разпознават приятелите ти.",
+    startHintGoal: "Колко тренировки седмично?",
+    startHintWeight: "Видимо само за теб.",
+    startSkip: "Предпочитам не",
   },
   muscleNames: {
     UPPER_BODY: "Горна част на тялото",

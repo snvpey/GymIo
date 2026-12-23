@@ -11,6 +11,8 @@ export interface StartChecklistData {
   avatarUrl: string | null | undefined;
   weeklyGoal: number | null | undefined;
   latestWeightKg: number | null | undefined;
+  /** GYM-240: steps the user chose to skip (« Je préfère pas »), counted as done. */
+  skipped?: StartStepKey[];
 }
 
 export interface StartChecklist {
@@ -36,6 +38,7 @@ export function startChecklist(data: StartChecklistData): StartChecklist {
     goal: data.weeklyGoal !== null && data.weeklyGoal !== undefined,
     weight: data.latestWeightKg !== null && data.latestWeightKg !== undefined,
   };
+  for (const key of data.skipped ?? []) done[key] = true;
   const doneCount = START_STEPS.filter((key) => done[key]).length;
   return { loaded, done, doneCount, allDone: doneCount === START_STEPS.length };
 }

@@ -1384,7 +1384,7 @@ export default {
     streakLogToday: "Enregistrer une séance",
     vaultEmptyHint: "Tes records apparaîtront après tes premières séries avec charge.",
     ghostCaption: "Ta première séance remplira cette carte.",
-    startTitle: "Pour bien démarrer",
+    startTitle: "Garde le rythme !",
     startProgress: "{{done}}/{{total}}",
     startStepWorkout: "Choisis ton premier workout",
     startStepSession: "Fais ta première séance",
@@ -1400,6 +1400,14 @@ export default {
     startFirstSession: "Démarrer une séance",
     startAddWeight: "Ajouter mon poids",
     startHide: "Masquer",
+    // GYM-240 : carte « Garde le rythme ! ».
+    startStepFollowCount: "Suis 3 personnes ({{count}}/{{total}})",
+    startHintSession: "Choisis un workout tout prêt et lance-toi.",
+    startHintFollow: "Leurs séances apparaîtront dans ton fil.",
+    startHintPhoto: "Pour que tes amis te reconnaissent.",
+    startHintGoal: "Combien de séances par semaine ?",
+    startHintWeight: "Visible par toi seulement.",
+    startSkip: "Je préfère pas",
   },
   // GYM-188: catalog muscle names by muscle code. In French the backend names are shown (catalogNames.ts).
   muscleNames: {

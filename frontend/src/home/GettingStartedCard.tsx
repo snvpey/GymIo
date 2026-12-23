@@ -7,35 +7,65 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
+import { Button } from "@/components/Button";
 import { sessionService } from "@/services/sessionService";
 import { socialService } from "@/services/socialService";
 import { userService } from "@/services/userService";
 import { SESSION_GOALS_KEY } from "@/performance/progress/ProgressView";
-import { START_STEPS, StartStepKey, startChecklist } from "./startChecklist";
+import { FOLLOW_TARGET, START_STEPS, StartStepKey, startChecklist } from "./startChecklist";
 
 // Once every step is done (or the card is hidden), it never comes back: it is a first-launch
 // helper, not a permanent widget. Same key as the GYM-149 card, so a card already hidden stays so.
 const STORAGE_KEY = "gymio.gettingStarted.closed.v1";
+// GYM-240: steps skipped with « Je préfère pas » (only the weight, which stays private anyway).
+const SKIPPED_KEY = "gymio.gettingStarted.skipped.v1";
 
 const STEP_LABEL_KEYS: Record<StartStepKey, string> = {
   session: "home.startStepSession",
-  follow: "home.startStepFollow",
+  follow: "home.startStepFollowCount",
   photo: "home.startStepPhoto",
   goal: "home.startStepGoal",
   weight: "home.startStepWeightPrivate",
 };
 
+const STEP_HINT_KEYS: Record<StartStepKey, string> = {
+  session: "home.startHintSession",
+  follow: "home.startHintFollow",
+  photo: "home.startHintPhoto",
+  goal: "home.startHintGoal",
+  weight: "home.startHintWeight",
+};
+
+const STEP_ICONS: Record<StartStepKey, keyof typeof Ionicons.glyphMap> = {
+  session: "barbell",
+  follow: "people",
+  photo: "camera",
+  goal: "flag",
+  weight: "scale",
+};
+
+function parseSkipped(value: string | null): StartStepKey[] {
+  try {
+    const parsed = value ? JSON.parse(value) : [];
+    return Array.isArray(parsed) ? parsed.filter((key): key is StartStepKey => START_STEPS.includes(key)) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
- * GYM-204 (replaces the GYM-149 card): « Pour bien démarrer », a checklist with a progress bar in
- * the spirit of Strava's welcome card. Five steps (first session, follow 3 people, profile photo,
- * goal of the week, weight, which stays private); each one opens the screen that sets it. The card
- * goes away when everything is done or when it is hidden.
+ * GYM-240 (redesign of the GYM-204 card): « Garde le rythme ! ». A progress bar in segments (one
+ * per step, done ones in positive), then one row per step: a round dot (green check once done,
+ * the row then greyed), a colored icon from the categorical palette, a title (with its counter for
+ * the follows), a hint and a chevron. The weight step carries its two buttons in the row: add it,
+ * or skip it. A cross hides the card; it also goes away once every step is done.
  */
 export function GettingStartedCard() {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const navigation = useNavigation<any>();
   const [closed, setClosed] = useState<boolean | null>(null);
+  const [skipped, setSkipped] = useState<StartStepKey[] | null>(null);
 
   const sessionsCountQuery = useQuery({
     queryKey: ["profile", "lifetimeSessionsCount"],
@@ -49,26 +79,38 @@ export function GettingStartedCard() {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((value) => setClosed(value === "1"))
       .catch(() => setClosed(false));
+    AsyncStorage.getItem(SKIPPED_KEY)
+      .then((value) => setSkipped(parseSkipped(value)))
+      .catch(() => setSkipped([]));
   }, []);
 
+  const following = statsQuery.data?.following;
   const checklist = startChecklist({
     sessionsCount: sessionsCountQuery.data,
-    following: statsQuery.data?.following,
+    following,
     avatarUrl: profileQuery.data ? profileQuery.data.avatarUrl ?? null : undefined,
     weeklyGoal: goalsQuery.data ? goalsQuery.data.sessionsPerWeek : undefined,
     latestWeightKg: profileQuery.data ? profileQuery.data.latestWeightKg ?? null : undefined,
+    skipped: skipped ?? [],
   });
+  const ready = checklist.loaded && skipped !== null;
 
   const close = () => {
     setClosed(true);
     AsyncStorage.setItem(STORAGE_KEY, "1").catch(() => {});
   };
 
-  useEffect(() => {
-    if (checklist.loaded && checklist.allDone && closed === false) close();
-  }, [checklist.loaded, checklist.allDone, closed]);
+  const skip = (step: StartStepKey) => {
+    const next = Array.from(new Set([...(skipped ?? []), step]));
+    setSkipped(next);
+    AsyncStorage.setItem(SKIPPED_KEY, JSON.stringify(next)).catch(() => {});
+  };
 
-  if (closed !== false || !checklist.loaded || checklist.allDone) return null;
+  useEffect(() => {
+    if (ready && checklist.allDone && closed === false) close();
+  }, [ready, checklist.allDone, closed]);
+
+  if (closed !== false || !ready || checklist.allDone) return null;
 
   const open = (step: StartStepKey) => {
     switch (step) {
@@ -89,49 +131,91 @@ export function GettingStartedCard() {
   return (
     <View testID="getting-started-card" style={[styles.card, { backgroundColor: tokens.surface, borderColor: tokens.separator }]}>
       <View style={styles.headerRow}>
-        <Text style={{ color: tokens.textPrimary, ...typography.headline }} accessibilityRole="header">
+        <Text style={[styles.title, { color: tokens.textPrimary }]} accessibilityRole="header">
           {t("home.startTitle")}
         </Text>
-        <Text testID="getting-started-progress" style={{ color: tokens.textSecondary, ...typography.caption, fontVariant: ["tabular-nums"] }}>
+        <Pressable
+          testID="getting-started-hide"
+          onPress={close}
+          accessibilityRole="button"
+          accessibilityLabel={t("home.startHide")}
+          hitSlop={8}
+          style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
+          <Ionicons name="close" size={20} color={tokens.textSecondary} />
+        </Pressable>
+      </View>
+
+      <View style={styles.progressRow}>
+        <View
+          testID="getting-started-segments"
+          style={styles.segments}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: total, now: checklist.doneCount }}>
+          {START_STEPS.map((step) => (
+            <View
+              key={step}
+              testID={`getting-started-segment-${step}`}
+              style={[styles.segment, { backgroundColor: checklist.done[step] ? tokens.positive : tokens.surfaceSecondary }]}
+            />
+          ))}
+        </View>
+        <Text testID="getting-started-progress" style={[styles.progressText, { color: tokens.textSecondary }]}>
           {t("home.startProgress", { done: checklist.doneCount, total })}
         </Text>
       </View>
-      <View style={[styles.track, { backgroundColor: tokens.accentSubtle }]}>
-        <View style={[styles.fill, { backgroundColor: tokens.accent, width: `${Math.round((checklist.doneCount / total) * 100)}%` }]} />
-      </View>
 
       <View style={styles.steps}>
-        {START_STEPS.map((step) => {
+        {START_STEPS.map((step, index) => {
           const isDone = checklist.done[step];
+          const iconColor = tokens.categorical[index % tokens.categorical.length];
+          const hasInlineActions = step === "weight" && !isDone;
+          const label = t(STEP_LABEL_KEYS[step], { count: Math.min(following ?? 0, FOLLOW_TARGET), total: FOLLOW_TARGET });
           return (
-            <Pressable
-              key={step}
-              testID={`getting-started-${step}`}
-              onPress={() => open(step)}
-              disabled={isDone}
-              accessibilityRole="button"
-              accessibilityState={{ checked: isDone, disabled: isDone }}
-              style={({ pressed }) => [styles.stepRow, pressed && styles.pressed]}>
-              <View
-                style={[
-                  styles.stepDot,
-                  isDone ? { backgroundColor: tokens.accent, borderColor: tokens.accent } : { borderColor: tokens.separator },
-                ]}>
-                {isDone && <Ionicons name="checkmark" size={13} color={tokens.onAccent} />}
-              </View>
-              <Text
-                style={[styles.stepLabel, { color: isDone ? tokens.textSecondary : tokens.textPrimary }, isDone && styles.stepLabelDone]}>
-                {t(STEP_LABEL_KEYS[step])}
-              </Text>
-              {!isDone && <Ionicons name="chevron-forward" size={16} color={tokens.textTertiary} />}
-            </Pressable>
+            <View key={step} style={[styles.stepBlock, isDone && styles.stepDone]}>
+              <Pressable
+                testID={`getting-started-${step}`}
+                onPress={() => open(step)}
+                disabled={isDone}
+                accessibilityRole="button"
+                accessibilityState={{ checked: isDone, disabled: isDone }}
+                style={({ pressed }) => [styles.stepRow, pressed && styles.pressed]}>
+                <View
+                  style={[
+                    styles.stepDot,
+                    isDone ? { backgroundColor: tokens.positive, borderColor: tokens.positive } : { borderColor: tokens.separator },
+                  ]}>
+                  {isDone && <Ionicons name="checkmark" size={13} color={tokens.surface} />}
+                </View>
+                <View style={[styles.iconTile, { backgroundColor: iconColor }]}>
+                  <Ionicons name={STEP_ICONS[step]} size={16} color={tokens.surface} />
+                </View>
+                <View style={styles.stepText}>
+                  <Text style={[styles.stepLabel, { color: isDone ? tokens.textSecondary : tokens.textPrimary }]} numberOfLines={2}>
+                    {label}
+                  </Text>
+                  <Text style={[styles.stepHint, { color: tokens.textSecondary }]} numberOfLines={2}>
+                    {t(STEP_HINT_KEYS[step])}
+                  </Text>
+                </View>
+                {!isDone && !hasInlineActions && <Ionicons name="chevron-forward" size={16} color={tokens.textTertiary} />}
+              </Pressable>
+              {hasInlineActions && (
+                <View style={styles.inlineActions}>
+                  <Button testID="getting-started-weight-add" compact label={t("home.startAddWeight")} onPress={() => open("weight")} style={styles.inlineButton} />
+                  <Button
+                    testID="getting-started-weight-skip"
+                    compact
+                    variant="secondary"
+                    label={t("home.startSkip")}
+                    onPress={() => skip("weight")}
+                    style={styles.inlineButton}
+                  />
+                </View>
+              )}
+            </View>
           );
         })}
       </View>
-
-      <Pressable testID="getting-started-hide" onPress={close} accessibilityRole="button" style={styles.hide}>
-        <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t("home.startHide")}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -139,13 +223,22 @@ export function GettingStartedCard() {
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, gap: spacing.sm, marginBottom: spacing.md },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  track: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: radius.pill },
+  title: { ...typography.headline, flex: 1 },
+  closeButton: { minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" },
+  progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  segments: { flex: 1, flexDirection: "row", gap: 4 },
+  segment: { flex: 1, height: 6, borderRadius: radius.pill },
+  progressText: { ...typography.caption, fontVariant: ["tabular-nums"] },
   steps: { gap: 2 },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
+  stepBlock: { gap: spacing.xs },
+  stepDone: { opacity: 0.6 },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 52, paddingVertical: spacing.xs },
   stepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  stepLabel: { flex: 1, ...typography.callout },
-  stepLabelDone: { textDecorationLine: "line-through" },
-  hide: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs },
+  iconTile: { width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  stepText: { flex: 1, gap: 2 },
+  stepLabel: { ...typography.callout, fontWeight: "600" },
+  stepHint: { ...typography.caption },
+  inlineActions: { flexDirection: "row", gap: spacing.sm, paddingLeft: 22 + 30 + spacing.sm * 2, paddingBottom: spacing.xs },
+  inlineButton: { flex: 1 },
   pressed: { opacity: 0.6 },
 });
