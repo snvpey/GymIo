@@ -43,6 +43,9 @@ const DIRECTION_THRESHOLD = 8;
  */
 export function useHeaderScrollVisibility() {
   const hideProgress = useRef(new Animated.Value(0)).current; // 0 = shown, 1 = hidden
+  // GYM-229: 1 once the content has left the top, so the header band behind the button shows.
+  const scrolled = useRef(new Animated.Value(0)).current;
+  const scrolledRef = useRef(false);
   const lastOffsetRef = useRef(0);
   const directionRef = useRef<"up" | "down">("up");
 
@@ -52,6 +55,11 @@ export function useHeaderScrollVisibility() {
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;
+    const isScrolled = offsetY > 4;
+    if (isScrolled !== scrolledRef.current) {
+      scrolledRef.current = isScrolled;
+      scrolled.setValue(isScrolled ? 1 : 0);
+    }
     const delta = offsetY - lastOffsetRef.current;
     lastOffsetRef.current = offsetY;
 
@@ -77,7 +85,7 @@ export function useHeaderScrollVisibility() {
     }
   };
 
-  return { onScroll, hideProgress };
+  return { onScroll, hideProgress, scrolled };
 }
 
 /**
@@ -86,7 +94,7 @@ export function useHeaderScrollVisibility() {
  * profile, Réglages and sign-out. `hideProgress` (from `useHeaderScrollVisibility`) is optional so
  * any other caller can render it always visible.
  */
-export function ProfileHeaderButton({ hideProgress }: { hideProgress?: Animated.Value }) {
+export function ProfileHeaderButton({ hideProgress, scrolled }: { hideProgress?: Animated.Value; scrolled?: Animated.Value }) {
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -102,35 +110,56 @@ export function ProfileHeaderButton({ hideProgress }: { hideProgress?: Animated.
     transform: [{ translateY: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -HIDE_DISTANCE] }) }],
   };
 
+  // GYM-229: the status bar never shows content under the clock, and once the content has
+  // scrolled, a band the height of the button's row sits behind the button while it shows, so it
+  // no longer overlaps the tabs and cards.
+  const bandOpacity = scrolled
+    ? hideProgress
+      ? Animated.multiply(scrolled, hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }))
+      : scrolled
+    : 0;
+
   return (
-    <Animated.View
-      style={[styles.button, { top: insets.top + TOP_OFFSET }, animatedStyle]}
-      // Keeps the hidden button from swallowing touches meant for content underneath it - only
-      // matters while it's translated off-screen, since box-none still lets its own Pressable
-      // receive taps whenever it's actually showing.
-      pointerEvents="box-none">
-      <Pressable
-        testID="profile-header-button"
-        onPress={() => setMenuOpen(true)}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={t("profile.menuOpen")}>
-        {profile ? (
-          <UserAvatar
-            avatarUrl={profile.avatarUrl}
-            firstName={profile.firstName}
-            lastName={profile.lastName}
-            displayName={profile.displayName}
-            size={ICON_SIZE}
-            backgroundColor={tokens.surfaceSecondary}
-            textColor={tokens.textPrimary}
-          />
-        ) : (
-          <Ionicons name="person-circle" size={ICON_SIZE} color={tokens.textSecondary} />
-        )}
-      </Pressable>
-      <ProfileDropdown visible={menuOpen} onClose={() => setMenuOpen(false)} top={deviceInsets.top + TOP_OFFSET + ICON_SIZE + spacing.sm} />
-    </Animated.View>
+    <>
+      <Animated.View
+        testID="profile-header-band"
+        pointerEvents="none"
+        style={[
+          styles.band,
+          { height: insets.top + PROFILE_HEADER_BUTTON_CLEARANCE, backgroundColor: tokens.groupedBackground, borderBottomColor: tokens.separator },
+          { opacity: bandOpacity },
+        ]}
+      />
+      <View testID="status-bar-scrim" pointerEvents="none" style={[styles.band, styles.scrim, { height: insets.top, backgroundColor: tokens.groupedBackground }]} />
+      <Animated.View
+        style={[styles.button, { top: insets.top + TOP_OFFSET }, animatedStyle]}
+        // Keeps the hidden button from swallowing touches meant for content underneath it - only
+        // matters while it's translated off-screen, since box-none still lets its own Pressable
+        // receive taps whenever it's actually showing.
+        pointerEvents="box-none">
+        <Pressable
+          testID="profile-header-button"
+          onPress={() => setMenuOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t("profile.menuOpen")}>
+          {profile ? (
+            <UserAvatar
+              avatarUrl={profile.avatarUrl}
+              firstName={profile.firstName}
+              lastName={profile.lastName}
+              displayName={profile.displayName}
+              size={ICON_SIZE}
+              backgroundColor={tokens.surfaceSecondary}
+              textColor={tokens.textPrimary}
+            />
+          ) : (
+            <Ionicons name="person-circle" size={ICON_SIZE} color={tokens.textSecondary} />
+          )}
+        </Pressable>
+        <ProfileDropdown visible={menuOpen} onClose={() => setMenuOpen(false)} top={deviceInsets.top + TOP_OFFSET + ICON_SIZE + spacing.sm} />
+      </Animated.View>
+    </>
   );
 }
 
@@ -249,6 +278,8 @@ function ProfileDropdown({ visible, onClose, top }: { visible: boolean; onClose:
 }
 
 const styles = StyleSheet.create({
+  band: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 9, elevation: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  scrim: { borderBottomWidth: 0 },
   button: {
     position: "absolute",
     left: spacing.lg,

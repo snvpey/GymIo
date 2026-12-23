@@ -56,7 +56,7 @@ export function WorkoutsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<any>();
-  const { onScroll: onHeaderScroll, hideProgress } = useHeaderScrollVisibility();
+  const { onScroll: onHeaderScroll, hideProgress, scrolled } = useHeaderScrollVisibility();
   const [mode, setMode] = useState<Mode>("list");
   const [listTab, setListTab] = useState<WorkoutsSection>("mine");
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null);
@@ -393,7 +393,7 @@ export function WorkoutsScreen() {
           </IntelligenceGlow>
         </View>
 
-        <ProfileHeaderButton hideProgress={hideProgress} />
+        <ProfileHeaderButton hideProgress={hideProgress} scrolled={scrolled} />
       </View>
     </ScreenTransition>
   );

@@ -4,6 +4,8 @@ import { SwitchLoader } from "./motion/SwitchLoader";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { ON_DANGER } from "@/theme/fixedColors";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { lightImpact } from "./motion/haptics";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive" | "plain";
 
@@ -30,6 +32,12 @@ export function Button({
   style?: ViewStyle;
 }) {
   const { tokens } = useTheme();
+  const reducedMotion = useReducedMotion();
+  // GYM-229: the main action answers the touch with a light tap, like the native iOS buttons.
+  const handlePress = () => {
+    if (variant === "primary") lightImpact();
+    onPress();
+  };
 
   const backgroundColor =
     variant === "primary"
@@ -51,7 +59,7 @@ export function Button({
   return (
     <Pressable
       testID={testID}
-      onPress={onPress}
+      onPress={handlePress}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(disabled || loading) }}
@@ -61,6 +69,8 @@ export function Button({
         compact && styles.compact,
         variant === "plain" && styles.plainPadding,
         pressed && !disabled && !loading && styles.pressed,
+        // GYM-229: slight shrink under the finger (none with Réduire les animations).
+        pressed && !disabled && !loading && !reducedMotion && styles.pressedScale,
         // Loading keeps full opacity so the loader reads clearly; only a real disabled state fades.
         disabled && !loading && styles.disabled,
         style,
@@ -106,7 +116,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.85,
+  },
+  pressedScale: {
+    transform: [{ scale: 0.97 }],
   },
   disabled: {
     opacity: 0.4,
@@ -120,8 +133,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   iconButton: {
-    minWidth: 32,
-    minHeight: 32,
+    // GYM-228: 44 pt touch target.
+    minWidth: 44,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },

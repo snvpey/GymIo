@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { successNotification } from "@/components/motion/haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
@@ -38,6 +40,8 @@ const METRICS: { metric: ProgressMetric; labelKey: string }[] = [
   { metric: "duration", labelKey: "progress.metricDuration" },
   { metric: "volume", labelKey: "progress.metricVolume" },
 ];
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const CHART_HEIGHT = 96;
 const RING_SIZE = 88;
@@ -78,13 +82,15 @@ export function ProgressView() {
     <View style={styles.container}>
       {noSession && (
         <InlineEmptyState
+          testID="progress-empty"
           icon="barbell-outline"
           message={t("progress.empty")}
           actionLabel={t("progress.emptyAction")}
           onAction={() => navigation.navigate("Workouts")}
         />
       )}
-      <ThisWeekCard weeks={weeks} />
+      {/* GYM-229: a new account sees the invitation and its goal, not cards full of 0. */}
+      {!noSession && <ThisWeekCard weeks={weeks} />}
 
       <GoalCard
         sessions={current.sessions}
@@ -93,9 +99,9 @@ export function ProgressView() {
         onEdit={() => setGoalsOpen(true)}
       />
 
-      <TrainingLogCard trainingDays={progress.trainingDays} currentWeekStart={current.weekStart} />
+      {!noSession && <TrainingLogCard trainingDays={progress.trainingDays} currentWeekStart={current.weekStart} />}
 
-      <TrendsCard weeks={weeks} />
+      {!noSession && <TrendsCard weeks={weeks} />}
 
       <GoalsSheet visible={goalsOpen} initial={goalsQuery.data ?? NO_GOALS} onClose={() => setGoalsOpen(false)} />
     </View>
@@ -207,6 +213,23 @@ function GoalCard({
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const ratio = goalRatio(sessions, goal);
+  const reducedMotion = useReducedMotion();
+  // GYM-229: the ring fills up instead of appearing full, and a reached goal gets a success tap.
+  const fill = useRef(new Animated.Value(0)).current;
+  const target = ratio ?? 0;
+  const wasReached = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (reducedMotion) {
+      fill.setValue(target);
+      return;
+    }
+    Animated.timing(fill, { toValue: target, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [target, reducedMotion, fill]);
+  const isReached = goal !== null && (sessions ?? 0) >= goal;
+  useEffect(() => {
+    if (wasReached.current === false && isReached) successNotification();
+    wasReached.current = isReached;
+  }, [isReached]);
 
   if (loading) return <SkeletonBlock style={styles.goalSkeleton} />;
 
@@ -227,6 +250,8 @@ function GoalCard({
 
   const circumference = Math.PI * (RING_SIZE - RING_STROKE);
   const done = sessions ?? 0;
+  const reached = done >= goal;
+  const ringOffset = fill.interpolate({ inputRange: [0, 1], outputRange: [circumference, 0] });
   return (
     <View testID="progress-goal" style={[styles.card, styles.goalRow, { backgroundColor: tokens.surface }]}>
       <View
@@ -242,16 +267,17 @@ function GoalCard({
             strokeWidth={RING_STROKE}
             fill="none"
           />
-          <Circle
+          <AnimatedCircle
+            testID="progress-goal-ring"
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}
             r={(RING_SIZE - RING_STROKE) / 2}
-            stroke={tokens.chart}
+            stroke={reached ? tokens.positive : tokens.chart}
             strokeWidth={RING_STROKE}
             fill="none"
             strokeLinecap="round"
             strokeDasharray={`${circumference} ${circumference}`}
-            strokeDashoffset={circumference * (1 - (ratio ?? 0))}
+            strokeDashoffset={ringOffset}
             transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
           />
         </Svg>
@@ -262,11 +288,10 @@ function GoalCard({
       <View style={styles.goalText}>
         <Text style={[styles.cardTitle, { color: tokens.textPrimary }]}>{t("progress.goalTitle")}</Text>
         <Text style={{ color: tokens.textSecondary, ...typography.callout }}>
-          {done >= goal ? t("progress.goalReached") : t("progress.goalLeft", { count: goal - done })}
+          {reached ? t("progress.goalReached") : t("progress.goalLeft", { count: goal - done })}
         </Text>
-        <Pressable testID="progress-goal-edit" onPress={onEdit} hitSlop={8} accessibilityRole="button">
-          <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }}>{t("progress.goalEdit")}</Text>
-        </Pressable>
+        {/* GYM-229: a real secondary button instead of a bold text. */}
+        <Button testID="progress-goal-edit" compact variant="secondary" label={t("progress.goalEdit")} onPress={onEdit} style={styles.goalButton} />
       </View>
     </View>
   );

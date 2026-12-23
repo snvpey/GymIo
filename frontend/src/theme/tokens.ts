@@ -44,10 +44,19 @@ export interface ThemeTokens {
   accentSubtle: string;
   /** GYM-181: a surface one step above `surface` (cards on cards, pressed rows). */
   surfaceRaised: string;
+  /**
+   * GYM-229 (palette proposed by the GYM-228 analysis): secondary colors for icon tiles,
+   * categories, badges and secondary charts, at least 3:1 on `surface`. Never for the main action
+   * (accent) and never red or orange (muscle states, destructive actions).
+   */
+  categorical: string[];
 }
 
 /** The tokens every palette sets by hand; the shades are derived from them (see withShades). */
-export type BaseThemeTokens = Omit<ThemeTokens, "accentStrong" | "accentMuted" | "accentSubtle" | "surfaceRaised">;
+export type BaseThemeTokens = Omit<ThemeTokens, "accentStrong" | "accentMuted" | "accentSubtle" | "surfaceRaised" | "categorical">;
+
+/** GYM-229: blue, indigo, green, teal, purple, brown (the iOS settings tiles, without red or orange). */
+export const CATEGORICAL_BASE = ["#0A84FF", "#5856D6", "#248A3D", "#0E7C86", "#AF52DE", "#8E6E4E"] as const;
 
 // ---------------------------------------------------------------------------------------------
 // GYM-181: small color toolkit (hex <-> HSL, mixing, WCAG contrast), no dependency.
@@ -123,6 +132,7 @@ export function withShades(base: BaseThemeTokens): ThemeTokens {
     accentMuted: mix(base.accent, base.surface, 0.45),
     accentSubtle: mix(base.accent, base.surface, 0.84),
     surfaceRaised: mix(base.surface, base.textPrimary, light ? 0.04 : 0.07),
+    categorical: CATEGORICAL_BASE.map((color) => ensureContrast(color, base.surface, 3)),
   };
 }
 
@@ -176,7 +186,7 @@ export const darkTheme: ThemeTokens = withShades({
 // Contrast (WCAG AA, checked in tokens.test.ts): black on lime 17:1, lime on surface 14:1,
 // mint on surface 11:1.
 // GYM-181: the lime now comes with its own shades too (deeper lime, muted lime, lime-tinted fills).
-export const beginnerTheme: ThemeTokens = withShades({
+const beginnerBase: ThemeTokens = withShades({
   ...darkTheme,
   accent: "#B6FF3B",
   success: "#B6FF3B",
@@ -185,6 +195,12 @@ export const beginnerTheme: ThemeTokens = withShades({
   highlight: "#3BE8B0",
   chart: "#3BE8B0",
 });
+
+/** GYM-229: in Débutant the categories start with its lime and mint. */
+export const beginnerTheme: ThemeTokens = {
+  ...beginnerBase,
+  categorical: [beginnerBase.accent, beginnerBase.positive, ...beginnerBase.categorical.slice(0, 4)],
+};
 
 /** GYM-181: the two colors a user picks for a custom theme. */
 export interface CustomThemeColors {
