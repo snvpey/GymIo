@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatDecimal } from "@/utils/format";
@@ -23,6 +23,7 @@ import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { HomeFeedSection } from "./HomeFeedSection";
 import { HomeHeaderActions } from "./HomeHeaderActions";
+import { HomeSummaryCarousel } from "./HomeSummaryCarousel";
 import { exerciseDisplayName, muscleDisplayName } from "@/i18n/catalogNames";
 
 const ACTIVITY_WEEKS = 7;
@@ -148,29 +149,9 @@ export function HomeScreen() {
           <GettingStartedCard />
         </FadeSlideIn>
 
+        {/* GYM-226: week summary, weekly goal and streak, swiped sideways like Strava's home. */}
         <FadeSlideIn index={1}>
-          <Card>
-            <View style={styles.streakHeaderRow}>
-              <Text style={[styles.eyebrow, { color: tokens.textSecondary }]}>{t("home.streakTitle")}</Text>
-              <Ionicons name="flame" size={22} color={tokens.textPrimary} />
-            </View>
-            <CountUpNumber value={currentStreak} style={{ color: tokens.highlight, ...styles.streakNumber }} />
-            <Text style={[styles.streakDaysActiveLabel, { color: tokens.textSecondary }]}>
-              {t("home.streakDaysActive", { count: currentStreak })}
-            </Text>
-            <View style={[styles.streakDivider, { backgroundColor: tokens.separator }]} />
-            <View style={styles.streakBestRow}>
-              <Text style={{ color: tokens.textSecondary, ...typography.callout }}>{t("home.streakPersonalBest")}</Text>
-              <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "700" }}>
-                {t("home.streakDaysCount", { count: longestStreak })}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => navigation.navigate("Workouts")}
-              style={({ pressed }) => [styles.logTodayButton, { backgroundColor: tokens.accent }, pressed && styles.pressed]}>
-              <Text style={{ color: tokens.onAccent, ...typography.headline }}>{t("home.streakLogToday")}</Text>
-            </Pressable>
-          </Card>
+          <HomeSummaryCarousel currentStreak={currentStreak} longestStreak={longestStreak} />
         </FadeSlideIn>
 
         <FadeSlideIn index={2}>
@@ -393,23 +374,6 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: spacing.sm,
   },
-  streakHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
-  streakNumber: { fontSize: 40, fontWeight: "700", lineHeight: 46, marginTop: 4 },
-  streakDaysActiveLabel: {
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  streakDivider: { height: 1, width: "100%", marginVertical: spacing.md },
-  streakBestRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
-  logTodayButton: {
-    width: "100%",
-    marginTop: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pressed: { opacity: 0.7 },
   muscleList: {
     gap: spacing.sm,
     marginTop: spacing.sm,
