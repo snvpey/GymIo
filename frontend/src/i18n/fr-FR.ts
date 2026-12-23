@@ -1415,6 +1415,13 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Workouts tout prêts populaires",
     popularWorkoutsSubtitle: "Des séances complètes, prêtes à lancer.",
+    // GYM-241 : fête de la première séance dans le fil.
+    firstSessionTitle: "Bravo pour ta première séance !",
+    firstSessionAchievement: "Ton premier succès est débloqué.",
+    firstSessionBody: "Le début d'une belle série.",
+    firstSessionSee: "Voir",
+    firstSessionFriends: "Bien joué ! Trouve des amis pour t'inspirer.",
+    firstSessionFriendsAction: "Trouver des amis",
   },
   // GYM-188: catalog muscle names by muscle code. In French the backend names are shown (catalogNames.ts).
   muscleNames: {

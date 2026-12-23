@@ -1411,6 +1411,13 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Δημοφιλή έτοιμα workouts",
     popularWorkoutsSubtitle: "Πλήρεις προπονήσεις, έτοιμες να ξεκινήσουν.",
+    // GYM-241 : fête de la première séance dans le fil.
+    firstSessionTitle: "Μπράβο για την πρώτη σου προπόνηση!",
+    firstSessionAchievement: "Το πρώτο σου επίτευγμα ξεκλειδώθηκε.",
+    firstSessionBody: "Η αρχή ενός ωραίου σερί.",
+    firstSessionSee: "Δες",
+    firstSessionFriends: "Μπράβο! Βρες φίλους για έμπνευση.",
+    firstSessionFriendsAction: "Βρες φίλους",
   },
   muscleNames: {
     UPPER_BODY: "Άνω μέρος σώματος",

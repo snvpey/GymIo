@@ -80,6 +80,11 @@ export function PerformanceScreen() {
   // navigateToExercisePerformance) - jump straight to the Évolution sub-tab pre-loaded for that
   // exercise, then clear the param so navigating back here manually doesn't re-trigger it.
   useEffect(() => {
+    // GYM-241: « Voir » under the first session in the Home feed opens Mes données.
+    if (route.params?.tab === "myData") {
+      setTab("myData");
+      navigation.setParams({ tab: undefined } as never);
+    }
     const openExerciseId = route.params?.openExerciseId as string | undefined;
     const openExerciseName = route.params?.openExerciseName as string | undefined;
     if (openExerciseId) {
