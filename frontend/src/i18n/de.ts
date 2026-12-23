@@ -465,6 +465,26 @@ export default {
     sharedSessionsEmpty: "Du hast noch kein Training geteilt.",
     seeAll: "Alle anzeigen",
   },
+  // GYM-234 : tableau de bord du profil.
+  profileDashboard: {
+    create: "Erstellen",
+    settings: "Einstellungen",
+    sessionsWord_one: "Training",
+    sessionsWord_other: "Trainings",
+    sessionsCount_one: "{{count}} Training",
+    sessionsCount_other: "{{count}} Trainings",
+    followersWord_one: "Follower",
+    followersWord_other: "Follower",
+    followingWord_one: "Gefolgt",
+    followingWord_other: "Gefolgt",
+    firstSession: "Mach dein erstes Training",
+    bioMore: "mehr",
+    bioLess: "weniger",
+    tab_progress: "Fortschritt",
+    tab_sessions: "Trainings",
+    tab_posts: "Posts",
+    sessionTileLabel: "Training {{label}}",
+  },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
     tab_posts: "Beiträge",

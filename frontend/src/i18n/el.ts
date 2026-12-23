@@ -465,6 +465,26 @@ export default {
     sharedSessionsEmpty: "Δεν έχεις κοινοποιήσει ακόμα προπόνηση.",
     seeAll: "Δες όλες",
   },
+  // GYM-234 : tableau de bord du profil.
+  profileDashboard: {
+    create: "Δημιουργία",
+    settings: "Ρυθμίσεις",
+    sessionsWord_one: "προπόνηση",
+    sessionsWord_other: "προπονήσεις",
+    sessionsCount_one: "{{count}} προπόνηση",
+    sessionsCount_other: "{{count}} προπονήσεις",
+    followersWord_one: "ακόλουθος",
+    followersWord_other: "ακόλουθοι",
+    followingWord_one: "ακολουθεί",
+    followingWord_other: "ακολουθεί",
+    firstSession: "Κάνε την πρώτη σου προπόνηση",
+    bioMore: "περισσότερα",
+    bioLess: "λιγότερα",
+    tab_progress: "Πρόοδος",
+    tab_sessions: "Προπονήσεις",
+    tab_posts: "Αναρτήσεις",
+    sessionTileLabel: "Προπόνηση {{label}}",
+  },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
     tab_posts: "Αναρτήσεις",

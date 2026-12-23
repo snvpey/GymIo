@@ -144,7 +144,11 @@ describe("PublicProfileScreen (GYM-210)", () => {
     const screen = renderScreen(visible);
     await screen.findByTestId("public-profile-counts");
 
-    expect(screen.getByTestId("public-profile-counts").props.children.join("")).toContain("12 abonnés");
+    // GYM-234: counters with the number on top of its word, the same as on one's own profile.
+    expect(within(screen.getByTestId("public-profile-followers")).getByText("12")).toBeTruthy();
+    expect(within(screen.getByTestId("public-profile-followers")).getByText("abonnés")).toBeTruthy();
+    expect(screen.getByTestId("public-profile-followers").props.accessibilityLabel).toBe("12 abonnés");
+    expect(screen.getByTestId("profile-tab-posts").props.accessibilityState).toEqual({ selected: true });
     expect(screen.getByTestId("public-profile-share")).toBeTruthy();
     expect(screen.getByText(fr.friendProfile.tab_activities)).toBeTruthy();
     expect(screen.getByText(fr.friendProfile.tab_evolution)).toBeTruthy();
@@ -152,6 +156,20 @@ describe("PublicProfileScreen (GYM-210)", () => {
     fireEvent.press(screen.getByText(fr.friendProfile.tab_activities));
     expect(await screen.findByText("Push day")).toBeTruthy();
     expect(getActivities).toHaveBeenCalledWith("Wanda", 0, expect.any(Number));
+  });
+
+  it("the sessions counter opens Activités, and is left out when its owner hides it (GYM-234)", async () => {
+    const screen = renderScreen(visible);
+    await screen.findByTestId("public-profile-counts");
+    expect(screen.getByTestId("public-profile-sessions").props.accessibilityLabel).toBe("3 séances");
+    fireEvent.press(screen.getByTestId("public-profile-sessions"));
+    expect(await screen.findByText("Push day")).toBeTruthy();
+    screen.unmount();
+
+    const hidden = renderScreen({ ...visible, completedSessions: null });
+    await hidden.findByTestId("public-profile-counts");
+    expect(hidden.queryByTestId("public-profile-sessions")).toBeNull();
+    expect(hidden.getByTestId("public-profile-followers")).toBeTruthy();
   });
 
   it("opens on the Posts tab, and a post opens in the Profil stack (GYM-219)", async () => {

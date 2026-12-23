@@ -8,7 +8,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/Button";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Section } from "@/components/Section";
-import { SegmentedControl } from "@/components/SegmentedControl";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { AchievementIcon } from "@/components/AchievementIcon";
@@ -27,6 +26,8 @@ import { showAlert } from "@/utils/alert";
 import { formatDecimal } from "@/utils/format";
 import { exerciseDisplayName } from "@/i18n/catalogNames";
 import { FeedCard } from "./FeedCard";
+import { ProfileCounters } from "@/profile/dashboard/ProfileCounters";
+import { ProfileIconTabs } from "@/profile/dashboard/ProfileIconTabs";
 import { ArticleCard, NoteCard } from "@/profile/posts/PostCards";
 import { POSTS_PAGE_SIZE, postService } from "@/services/postService";
 import { messageService } from "@/services/messageService";
@@ -44,6 +45,14 @@ import {
   publicProfileSections,
 } from "./publicProfileFormat";
 
+/** GYM-234: same icon tabs as one's own Profil tab. */
+const PROFILE_TAB_ICONS: Record<ProfileTab, React.ComponentProps<typeof Ionicons>["name"]> = {
+  posts: "grid-outline",
+  activities: "barbell-outline",
+  evolution: "stats-chart-outline",
+  badges: "ribbon-outline",
+};
+
 /**
  * Profile of another account (GYM-210, replaces the GYM-165 screen). Header: photo, name,
  * followers and follows, Suivre, Partager and a « ... » menu (Signaler, Bloquer). Then tabs:
@@ -51,7 +60,8 @@ import {
  * and Badges. A private profile not followed shows only photo, name and Suivre (GYM-166).
  * Weight and measurements are never part of it (the API has no field). GYM-219 adds the Posts tab,
  * first. GYM-221 adds Message next to Suivre when both accounts follow each other. Coins (GYM-215)
- * appear with their own ticket.
+ * appear with their own ticket. GYM-234: same counters (séances, abonnés, abonnements) and icon
+ * tabs as one's own Profil tab, with Suivre and Message in place of Modifier and Partager.
  */
 export function PublicProfileScreen() {
   const { t } = useTranslation();
@@ -203,9 +213,34 @@ export function PublicProfileScreen() {
               </Text>
             ) : null}
             {counts && (
-              <Text testID="public-profile-counts" style={[styles.counts, { color: tokens.textSecondary }]}>
-                {t("myProfile.followers", { count: counts.followers })} · {t("myProfile.following", { count: counts.following })}
-              </Text>
+              <ProfileCounters
+                testID="public-profile-counts"
+                counters={[
+                  {
+                    key: "sessions",
+                    testID: "public-profile-sessions",
+                    // null: hidden by its owner, never shown as 0.
+                    value: profile.completedSessions,
+                    label: t("profileDashboard.sessionsWord", { count: profile.completedSessions ?? 0 }),
+                    accessibilityLabel: t("profileDashboard.sessionsCount", { count: profile.completedSessions ?? 0 }),
+                    onPress: tabs.includes("activities") ? () => setSelectedTab("activities") : undefined,
+                  },
+                  {
+                    key: "followers",
+                    testID: "public-profile-followers",
+                    value: counts.followers,
+                    label: t("profileDashboard.followersWord", { count: counts.followers }),
+                    accessibilityLabel: t("myProfile.followers", { count: counts.followers }),
+                  },
+                  {
+                    key: "following",
+                    testID: "public-profile-following",
+                    value: counts.following,
+                    label: t("profileDashboard.followingWord", { count: counts.following }),
+                    accessibilityLabel: t("myProfile.following", { count: counts.following }),
+                  },
+                ]}
+              />
             )}
             {followAction && (
               <View style={styles.actions}>
@@ -260,8 +295,8 @@ export function PublicProfileScreen() {
           )}
 
           {tabs.length > 1 && (
-            <SegmentedControl
-              options={tabs.map((value) => ({ value, label: t(`friendProfile.tab_${value}`) }))}
+            <ProfileIconTabs
+              tabs={tabs.map((value) => ({ value, icon: PROFILE_TAB_ICONS[value], label: t(`friendProfile.tab_${value}`) }))}
               value={tab}
               onChange={setSelectedTab}
             />
@@ -542,7 +577,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   identity: { alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
   username: { ...typography.title },
-  counts: { ...typography.callout },
   bio: { ...typography.callout, textAlign: "center" },
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
   followButton: { minWidth: 140 },

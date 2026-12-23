@@ -51,7 +51,6 @@ const RING_STROKE = 9;
 export function ProgressView() {
   const { t } = useTranslation();
   const { tokens } = useTheme();
-  const [metric, setMetric] = useState<ProgressMetric>("sessions");
   const [goalsOpen, setGoalsOpen] = useState(false);
   const navigation = useNavigation<any>();
 
@@ -85,29 +84,7 @@ export function ProgressView() {
           onAction={() => navigation.navigate("Workouts")}
         />
       )}
-      <View testID="progress-week" style={[styles.card, { backgroundColor: tokens.surface }]}>
-        <Text style={[styles.cardTitle, { color: tokens.textPrimary }]}>{t("progress.thisWeek")}</Text>
-        <View style={styles.figures}>
-          {METRICS.map(({ metric: key, labelKey }) => {
-            const selected = key === metric;
-            return (
-              <Pressable
-                key={key}
-                testID={`progress-metric-${key}`}
-                onPress={() => setMetric(key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                style={[styles.figure, selected && { backgroundColor: tokens.surfaceSecondary }]}>
-                <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t(labelKey)}</Text>
-                <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatMetric(t, key, metricValue(current, key))}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <WeeksChart weeks={weeks} metric={metric} />
-      </View>
+      <ThisWeekCard weeks={weeks} />
 
       <GoalCard
         sessions={current.sessions}
@@ -121,6 +98,43 @@ export function ProgressView() {
       <TrendsCard weeks={weeks} />
 
       <GoalsSheet visible={goalsOpen} initial={goalsQuery.data ?? NO_GOALS} onClose={() => setGoalsOpen(false)} />
+    </View>
+  );
+}
+
+/**
+ * « Cette semaine »: sessions, duration and external volume of the current week, with the 12-week
+ * chart of the selected figure. Also the Progrès tab of one's own profile (GYM-234).
+ */
+export function ThisWeekCard({ weeks }: { weeks: WeekProgress[] }) {
+  const { t } = useTranslation();
+  const { tokens } = useTheme();
+  const [metric, setMetric] = useState<ProgressMetric>("sessions");
+  const current = weeks[weeks.length - 1];
+
+  return (
+    <View testID="progress-week" style={[styles.card, { backgroundColor: tokens.surface }]}>
+      <Text style={[styles.cardTitle, { color: tokens.textPrimary }]}>{t("progress.thisWeek")}</Text>
+      <View style={styles.figures}>
+        {METRICS.map(({ metric: key, labelKey }) => {
+          const selected = key === metric;
+          return (
+            <Pressable
+              key={key}
+              testID={`progress-metric-${key}`}
+              onPress={() => setMetric(key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              style={[styles.figure, selected && { backgroundColor: tokens.surfaceSecondary }]}>
+              <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{t(labelKey)}</Text>
+              <Text style={{ color: tokens.textPrimary, ...typography.headline }} numberOfLines={1} adjustsFontSizeToFit>
+                {formatMetric(t, key, metricValue(current, key))}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <WeeksChart weeks={weeks} metric={metric} />
     </View>
   );
 }
