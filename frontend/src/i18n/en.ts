@@ -1408,6 +1408,9 @@ export default {
     startHintGoal: "How many sessions per week?",
     startHintWeight: "Only visible to you.",
     startSkip: "I'd rather not",
+    // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
+    popularWorkoutsTitle: "Popular ready-made workouts",
+    popularWorkoutsSubtitle: "Complete sessions, ready to start.",
   },
   muscleNames: {
     UPPER_BODY: "Upper body",

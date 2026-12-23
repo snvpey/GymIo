@@ -1408,6 +1408,9 @@ export default {
     startHintGoal: "Колко тренировки седмично?",
     startHintWeight: "Видимо само за теб.",
     startSkip: "Предпочитам не",
+    // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
+    popularWorkoutsTitle: "Популярни готови тренировки",
+    popularWorkoutsSubtitle: "Пълни тренировки, готови за старт.",
   },
   muscleNames: {
     UPPER_BODY: "Горна част на тялото",
