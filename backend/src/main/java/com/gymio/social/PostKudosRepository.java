@@ -18,5 +18,10 @@ public interface PostKudosRepository extends JpaRepository<PostKudos, UUID> {
 
     long countByPostId(UUID postId);
 
+    /** GYM-235: « Bravo » given by others on all the posts of {@code authorId}. */
+    @Query("select count(k) from PostKudos k, Post p where p.id = k.postId "
+            + "and p.author.id = :authorId and k.userId <> :authorId")
+    long countReceived(@Param("authorId") UUID authorId);
+
     List<PostKudos> findByUserId(UUID userId);
 }

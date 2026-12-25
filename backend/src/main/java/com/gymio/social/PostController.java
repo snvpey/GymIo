@@ -77,6 +77,16 @@ public class PostController {
         return postService.byAuthor(user.id(), username, page, size).map(post -> post.withMediaUrls(mediaUrlSigner::toClientUrl));
     }
 
+    /** GYM-235: posts reposted by an account, for the Repartages tab. Same user name rule as above. */
+    @GetMapping("/reposted-by")
+    public Page<PostResponse> repostedBy(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam String username,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return postService.repostedBy(user.id(), username, page, size).map(post -> post.withMediaUrls(mediaUrlSigner::toClientUrl));
+    }
+
     @PostMapping("/{postId}/report")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void report(

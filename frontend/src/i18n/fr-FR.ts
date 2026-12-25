@@ -489,6 +489,12 @@ export default {
     tab_sessions: "Séances",
     tab_posts: "Posts",
     sessionTileLabel: "Séance {{label}}",
+    // GYM-235 : bravos reçus et onglet Repartages.
+    kudosWord_one: "bravo reçu",
+    kudosWord_other: "bravos reçus",
+    kudosCount_one: "{{count}} bravo reçu",
+    kudosCount_other: "{{count}} bravos reçus",
+    tab_reposts: "Repartages",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

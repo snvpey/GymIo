@@ -64,6 +64,8 @@ export const ARTICLE_MAX_LENGTH = 20000;
 export const TITLE_MAX_LENGTH = 120;
 export const SUBTITLE_MAX_LENGTH = 200;
 export const POSTS_PAGE_SIZE = 20;
+/** GYM-235: query key prefix of the posts reposted by an account (Repartages tab). */
+export const REPOSTED_BY_KEY = ["posts", "reposted-by"];
 
 const resolve = (post: Post): Post => ({
   ...post,
@@ -80,6 +82,11 @@ export const postService = {
   byAuthor: (username: string, page = 0, size = POSTS_PAGE_SIZE) =>
     apiClient
       .get<PostPage>(`/posts/by-author?username=${encodeURIComponent(username)}&page=${page}&size=${size}`)
+      .then((result) => ({ ...result, content: result.content.map(resolve) })),
+  // GYM-235: posts reposted by an account (Repartages tab), most recent repost first.
+  repostedBy: (username: string, page = 0, size = POSTS_PAGE_SIZE) =>
+    apiClient
+      .get<PostPage>(`/posts/reposted-by?username=${encodeURIComponent(username)}&page=${page}&size=${size}`)
       .then((result) => ({ ...result, content: result.content.map(resolve) })),
   report: (id: string, reason?: string) => apiClient.post<void>(`/posts/${id}/report`, { reason: reason ?? null }),
   // GYM-222: repost into the feed of one's followers, or take it back.

@@ -23,6 +23,9 @@ public interface PostRepostRepository extends JpaRepository<PostRepost, UUID> {
 
     List<PostRepost> findByUserIdOrderByCreatedAtAsc(UUID userId);
 
+    /** GYM-235: reposts of one account, most recent first (Repartages tab of the profile). */
+    List<PostRepost> findByUserIdOrderByCreatedAtDesc(UUID userId);
+
     /**
      * Home feed: reposts by the given accounts made before {@code before}, most recent first. Only
      * the reposts that may still be read: the post is PUBLIC, its author's profile is public, the

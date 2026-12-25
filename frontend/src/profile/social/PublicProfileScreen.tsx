@@ -241,6 +241,14 @@ export function PublicProfileScreen() {
                     label: t("profileDashboard.followingWord", { count: counts.following }),
                     accessibilityLabel: t("myProfile.following", { count: counts.following }),
                   },
+                  {
+                    key: "kudos",
+                    testID: "public-profile-kudos",
+                    // GYM-235: null when hidden by its owner (sessions not shown), and none yet is left out.
+                    value: profile.kudosReceived ? profile.kudosReceived : null,
+                    label: t("profileDashboard.kudosWord", { count: profile.kudosReceived ?? 0 }),
+                    accessibilityLabel: t("profileDashboard.kudosCount", { count: profile.kudosReceived ?? 0 }),
+                  },
                 ]}
               />
             )}

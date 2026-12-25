@@ -488,6 +488,12 @@ export default {
     tab_sessions: "Antrenmanlar",
     tab_posts: "Gönderiler",
     sessionTileLabel: "Antrenman {{label}}",
+    // GYM-235
+    kudosWord_one: "alkış",
+    kudosWord_other: "alkış",
+    kudosCount_one: "{{count}} alkış aldın",
+    kudosCount_other: "{{count}} alkış aldın",
+    tab_reposts: "Yeniden paylaşımlar",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

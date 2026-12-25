@@ -488,6 +488,12 @@ export default {
     tab_sessions: "Sessions",
     tab_posts: "Posts",
     sessionTileLabel: "Session {{label}}",
+    // GYM-235
+    kudosWord_one: "kudos received",
+    kudosWord_other: "kudos received",
+    kudosCount_one: "{{count}} kudos received",
+    kudosCount_other: "{{count}} kudos received",
+    tab_reposts: "Reposts",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

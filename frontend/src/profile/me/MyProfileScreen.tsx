@@ -18,6 +18,8 @@ import { sessionService } from "@/services/sessionService";
 import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard";
 import type { ConnectionsTab } from "@/profile/social/SocialConnectionsScreen";
 import { MyPostsSection } from "@/profile/posts/MyPostsSection";
+import { MyRepostsSection } from "@/profile/posts/MyRepostsSection";
+import { REPOSTED_BY_KEY, postService } from "@/services/postService";
 import { ThisWeekCard, WEEKLY_PROGRESS_KEY } from "@/performance/progress/ProgressView";
 import { ProfileCounters } from "@/profile/dashboard/ProfileCounters";
 import { ProfileIconTabs } from "@/profile/dashboard/ProfileIconTabs";
@@ -36,14 +38,16 @@ const TAB_ICONS: Record<MyProfileTab, React.ComponentProps<typeof Ionicons>["nam
   progress: "stats-chart-outline",
   sessions: "barbell-outline",
   posts: "grid-outline",
+  reposts: "repeat-outline",
 };
 
 /**
  * Profil tab, laid out like the account dashboards of Strava, Instagram and TikTok (GYM-234,
  * after GYM-214 and GYM-218). Top bar: Créer, Rechercher, Réglages. Header: photo (with a « + »
  * when there is none), name, @user name with a lock when private, folding bio. Counters (séances,
- * abonnés, abonnements), Modifier and Partager, then tabs with icons: Progrès (this week and
- * 12 weeks), Séances (grid of shared sessions), Posts. Never weight, measurements nor calories.
+ * abonnés, abonnements, bravos reçus), Modifier and Partager, then tabs with icons: Progrès (this
+ * week and 12 weeks), Séances (grid of shared sessions), Posts, Repartages (GYM-235, only when
+ * something was reposted). Never weight, measurements nor calories.
  * A counter without data is left out, and a new account sees an invitation instead of a 0.
  */
 export function MyProfileScreen() {
@@ -78,11 +82,18 @@ export function MyProfileScreen() {
     enabled: !!username,
   });
   const sharedSessions = activitiesQuery.data?.content ?? [];
+  // GYM-235: one post is enough to know whether the Repartages tab has something to show.
+  const repostsQuery = useQuery({
+    queryKey: [...REPOSTED_BY_KEY, username, "count"],
+    queryFn: () => postService.repostedBy(username, 0, 1),
+    enabled: !!username,
+  });
 
   const sessionsCount = sessionsCountQuery.data;
   const tabs = myProfileTabs({
     weeks: progressQuery.isError ? [] : progressQuery.data?.weeks,
     sharedSessions: activitiesQuery.isError ? 0 : activitiesQuery.data ? sharedSessions.length : undefined,
+    reposts: repostsQuery.data?.totalElements,
   });
   const tab = selectedTab && tabs.includes(selectedTab) ? selectedTab : tabs[0];
 
@@ -246,6 +257,14 @@ export function MyProfileScreen() {
               changeColors: { up: tokens.positive, down: tokens.error },
               onPress: () => openConnections("following"),
             }),
+            {
+              key: "kudos",
+              testID: "my-profile-kudos",
+              // GYM-235: absent (older backend) or none received yet: left out, never a 0.
+              value: stats?.kudosReceived ? stats.kudosReceived : null,
+              label: t("profileDashboard.kudosWord", { count: stats?.kudosReceived ?? 0 }),
+              accessibilityLabel: t("profileDashboard.kudosCount", { count: stats?.kudosReceived ?? 0 }),
+            },
           ]}
         />
 
@@ -324,6 +343,8 @@ export function MyProfileScreen() {
         )}
 
         {tab === "posts" && username !== "" && <MyPostsSection username={username} />}
+
+        {tab === "reposts" && username !== "" && <MyRepostsSection username={username} />}
       </ScrollView>
 
       {profile && <AvatarPickerSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} profile={profile} />}

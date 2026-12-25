@@ -15,6 +15,9 @@ import java.util.function.UnaryOperator;
  * sessions, all null while the content is locked.
  *
  * <p>GYM-218 adds the {@code bio}, null when not written or while the content is locked.
+ *
+ * <p>GYM-235 adds {@code kudosReceived}, the « Bravo » received on sessions and posts, only when
+ * the owner shows their sessions (like the badges), null otherwise and while the content is locked.
  */
 public record PublicProfileResponse(
         String username,
@@ -29,13 +32,14 @@ public record PublicProfileResponse(
         Long following,
         List<PublicWeekResponse> evolution,
         List<PublicBadgeResponse> badges,
-        String bio) {
+        String bio,
+        Long kudosReceived) {
 
     /** What a locked profile shows: user name and avatar only. */
     public static PublicProfileResponse locked(
             String username, String avatarUrl, boolean publicProfile, ViewerRelation relation) {
         return new PublicProfileResponse(
-                username, avatarUrl, publicProfile, false, relation, null, null, null, null, null, null, null, null);
+                username, avatarUrl, publicProfile, false, relation, null, null, null, null, null, null, null, null, null);
     }
 
     public PublicProfileResponse withAvatarUrl(UnaryOperator<String> mapper) {
@@ -52,6 +56,7 @@ public record PublicProfileResponse(
                 following,
                 evolution,
                 badges,
-                bio);
+                bio,
+                kudosReceived);
     }
 }

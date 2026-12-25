@@ -488,6 +488,12 @@ export default {
     tab_sessions: "Προπονήσεις",
     tab_posts: "Αναρτήσεις",
     sessionTileLabel: "Προπόνηση {{label}}",
+    // GYM-235
+    kudosWord_one: "μπράβο",
+    kudosWord_other: "μπράβο",
+    kudosCount_one: "{{count}} μπράβο που έλαβες",
+    kudosCount_other: "{{count}} μπράβο που έλαβες",
+    tab_reposts: "Αναδημοσιεύσεις",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {
