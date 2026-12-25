@@ -3,6 +3,7 @@ package com.gymio.social;
 import com.gymio.auth.security.AuthenticatedUser;
 import com.gymio.media.MediaUrlSigner;
 import com.gymio.social.dto.FeedItemResponse;
+import com.gymio.social.dto.ProfileSuggestionResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.PublicProfileResponse;
 import com.gymio.social.dto.PublicProfileSettingsRequest;
@@ -50,6 +51,16 @@ public class PublicProfileController {
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @Valid @RequestBody PublicProfileSettingsRequest request) {
         return publicProfileService.updateSettings(authenticatedUser.id(), request);
+    }
+
+    /** GYM-224: accounts to follow, for « Personnes à suivre » on Home. */
+    @GetMapping("/api/profiles/suggestions")
+    public List<ProfileSuggestionResponse> suggestions(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @RequestParam(defaultValue = "10") int limit) {
+        return publicProfileService.suggestions(authenticatedUser.id(), limit).stream()
+                .map(profile -> profile.withAvatarUrl(mediaUrlSigner::toClientUrl))
+                .toList();
     }
 
     @GetMapping("/api/profiles/search")

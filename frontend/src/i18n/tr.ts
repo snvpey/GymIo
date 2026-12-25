@@ -1420,6 +1420,14 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Popüler hazır workoutlar",
     popularWorkoutsSubtitle: "Başlamaya hazır, eksiksiz antrenmanlar.",
+    // GYM-224
+    suggestionsTitle: "Takip edebileceğin kişiler",
+    suggestionsSubtitle: "Keşfedilecek herkese açık hesaplar. Akışını doldurmak için birkaçını takip et.",
+    suggestionsCount_one: "{{count}} hesap",
+    suggestionsCount_other: "{{count}} hesap",
+    // GYM-224
+    discoverTitle: "Keşfet",
+    discoverFollow: "{{username}} adlı kişiyi takip et",
     // GYM-241 : fête de la première séance dans le fil.
     firstSessionTitle: "İlk antrenmanın için tebrikler!",
     firstSessionAchievement: "İlk başarın açıldı.",

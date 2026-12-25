@@ -1420,6 +1420,14 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Популярни готови тренировки",
     popularWorkoutsSubtitle: "Пълни тренировки, готови за старт.",
+    // GYM-224
+    suggestionsTitle: "Хора, които да следваш",
+    suggestionsSubtitle: "Публични профили за откриване. Последвай няколко, за да напълниш потока си.",
+    suggestionsCount_one: "{{count}} профил",
+    suggestionsCount_other: "{{count}} профила",
+    // GYM-224
+    discoverTitle: "За откриване",
+    discoverFollow: "Последвай {{username}}",
     // GYM-241 : fête de la première séance dans le fil.
     firstSessionTitle: "Браво за първата ти тренировка!",
     firstSessionAchievement: "Първото ти постижение е отключено.",

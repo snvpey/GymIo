@@ -215,6 +215,28 @@ public class PostService {
         return result;
     }
 
+    /**
+     * GYM-224: « À découvrir » on Home, notes and articles of accounts the viewer does not follow.
+     * Only PUBLIC posts of public profiles, never the viewer's own, an account they follow or asked
+     * to follow, one blocked either way, nor a post they reported. Ordered by id: the ids are
+     * random, so the posts come mixed, in the same order from one page to the next.
+     */
+    @Transactional(readOnly = true)
+    public Page<PostResponse> discover(UUID viewerId, int page, int size) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE), Sort.by(Sort.Direction.ASC, "id"));
+        Set<UUID> excludedAuthors = new HashSet<>(userBlockRepository.findHiddenUserIds(viewerId));
+        excludedAuthors.add(viewerId);
+        followRepository.findByFollowerId(viewerId).forEach(follow -> excludedAuthors.add(follow.getFollowedId()));
+        List<UUID> excludedPosts = new ArrayList<>(reportRepository.findPostIdsReportedBy(viewerId));
+        if (excludedPosts.isEmpty()) {
+            excludedPosts.add(NO_ID);
+        }
+        return postRepository
+                .findDiscover(PostVisibility.PUBLIC, excludedAuthors, excludedPosts, pageable)
+                .map(post -> toResponse(post, viewerId));
+    }
+
     /** GYM-222: a repost in the home feed, {@code repostedBy} the reposter's user name. */
     public record RepostedPost(PostResponse post, String repostedBy, Instant at) {}
 

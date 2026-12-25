@@ -23,6 +23,8 @@ import { VaultScreen } from "./VaultScreen";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { AnimatedFill } from "@/components/motion/AnimatedFill";
 import { HomeFeedSection } from "./HomeFeedSection";
+import { HomeFollowSuggestions } from "./HomeFollowSuggestions";
+import { HomeDiscoverSection } from "./HomeDiscoverSection";
 import { HomeHeaderActions } from "./HomeHeaderActions";
 import { HomeSummaryCarousel } from "./HomeSummaryCarousel";
 import { HomePopularWorkouts } from "./HomePopularWorkouts";
@@ -308,6 +310,10 @@ export function HomeScreen() {
             )}
           </Card>
         </FadeSlideIn>
+
+        {/* GYM-224: accounts to follow and posts to discover while the feed is (almost) empty, right above it. */}
+        <HomeFollowSuggestions />
+        <HomeDiscoverSection />
 
         {/* GYM-201: the activity feed now lives here, under the blocks. */}
         <HomeFeedSection />

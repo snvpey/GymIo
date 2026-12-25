@@ -31,6 +31,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByEmail(String email);
 
+    /**
+     * GYM-224: candidates for the « Personnes à suivre » suggestions: public, finished profiles
+     * other than the viewer, most recently active first. The caller leaves out follows, blocks and
+     * reports, then orders them.
+     */
+    @Query("select u from User u where u.publicProfile = true and u.profileCompletedAt is not null "
+            + "and u.id <> :viewerId order by u.lastActiveAt desc nulls last, u.id")
+    List<User> findSuggestionCandidates(
+            @Param("viewerId") UUID viewerId, org.springframework.data.domain.Pageable pageable);
+
     /** Current role straight from the database, used to re-check an ADMIN claim on each request (KAN-32). */
     @Query("select u.role from User u where u.id = :id")
     Optional<UserRole> findRoleById(@Param("id") UUID id);

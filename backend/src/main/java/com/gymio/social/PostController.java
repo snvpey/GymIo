@@ -77,6 +77,15 @@ public class PostController {
         return postService.byAuthor(user.id(), username, page, size).map(post -> post.withMediaUrls(mediaUrlSigner::toClientUrl));
     }
 
+    /** GYM-224: « À découvrir » on Home, public posts of accounts the viewer does not follow. */
+    @GetMapping("/discover")
+    public Page<PostResponse> discover(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return postService.discover(user.id(), page, size).map(post -> post.withMediaUrls(mediaUrlSigner::toClientUrl));
+    }
+
     /** GYM-235: posts reposted by an account, for the Repartages tab. Same user name rule as above. */
     @GetMapping("/reposted-by")
     public Page<PostResponse> repostedBy(

@@ -64,6 +64,9 @@ export const ARTICLE_MAX_LENGTH = 20000;
 export const TITLE_MAX_LENGTH = 120;
 export const SUBTITLE_MAX_LENGTH = 200;
 export const POSTS_PAGE_SIZE = 20;
+/** GYM-224: posts per page of « À découvrir » on Home. */
+export const DISCOVER_PAGE_SIZE = 10;
+export const DISCOVER_KEY = ["posts", "discover"];
 /** GYM-235: query key prefix of the posts reposted by an account (Repartages tab). */
 export const REPOSTED_BY_KEY = ["posts", "reposted-by"];
 
@@ -82,6 +85,11 @@ export const postService = {
   byAuthor: (username: string, page = 0, size = POSTS_PAGE_SIZE) =>
     apiClient
       .get<PostPage>(`/posts/by-author?username=${encodeURIComponent(username)}&page=${page}&size=${size}`)
+      .then((result) => ({ ...result, content: result.content.map(resolve) })),
+  // GYM-224: « À découvrir » on Home, public posts of accounts the user does not follow.
+  discover: (page = 0, size = DISCOVER_PAGE_SIZE) =>
+    apiClient
+      .get<PostPage>(`/posts/discover?page=${page}&size=${size}`)
       .then((result) => ({ ...result, content: result.content.map(resolve) })),
   // GYM-235: posts reposted by an account (Repartages tab), most recent repost first.
   repostedBy: (username: string, page = 0, size = POSTS_PAGE_SIZE) =>
