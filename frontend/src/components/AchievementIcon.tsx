@@ -52,6 +52,13 @@ function Glyph({ category, color }: { category: AchievementCategory; color: stri
           <Path d="M10.6 14.2h6.4v-2.2M13.4 14.2v-1.1M15.2 14.2v-1.1" />
         </G>
       );
+    // GYM-243, Défi de démarrage: a flag on its pole.
+    case "STARTER":
+      return (
+        <G {...stroke}>
+          <Path d="M8.4 16V6.6M8.4 7.2h7.4l-1.6 2.3 1.6 2.3H8.4" />
+        </G>
+      );
     // Volume total soulevé: a loaded barbell.
     case "STRENGTH_VOLUME":
       return (

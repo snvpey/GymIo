@@ -15,8 +15,12 @@ import com.gymio.session.Set;
 import com.gymio.session.SetRepository;
 import com.gymio.session.WorkoutSession;
 import com.gymio.session.WorkoutSessionRepository;
+import com.gymio.social.FollowRepository;
+import com.gymio.social.FollowStatus;
+import com.gymio.social.PostRepository;
 import com.gymio.user.BodyMeasurementRepository;
 import com.gymio.user.User;
+import com.gymio.user.UserRepository;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -24,6 +28,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,12 +51,27 @@ class AchievementServiceTest {
     @Mock
     private BodyMeasurementRepository bodyMeasurementRepository;
 
+    @Mock
+    private FollowRepository followRepository;
+
+    @Mock
+    private PostRepository postRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
     private AchievementService service;
 
     @BeforeEach
     void setUp() {
         service = new AchievementService(
-                workoutSessionRepository, sessionExerciseRepository, setRepository, bodyMeasurementRepository);
+                workoutSessionRepository,
+                sessionExerciseRepository,
+                setRepository,
+                bodyMeasurementRepository,
+                followRepository,
+                postRepository,
+                userRepository);
     }
 
     private static void setId(Object entity, UUID id) {
@@ -65,11 +85,14 @@ class AchievementServiceTest {
     }
 
     @Test
-    void catalog_hasExactlyOneHundredEntriesFiveCategoriesTwentyEach() {
+    void catalog_hasOneHundredTieredEntriesFiveCategoriesTwentyEachPlusFiveStarters() {
         List<AchievementDefinition> all = AchievementCatalog.all();
 
-        assertThat(all).hasSize(100);
+        assertThat(all).hasSize(105);
         for (AchievementCategory category : AchievementCategory.values()) {
+            if (category == AchievementCategory.STARTER) {
+                continue;
+            }
             List<AchievementDefinition> forCategory =
                     all.stream().filter(d -> d.category() == category).toList();
             assertThat(forCategory).hasSize(20);
@@ -153,7 +176,7 @@ class AchievementServiceTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(highestWorkoutCount.threshold()).isEqualTo(20L);
-        assertThat(summary.totalCount()).isEqualTo(100L);
+        assertThat(summary.totalCount()).isEqualTo(105L);
     }
 
     @Test
@@ -192,6 +215,95 @@ class AchievementServiceTest {
                 .orElseThrow();
         assertThat(volume500.unlocked()).isFalse();
         assertThat(volume500.currentValue()).isEqualTo(100);
+    }
+
+    @Test
+    void catalog_starterAchievementsAreFiveTierOneWithoutAnyWeightStep() {
+        List<AchievementDefinition> starters = AchievementCatalog.all().stream()
+                .filter(d -> d.category() == AchievementCategory.STARTER)
+                .toList();
+
+        assertThat(starters)
+                .extracting(AchievementDefinition::code)
+                .containsExactly(
+                        "STARTER_FIRST_SESSION",
+                        "STARTER_FOLLOW_3",
+                        "STARTER_PROFILE_PHOTO",
+                        "STARTER_WEEKLY_GOAL",
+                        "STARTER_FIRST_POST");
+        assertThat(starters).allMatch(d -> d.tier() == 1);
+        assertThat(starters).noneMatch(d -> d.code().contains("WEIGHT") || d.code().contains("BODY"));
+    }
+
+    @Test
+    void getAchievements_starterAchievementsLockedForANewAccount() {
+        UUID userId = UUID.randomUUID();
+        stubEmptyTrainingData(userId, 0L);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(new User()));
+
+        List<AchievementResponse> starters = starters(service.getAchievements(userId));
+
+        assertThat(starters).hasSize(5).noneMatch(AchievementResponse::unlocked);
+    }
+
+    @Test
+    void getAchievements_starterAchievementsUnlockWhenEachStepIsDone() {
+        UUID userId = UUID.randomUUID();
+        stubEmptyTrainingData(userId, 1L);
+        User user = new User();
+        user.setAvatarUrl("https://cdn.example/avatar.jpg");
+        user.setSessionGoals(3, null, null);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(followRepository.countByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED)).thenReturn(3L);
+        when(postRepository.countByAuthor_Id(userId)).thenReturn(1L);
+
+        List<AchievementResponse> starters = starters(service.getAchievements(userId));
+
+        assertThat(starters).hasSize(5).allMatch(AchievementResponse::unlocked);
+    }
+
+    @Test
+    void getAchievements_followStarterNeedsThreeAcceptedFollows() {
+        UUID userId = UUID.randomUUID();
+        stubEmptyTrainingData(userId, 0L);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(new User()));
+        when(followRepository.countByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED)).thenReturn(2L);
+
+        AchievementResponse follow = starters(service.getAchievements(userId)).stream()
+                .filter(a -> a.code().equals("STARTER_FOLLOW_3"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(follow.unlocked()).isFalse();
+        assertThat(follow.currentValue()).isEqualTo(2);
+        assertThat(follow.threshold()).isEqualTo(3);
+    }
+
+    @Test
+    void getAchievements_blankAvatarDoesNotUnlockThePhotoStarter() {
+        UUID userId = UUID.randomUUID();
+        stubEmptyTrainingData(userId, 0L);
+        User user = new User();
+        user.setAvatarUrl("  ");
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        AchievementResponse photo = starters(service.getAchievements(userId)).stream()
+                .filter(a -> a.code().equals("STARTER_PROFILE_PHOTO"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(photo.unlocked()).isFalse();
+    }
+
+    private void stubEmptyTrainingData(UUID userId, long completedSessions) {
+        when(workoutSessionRepository.countByUserIdAndStatus(userId, SessionStatus.COMPLETED)).thenReturn(completedSessions);
+        when(workoutSessionRepository.findByUserIdAndStatus(userId, SessionStatus.COMPLETED)).thenReturn(List.of());
+        when(sessionExerciseRepository.findBySession_UserId(userId)).thenReturn(List.of());
+        when(bodyMeasurementRepository.countByUserId(userId)).thenReturn(0L);
+    }
+
+    private static List<AchievementResponse> starters(List<AchievementResponse> achievements) {
+        return achievements.stream().filter(a -> a.category() == AchievementCategory.STARTER).toList();
     }
 
     private static WorkoutSession sessionStartedOn(LocalDate date) {

@@ -5,5 +5,7 @@ public enum AchievementCategory {
     STREAK_WEEKS,
     EXERCISE_VARIETY,
     BODY_TRACKING,
-    STRENGTH_VOLUME
+    STRENGTH_VOLUME,
+    /** GYM-243: the starter challenge, one achievement per step of the « Défi de démarrage » card. */
+    STARTER
 }

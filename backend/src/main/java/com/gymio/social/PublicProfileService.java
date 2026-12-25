@@ -266,11 +266,15 @@ public class PublicProfileService {
                 profileReportRepository.countByReportedId(user.getId()));
     }
 
-    /** Unlocked achievements, body tracking left out: a badge about weighing oneself stays private. */
+    /**
+     * Unlocked achievements, body tracking left out: a badge about weighing oneself stays private.
+     * The starter achievements (GYM-243) stay private too: they only drive the « Défi de démarrage ».
+     */
     private List<PublicBadgeResponse> badges(UUID userId) {
         return achievementService.getAchievements(userId).stream()
                 .filter(AchievementResponse::unlocked)
                 .filter(a -> a.category() != AchievementCategory.BODY_TRACKING)
+                .filter(a -> a.category() != AchievementCategory.STARTER)
                 .map(a -> new PublicBadgeResponse(a.code(), a.category(), a.tier(), a.threshold()))
                 .toList();
     }

@@ -1,6 +1,13 @@
 import { apiClient } from "./apiClient";
 
-export type AchievementCategory = "WORKOUT_COUNT" | "STREAK_WEEKS" | "EXERCISE_VARIETY" | "BODY_TRACKING" | "STRENGTH_VOLUME";
+export type AchievementCategory =
+  | "WORKOUT_COUNT"
+  | "STREAK_WEEKS"
+  | "EXERCISE_VARIETY"
+  | "BODY_TRACKING"
+  | "STRENGTH_VOLUME"
+  // GYM-243: the starter challenge, one achievement per step of the « Défi de démarrage ».
+  | "STARTER";
 
 export interface Achievement {
   code: string;
@@ -25,6 +32,7 @@ export const ACHIEVEMENT_CATEGORY_LABEL_KEYS: Record<AchievementCategory, string
   EXERCISE_VARIETY: "achievements.categoryExerciseVariety",
   BODY_TRACKING: "achievements.categoryBodyTracking",
   STRENGTH_VOLUME: "achievements.categoryStrengthVolume",
+  STARTER: "achievements.categoryStarter",
 };
 
 /** i18n key of the unit counted by each category ("séances", "kg"...), shown next to every threshold. */
@@ -34,6 +42,7 @@ export const ACHIEVEMENT_UNIT_KEYS: Record<AchievementCategory, string> = {
   EXERCISE_VARIETY: "performance.achievementUnitExerciseVariety",
   BODY_TRACKING: "performance.achievementUnitBodyTracking",
   STRENGTH_VOLUME: "performance.achievementUnitStrengthVolume",
+  STARTER: "performance.achievementUnitStarter",
 };
 
 // Real, fixed per-category colors (Figma calls for colored medals here, unlike the app's usual
@@ -44,6 +53,16 @@ export const ACHIEVEMENT_CATEGORY_COLORS: Record<AchievementCategory, string> = 
   EXERCISE_VARIETY: "#AF52DE",
   BODY_TRACKING: "#34C759",
   STRENGTH_VOLUME: "#FF3B30",
+  STARTER: "#FFCC00",
+};
+
+/** GYM-243: each starter achievement is one step, named by its own i18n key (no threshold to show). */
+export const STARTER_ACHIEVEMENT_LABEL_KEYS: Record<string, string> = {
+  STARTER_FIRST_SESSION: "achievements.starterFirstSession",
+  STARTER_FOLLOW_3: "achievements.starterFollow3",
+  STARTER_PROFILE_PHOTO: "achievements.starterProfilePhoto",
+  STARTER_WEEKLY_GOAL: "achievements.starterWeeklyGoal",
+  STARTER_FIRST_POST: "achievements.starterFirstPost",
 };
 
 export const achievementService = {

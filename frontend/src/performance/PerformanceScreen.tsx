@@ -187,8 +187,23 @@ export function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: ()
         {summaryQuery.data && summaryQuery.data.highestUnlockedPerCategory.length > 0 ? (
           summaryQuery.data.highestUnlockedPerCategory.map((achievement) => {
             const categoryColor = ACHIEVEMENT_CATEGORY_COLORS[achievement.category];
-            const nextTier = nextTierOf(achievement, achievementsQuery.data);
-            const progress = nextTier ? Math.min(1, nextTier.currentValue / nextTier.threshold) : 1;
+            const isStarter = achievement.category === "STARTER";
+            const starter = isStarter ? starterProgressOf(achievementsQuery.data) : null;
+            const nextTier = isStarter ? null : nextTierOf(achievement, achievementsQuery.data);
+            const progress = starter
+              ? starter.done / starter.total
+              : nextTier
+                ? Math.min(1, nextTier.currentValue / nextTier.threshold)
+                : 1;
+            const unit = t(ACHIEVEMENT_UNIT_KEYS[achievement.category]);
+            // GYM-243: the starter challenge counts its steps done; nothing is shown until they are loaded.
+            const progressText = isStarter
+              ? starter
+                ? `${formatDecimal(starter.done)} / ${formatDecimal(starter.total)} ${unit}`
+                : null
+              : nextTier
+                ? `${formatDecimal(nextTier.currentValue)} / ${formatDecimal(nextTier.threshold)} ${unit}`
+                : `${formatDecimal(achievement.currentValue)} ${unit}`;
             return (
               <Card key={achievement.code} style={styles.achievementCard}>
                 <AchievementIcon category={achievement.category} tier={achievement.tier} unlocked size={44} />
@@ -205,11 +220,9 @@ export function MyDataTab({ onViewAllAchievements }: { onViewAllAchievements: ()
                   <View style={[styles.achievementTrack, { backgroundColor: tokens.surfaceSecondary }]}>
                     <View style={[styles.achievementFill, { backgroundColor: categoryColor, width: `${progress * 100}%` }]} />
                   </View>
-                  <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
-                    {nextTier
-                      ? `${formatDecimal(nextTier.currentValue)} / ${formatDecimal(nextTier.threshold)} ${t(ACHIEVEMENT_UNIT_KEYS[achievement.category])}`
-                      : `${formatDecimal(achievement.currentValue)} ${t(ACHIEVEMENT_UNIT_KEYS[achievement.category])}`}
-                  </Text>
+                  {progressText !== null && (
+                    <Text style={{ color: tokens.textSecondary, ...typography.caption }}>{progressText}</Text>
+                  )}
                 </View>
               </Card>
             );
@@ -291,6 +304,13 @@ function nextTierOf(unlocked: Achievement, all: Achievement[] | undefined): Achi
       .filter((a) => a.category === unlocked.category && !a.unlocked)
       .sort((a, b) => a.threshold - b.threshold)[0] ?? null
   );
+}
+
+/** GYM-243: starter steps done out of all of them, or null while the achievements are not loaded. */
+export function starterProgressOf(all: Achievement[] | undefined): { done: number; total: number } | null {
+  const starters = (all ?? []).filter((a) => a.category === "STARTER");
+  if (starters.length === 0) return null;
+  return { done: starters.filter((a) => a.unlocked).length, total: starters.length };
 }
 
 /** " kg" for the chart's value labels, "" for a count. */

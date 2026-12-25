@@ -46,6 +46,9 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
 
     List<Post> findByAuthor_IdOrderByCreatedAtAsc(UUID authorId);
 
+    /** GYM-243: number of posts of one author (starter achievement « premier post »). */
+    long countByAuthor_Id(UUID authorId);
+
     @Query("select p.imageUrl from Post p where p.author.id = :authorId and p.imageUrl is not null")
     List<String> findImageUrlsByAuthorId(@Param("authorId") UUID authorId);
 }
