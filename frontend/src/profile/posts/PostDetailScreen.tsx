@@ -46,6 +46,8 @@ export function PostDetailScreen() {
   const leave = () => {
     queryClient.removeQueries({ queryKey: ["post", postId] });
     queryClient.invalidateQueries({ queryKey: ["posts"] });
+    // GYM-243: the « premier post » step of the Défi de démarrage reads the achievements.
+    queryClient.invalidateQueries({ queryKey: ["achievements"] });
     navigation.goBack();
   };
   const deleteMutation = useMutation({

@@ -9,11 +9,12 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/Button";
 import { AnimatedFill } from "@/components/motion/AnimatedFill";
+import { achievementService } from "@/services/achievementService";
 import { sessionService } from "@/services/sessionService";
 import { socialService } from "@/services/socialService";
 import { userService } from "@/services/userService";
 import { SESSION_GOALS_KEY } from "@/performance/progress/ProgressView";
-import { FOLLOW_TARGET, START_STEPS, StartStepKey, startChecklist } from "./startChecklist";
+import { FOLLOW_TARGET, START_STEPS, STARTER_ACHIEVEMENT_BY_STEP, StartStepKey, startChecklist } from "./startChecklist";
 
 // Once every step is done (or the card is hidden), it never comes back: it is a first-launch
 // helper, not a permanent widget. Same key as the GYM-149 card, so a card already hidden stays so.
@@ -26,6 +27,7 @@ const STEP_LABEL_KEYS: Record<StartStepKey, string> = {
   follow: "home.startStepFollowCount",
   photo: "home.startStepPhoto",
   goal: "home.startStepGoal",
+  post: "home.startStepPost",
   weight: "home.startStepWeightPrivate",
 };
 
@@ -34,6 +36,7 @@ const STEP_HINT_KEYS: Record<StartStepKey, string> = {
   follow: "home.startHintFollow",
   photo: "home.startHintPhoto",
   goal: "home.startHintGoal",
+  post: "home.startHintPost",
   weight: "home.startHintWeight",
 };
 
@@ -42,6 +45,7 @@ const STEP_ICONS: Record<StartStepKey, keyof typeof Ionicons.glyphMap> = {
   follow: "people",
   photo: "camera",
   goal: "flag",
+  post: "create",
   weight: "scale",
 };
 
@@ -60,6 +64,10 @@ function parseSkipped(value: string | null): StartStepKey[] {
  * the row then greyed), a colored icon from the categorical palette, a title (with its counter for
  * the follows), a hint and a chevron. The weight step carries its two buttons in the row: add it,
  * or skip it. A cross hides the card; it also goes away once every step is done.
+ *
+ * GYM-243: the card is now the « Défi de démarrage » (no second card): a « post » step is added,
+ * every step but the weight unlocks a starter achievement (« Succès débloqué » once done), and
+ * « Commencer le défi » opens Workouts.
  */
 export function GettingStartedCard() {
   const { t } = useTranslation();
@@ -75,6 +83,8 @@ export function GettingStartedCard() {
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const statsQuery = useQuery({ queryKey: ["social", "stats"], queryFn: socialService.getFollowStats });
   const goalsQuery = useQuery({ queryKey: SESSION_GOALS_KEY, queryFn: userService.getSessionGoals });
+  // GYM-243: the posts count comes with the starter achievement « premier post ».
+  const achievementsQuery = useQuery({ queryKey: ["achievements"], queryFn: achievementService.getAll });
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -92,6 +102,9 @@ export function GettingStartedCard() {
     avatarUrl: profileQuery.data ? profileQuery.data.avatarUrl ?? null : undefined,
     weeklyGoal: goalsQuery.data ? goalsQuery.data.sessionsPerWeek : undefined,
     latestWeightKg: profileQuery.data ? profileQuery.data.latestWeightKg ?? null : undefined,
+    postsCount: achievementsQuery.data
+      ? achievementsQuery.data.find((a) => a.code === STARTER_ACHIEVEMENT_BY_STEP.post)?.currentValue ?? 0
+      : undefined,
     skipped: skipped ?? [],
   });
   const ready = checklist.loaded && skipped !== null;
@@ -123,6 +136,8 @@ export function GettingStartedCard() {
         return navigation.navigate("Profile", { screen: "MyProfile" });
       case "goal":
         return navigation.navigate("Performance");
+      case "post":
+        return navigation.navigate("Profile", { screen: "PostComposer", initial: false });
       default:
         return navigation.navigate("Settings", { screen: "ProfileHome", params: { initialTab: "measurements" } });
     }
@@ -145,6 +160,7 @@ export function GettingStartedCard() {
           <Ionicons name="close" size={20} color={tokens.textSecondary} />
         </Pressable>
       </View>
+      <Text style={[styles.subtitle, { color: tokens.textSecondary }]}>{t("home.startSubtitle")}</Text>
 
       <View style={styles.progressRow}>
         <View
@@ -194,7 +210,7 @@ export function GettingStartedCard() {
                     {label}
                   </Text>
                   <Text style={[styles.stepHint, { color: tokens.textSecondary }]} numberOfLines={2}>
-                    {t(STEP_HINT_KEYS[step])}
+                    {isDone && STARTER_ACHIEVEMENT_BY_STEP[step] ? t("home.startUnlocked") : t(STEP_HINT_KEYS[step])}
                   </Text>
                 </View>
                 {!isDone && !hasInlineActions && <Ionicons name="chevron-forward" size={16} color={tokens.textTertiary} />}
@@ -216,6 +232,13 @@ export function GettingStartedCard() {
           );
         })}
       </View>
+
+      <Button
+        testID="getting-started-start"
+        label={t("home.startChallenge")}
+        icon="flag"
+        onPress={() => navigation.navigate("Workouts")}
+      />
     </View>
   );
 }
@@ -224,6 +247,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, gap: spacing.sm, marginBottom: spacing.md },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { ...typography.headline, flex: 1 },
+  subtitle: { ...typography.caption },
   closeButton: { minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" },
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   segments: { flex: 1, flexDirection: "row", gap: 4 },

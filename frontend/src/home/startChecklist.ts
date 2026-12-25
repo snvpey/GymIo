@@ -1,8 +1,21 @@
-/** GYM-204: steps of the « Pour bien démarrer » checklist, in order. */
-export type StartStepKey = "session" | "follow" | "photo" | "goal" | "weight";
+/**
+ * GYM-204: steps of the « Pour bien démarrer » checklist, in order. GYM-243: the same card is now
+ * the « Défi de démarrage », with a « post » step; each step but the weight unlocks a starter
+ * achievement (category STARTER on the back).
+ */
+export type StartStepKey = "session" | "follow" | "photo" | "goal" | "post" | "weight";
 
-export const START_STEPS: StartStepKey[] = ["session", "follow", "photo", "goal", "weight"];
+export const START_STEPS: StartStepKey[] = ["session", "follow", "photo", "goal", "post", "weight"];
 export const FOLLOW_TARGET = 3;
+
+/** GYM-243: the starter achievement each step unlocks. The weight step stays private and unlocks none. */
+export const STARTER_ACHIEVEMENT_BY_STEP: Partial<Record<StartStepKey, string>> = {
+  session: "STARTER_FIRST_SESSION",
+  follow: "STARTER_FOLLOW_3",
+  photo: "STARTER_PROFILE_PHOTO",
+  goal: "STARTER_WEEKLY_GOAL",
+  post: "STARTER_FIRST_POST",
+};
 
 /** What the checklist reads; undefined: not loaded yet. */
 export interface StartChecklistData {
@@ -11,6 +24,8 @@ export interface StartChecklistData {
   avatarUrl: string | null | undefined;
   weeklyGoal: number | null | undefined;
   latestWeightKg: number | null | undefined;
+  /** GYM-243: posts published by the user. */
+  postsCount: number | undefined;
   /** GYM-240: steps the user chose to skip (« Je préfère pas »), counted as done. */
   skipped?: StartStepKey[];
 }
@@ -30,12 +45,14 @@ export function startChecklist(data: StartChecklistData): StartChecklist {
     data.following !== undefined &&
     data.avatarUrl !== undefined &&
     data.weeklyGoal !== undefined &&
-    data.latestWeightKg !== undefined;
+    data.latestWeightKg !== undefined &&
+    data.postsCount !== undefined;
   const done: Record<StartStepKey, boolean> = {
     session: (data.sessionsCount ?? 0) > 0,
     follow: (data.following ?? 0) >= FOLLOW_TARGET,
     photo: !!data.avatarUrl,
     goal: data.weeklyGoal !== null && data.weeklyGoal !== undefined,
+    post: (data.postsCount ?? 0) > 0,
     weight: data.latestWeightKg !== null && data.latestWeightKg !== undefined,
   };
   for (const key of data.skipped ?? []) done[key] = true;

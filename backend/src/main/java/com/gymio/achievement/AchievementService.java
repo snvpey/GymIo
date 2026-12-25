@@ -8,7 +8,12 @@ import com.gymio.session.SessionExercise;
 import com.gymio.session.SessionExerciseRepository;
 import com.gymio.session.SetRepository;
 import com.gymio.session.WorkoutSessionRepository;
+import com.gymio.social.FollowRepository;
+import com.gymio.social.FollowStatus;
+import com.gymio.social.PostRepository;
 import com.gymio.user.BodyMeasurementRepository;
+import com.gymio.user.User;
+import com.gymio.user.UserRepository;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -29,24 +34,60 @@ public class AchievementService {
     private final SessionExerciseRepository sessionExerciseRepository;
     private final SetRepository setRepository;
     private final BodyMeasurementRepository bodyMeasurementRepository;
+    private final FollowRepository followRepository;
+    private final PostRepository postRepository;
+    private final UserRepository userRepository;
 
     public AchievementService(
             WorkoutSessionRepository workoutSessionRepository,
             SessionExerciseRepository sessionExerciseRepository,
             SetRepository setRepository,
-            BodyMeasurementRepository bodyMeasurementRepository) {
+            BodyMeasurementRepository bodyMeasurementRepository,
+            FollowRepository followRepository,
+            PostRepository postRepository,
+            UserRepository userRepository) {
         this.workoutSessionRepository = workoutSessionRepository;
         this.sessionExerciseRepository = sessionExerciseRepository;
         this.setRepository = setRepository;
         this.bodyMeasurementRepository = bodyMeasurementRepository;
+        this.followRepository = followRepository;
+        this.postRepository = postRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
     public List<AchievementResponse> getAchievements(UUID userId) {
         Map<AchievementCategory, Long> currentValues = computeCurrentValues(userId);
+        Map<String, Long> starterValues =
+                computeStarterValues(userId, currentValues.get(AchievementCategory.WORKOUT_COUNT));
         return AchievementCatalog.all().stream()
-                .map(def -> toResponse(def, currentValues.get(def.category())))
+                .map(def -> toResponse(
+                        def,
+                        def.category() == AchievementCategory.STARTER
+                                ? starterValues.get(def.code())
+                                : currentValues.get(def.category())))
                 .toList();
+    }
+
+    /**
+     * GYM-243: current value of each starter achievement, from the same data as the « Défi de
+     * démarrage » card: completed sessions, accepted follows, profile photo, weekly goal, posts.
+     */
+    private Map<String, Long> computeStarterValues(UUID userId, long completedSessions) {
+        User user = userRepository.findById(userId).orElse(null);
+        boolean hasPhoto = user != null && user.getAvatarUrl() != null && !user.getAvatarUrl().isBlank();
+        boolean hasWeeklyGoal = user != null && user.getGoalSessionsPerWeek() != null;
+        return Map.of(
+                AchievementCatalog.STARTER_FIRST_SESSION,
+                completedSessions,
+                AchievementCatalog.STARTER_FOLLOW_3,
+                followRepository.countByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED),
+                AchievementCatalog.STARTER_PROFILE_PHOTO,
+                hasPhoto ? 1L : 0L,
+                AchievementCatalog.STARTER_WEEKLY_GOAL,
+                hasWeeklyGoal ? 1L : 0L,
+                AchievementCatalog.STARTER_FIRST_POST,
+                postRepository.countByAuthor_Id(userId));
     }
 
     @Transactional(readOnly = true)

@@ -8,6 +8,10 @@ import java.util.Map;
  * The fixed set of ~100 achievements: 20 increasing thresholds per {@link AchievementCategory},
  * grouped into 5 tiers of 4 consecutive thresholds each (tier 1 = the 4 easiest, tier 5 = the 4
  * hardest) — 5 medal tiers reused across every category, not one medal per category.
+ *
+ * <p>GYM-243: plus the 5 starter achievements ({@link AchievementCategory#STARTER}), one per step
+ * of the « Défi de démarrage » card, all tier 1. There is no weight step among them: the weight
+ * step of the card stays private and unlocks nothing.
  */
 final class AchievementCatalog {
 
@@ -28,6 +32,19 @@ final class AchievementCatalog {
                 300_000, 400_000, 500_000, 600_000, 750_000, 1_000_000, 1_500_000
             });
 
+    static final String STARTER_FIRST_SESSION = "STARTER_FIRST_SESSION";
+    static final String STARTER_FOLLOW_3 = "STARTER_FOLLOW_3";
+    static final String STARTER_PROFILE_PHOTO = "STARTER_PROFILE_PHOTO";
+    static final String STARTER_WEEKLY_GOAL = "STARTER_WEEKLY_GOAL";
+    static final String STARTER_FIRST_POST = "STARTER_FIRST_POST";
+
+    private static final List<AchievementDefinition> STARTER = List.of(
+            new AchievementDefinition(STARTER_FIRST_SESSION, AchievementCategory.STARTER, 1, 1),
+            new AchievementDefinition(STARTER_FOLLOW_3, AchievementCategory.STARTER, 1, 3),
+            new AchievementDefinition(STARTER_PROFILE_PHOTO, AchievementCategory.STARTER, 1, 1),
+            new AchievementDefinition(STARTER_WEEKLY_GOAL, AchievementCategory.STARTER, 1, 1),
+            new AchievementDefinition(STARTER_FIRST_POST, AchievementCategory.STARTER, 1, 1));
+
     private static final List<AchievementDefinition> ALL = buildAll();
 
     private AchievementCatalog() {}
@@ -40,12 +57,16 @@ final class AchievementCatalog {
         List<AchievementDefinition> definitions = new java.util.ArrayList<>();
         for (AchievementCategory category : AchievementCategory.values()) {
             long[] thresholds = THRESHOLDS.get(category);
+            if (thresholds == null) {
+                continue;
+            }
             for (int index = 0; index < thresholds.length; index++) {
                 int tier = (index / THRESHOLDS_PER_TIER) + 1;
                 String code = category.name() + "_" + thresholds[index];
                 definitions.add(new AchievementDefinition(code, category, tier, thresholds[index]));
             }
         }
+        definitions.addAll(STARTER);
         return List.copyOf(definitions);
     }
 }

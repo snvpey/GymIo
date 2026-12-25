@@ -14,6 +14,7 @@ import {
   ACHIEVEMENT_CATEGORY_COLORS,
   ACHIEVEMENT_CATEGORY_LABEL_KEYS,
   ACHIEVEMENT_UNIT_KEYS,
+  STARTER_ACHIEVEMENT_LABEL_KEYS,
   Achievement,
   AchievementCategory,
   achievementService,
@@ -22,6 +23,8 @@ import { formatDecimal } from "@/utils/format";
 import { AchievementIcon } from "@/components/AchievementIcon";
 
 const CATEGORY_ORDER: AchievementCategory[] = [
+  // GYM-243: the starter challenge first, the first achievements a new account earns.
+  "STARTER",
   "WORKOUT_COUNT",
   "STREAK_WEEKS",
   "EXERCISE_VARIETY",
@@ -75,23 +78,28 @@ function CategorySection({ category, achievements }: { category: AchievementCate
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const [showAllTiers, setShowAllTiers] = useState(false);
-  const sorted = [...achievements].sort((a, b) => a.threshold - b.threshold);
+  // GYM-243: the starter steps keep the order of the card (the back sends them in that order).
+  const isStarter = category === "STARTER";
+  const sorted = isStarter ? achievements : [...achievements].sort((a, b) => a.threshold - b.threshold);
   const categoryColor = ACHIEVEMENT_CATEGORY_COLORS[category];
   const unit = t(ACHIEVEMENT_UNIT_KEYS[category]);
 
   // Folded by default to the last tier earned and the one goal in progress; the other tiers open on demand.
   const nextGoal = sorted.find((a) => !a.unlocked);
   const lastUnlocked = [...sorted].reverse().find((a) => a.unlocked);
-  const summary = sorted.filter((a) => a === lastUnlocked || a === nextGoal);
+  // GYM-243: the 5 starter steps are not tiers of one goal: all of them stay visible.
+  const summary = isStarter ? sorted : sorted.filter((a) => a === lastUnlocked || a === nextGoal);
   const visible = showAllTiers ? sorted : summary;
   const hiddenCount = sorted.length - summary.length;
+  if (sorted.length === 0) return null;
 
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>{t(ACHIEVEMENT_CATEGORY_LABEL_KEYS[category])}</Text>
       <Card>
         {visible.map((achievement, index) => {
-          const isNextGoal = achievement === nextGoal;
+          const isNextGoal = isStarter ? !achievement.unlocked : achievement === nextGoal;
+          const starterLabelKey = isStarter ? STARTER_ACHIEVEMENT_LABEL_KEYS[achievement.code] : undefined;
           const progress = Math.min(1, achievement.currentValue / achievement.threshold);
           return (
             <View key={achievement.code}>
@@ -106,7 +114,9 @@ function CategorySection({ category, achievements }: { category: AchievementCate
                         color: achievement.unlocked || isNextGoal ? tokens.textPrimary : tokens.textSecondary,
                         flex: 1,
                       }}>
-                      {formatDecimal(achievement.threshold)} {unit} · {t(`achievements.tier${achievement.tier}`)}
+                      {starterLabelKey
+                        ? t(starterLabelKey)
+                        : `${formatDecimal(achievement.threshold)} ${unit} · ${t(`achievements.tier${achievement.tier}`)}`}
                     </Text>
                     {achievement.unlocked ? (
                       <Ionicons name="checkmark" size={18} color={categoryColor} />
