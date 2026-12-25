@@ -151,6 +151,102 @@ class PostRepostControllerTest {
         assertThat(homeFeed(reader)).isEmpty();
     }
 
+    @Test
+    void repostedBy_listsTheReadableReposts_mostRecentFirst() {
+        String author = registerAndGetToken("rp-m@example.com", "RpAuthorM");
+        String reposter = registerAndGetToken("rp-n@example.com", "RpReposterN");
+        String reader = registerAndGetToken("rp-o@example.com", "RpReaderO");
+        updateSettings(author, PUBLIC);
+        updateSettings(reposter, PUBLIC);
+        String first = (String) create(author, note("Premier", "PUBLIC")).getBody().get("id");
+        String second = (String) create(author, note("Second", "PUBLIC")).getBody().get("id");
+        String reported = (String) create(author, note("Signalé", "PUBLIC")).getBody().get("id");
+
+        // Nothing reposted yet: an empty page, never an error.
+        assertThat(repostedBy(reader, "RpReposterN")).isEmpty();
+
+        call(reposter, HttpMethod.POST, "/api/posts/" + first + "/repost");
+        call(reposter, HttpMethod.POST, "/api/posts/" + second + "/repost");
+        call(reposter, HttpMethod.POST, "/api/posts/" + reported + "/repost");
+        assertThat(repostedBy(reposter, "RpReposterN")).extracting(post -> (String) post.get("id"))
+                .containsExactly(reported, second, first);
+
+        // A post the reader reported is left out for them only.
+        report(reader, reported);
+        assertThat(repostedBy(reader, "RpReposterN")).extracting(post -> (String) post.get("id"))
+                .containsExactly(second, first);
+        assertThat(repostedBy(reposter, "RpReposterN")).hasSize(3);
+
+        // Taken back: gone from the list.
+        call(reposter, HttpMethod.DELETE, "/api/posts/" + second + "/repost");
+        assertThat(repostedBy(reader, "RpReposterN")).extracting(post -> (String) post.get("id"))
+                .containsExactly(first);
+    }
+
+    @Test
+    void repostedBy_followsTheRulesOfTheProfileAndOfThePost() {
+        String author = registerAndGetToken("rp-p@example.com", "RpAuthorP");
+        String reposter = registerAndGetToken("rp-q@example.com", "RpReposterQ");
+        String stranger = registerAndGetToken("rp-r@example.com", "RpStrangerR");
+        String blocker = registerAndGetToken("rp-s@example.com", "RpBlockerS");
+        updateSettings(author, PUBLIC);
+        updateSettings(reposter, PUBLIC);
+        String id = (String) create(author, note("Public", "PUBLIC")).getBody().get("id");
+        call(reposter, HttpMethod.POST, "/api/posts/" + id + "/repost");
+        assertThat(repostedBy(stranger, "RpReposterQ")).hasSize(1);
+
+        // The reader blocked the author of the original: left out for them.
+        block(blocker, "RpAuthorP");
+        assertThat(repostedBy(blocker, "RpReposterQ")).isEmpty();
+
+        // The reposter goes private: a stranger gets an empty page, the reposter still sees it.
+        updateSettings(reposter, PRIVATE);
+        assertThat(repostedBy(stranger, "RpReposterQ")).isEmpty();
+        assertThat(repostedBy(reposter, "RpReposterQ")).hasSize(1);
+
+        // The author goes private: the repost is gone for everyone.
+        updateSettings(author, PRIVATE);
+        assertThat(repostedBy(reposter, "RpReposterQ")).isEmpty();
+
+        // Unknown account: not found.
+        assertThat(call(stranger, HttpMethod.GET, "/api/posts/reposted-by?username=Personne").getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void kudosReceived_countsTheBravoOfOthers_andFollowsTheSessionsChoiceOnThePublicProfile() {
+        String author = registerAndGetToken("rp-t@example.com", "RpAuthorT");
+        String fan = registerAndGetToken("rp-u@example.com", "RpFanU");
+        String other = registerAndGetToken("rp-v@example.com", "RpOtherV");
+        updateSettings(author, PUBLIC);
+        String id = (String) create(author, note("Bravo ?", "PUBLIC")).getBody().get("id");
+        assertThat(call(author, HttpMethod.GET, "/api/social/me/stats").getBody()).containsEntry("kudosReceived", 0);
+
+        call(fan, HttpMethod.POST, "/api/posts/" + id + "/kudos");
+        call(other, HttpMethod.POST, "/api/posts/" + id + "/kudos");
+        // One's own « Bravo » does not count.
+        call(author, HttpMethod.POST, "/api/posts/" + id + "/kudos");
+        assertThat(call(author, HttpMethod.GET, "/api/social/me/stats").getBody()).containsEntry("kudosReceived", 2);
+
+        // On the public profile, only when the owner shows their sessions.
+        assertThat(call(fan, HttpMethod.GET, "/api/profiles/by-username?username=RpAuthorT").getBody())
+                .containsEntry("kudosReceived", null);
+        updateSettings(author, new PublicProfileSettingsRequest(true, true, false, false, false));
+        assertThat(call(fan, HttpMethod.GET, "/api/profiles/by-username?username=RpAuthorT").getBody())
+                .containsEntry("kudosReceived", 2);
+
+        call(other, HttpMethod.DELETE, "/api/posts/" + id + "/kudos");
+        assertThat(call(author, HttpMethod.GET, "/api/social/me/stats").getBody()).containsEntry("kudosReceived", 1);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> repostedBy(String token, String username) {
+        ResponseEntity<Map<String, Object>> response =
+                call(token, HttpMethod.GET, "/api/posts/reposted-by?username=" + username + "&size=20");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return (List<Map<String, Object>>) response.getBody().get("content");
+    }
+
     private static Map<String, Object> note(String body, String visibility) {
         Map<String, Object> request = new HashMap<>();
         request.put("type", "NOTE");

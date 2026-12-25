@@ -182,7 +182,9 @@ public class PublicProfileService {
                 stats.following(),
                 evolution,
                 user.isPublicShowSessions() ? badges(user.getId()) : null,
-                user.getBio());
+                user.getBio(),
+                // GYM-235: the « Bravo » come with the sessions, so they follow the same choice.
+                user.isPublicShowSessions() ? stats.kudosReceived() : null);
     }
 
     /**

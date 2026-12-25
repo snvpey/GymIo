@@ -72,6 +72,8 @@ export interface PublicProfile {
   badges?: PublicBadge[] | null;
   /** GYM-218: null when not written or while the content is locked. */
   bio?: string | null;
+  /** GYM-235: « Bravo » received, null when the owner hides their sessions or the content is locked. */
+  kudosReceived?: number | null;
 }
 
 /** Same rule as the backend: shorter queries find nothing, so they are not even sent. */
@@ -83,6 +85,8 @@ export interface FollowStats {
   followersChange: number;
   followingChange: number;
   changeWindowDays: number;
+  /** GYM-235: « Bravo » received from others on one's sessions and posts. */
+  kudosReceived?: number | null;
 }
 
 export const SEARCH_MIN_LENGTH = 2;

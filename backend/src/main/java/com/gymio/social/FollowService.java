@@ -30,16 +30,22 @@ public class FollowService {
     private final FollowRepository followRepository;
     private final UserBlockRepository userBlockRepository;
     private final FollowEventRepository followEventRepository;
+    private final SessionKudosRepository sessionKudosRepository;
+    private final PostKudosRepository postKudosRepository;
 
     public FollowService(
             UserRepository userRepository,
             FollowRepository followRepository,
             UserBlockRepository userBlockRepository,
-            FollowEventRepository followEventRepository) {
+            FollowEventRepository followEventRepository,
+            SessionKudosRepository sessionKudosRepository,
+            PostKudosRepository postKudosRepository) {
         this.userRepository = userRepository;
         this.followRepository = followRepository;
         this.userBlockRepository = userBlockRepository;
         this.followEventRepository = followEventRepository;
+        this.sessionKudosRepository = sessionKudosRepository;
+        this.postKudosRepository = postKudosRepository;
     }
 
     @Transactional
@@ -138,7 +144,8 @@ public class FollowService {
 
     /**
      * Counts of accepted followers and follows, and their change over the last
-     * {@link #CHANGE_WINDOW_DAYS} days (GYM-214): follows gained minus follows lost.
+     * {@link #CHANGE_WINDOW_DAYS} days (GYM-214): follows gained minus follows lost. GYM-235 adds
+     * the « Bravo » received from others on the user's sessions and posts.
      */
     @Transactional(readOnly = true)
     public FollowStatsResponse stats(UUID userId) {
@@ -152,7 +159,14 @@ public class FollowService {
                 followRepository.countByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED),
                 followersChange,
                 followingChange,
-                CHANGE_WINDOW_DAYS);
+                CHANGE_WINDOW_DAYS,
+                kudosReceived(userId));
+    }
+
+    /** GYM-235: « Bravo » given by others on the sessions and posts of {@code userId}. */
+    @Transactional(readOnly = true)
+    public long kudosReceived(UUID userId) {
+        return sessionKudosRepository.countReceived(userId) + postKudosRepository.countReceived(userId);
     }
 
     /** Relation of {@code viewerId} toward {@code target}, for the profile page. */

@@ -488,6 +488,12 @@ export default {
     tab_sessions: "Тренировки",
     tab_posts: "Публикации",
     sessionTileLabel: "Тренировка {{label}}",
+    // GYM-235
+    kudosWord_one: "браво",
+    kudosWord_other: "браво",
+    kudosCount_one: "{{count}} получено браво",
+    kudosCount_other: "{{count}} получени браво",
+    tab_reposts: "Споделени отново",
   },
   // GYM-210 : profil d'un autre compte.
   friendProfile: {

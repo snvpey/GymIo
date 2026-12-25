@@ -31,6 +31,14 @@ jest.mock("@/profile/posts/MyPostsSection", () => {
   const { Text } = jest.requireActual("react-native");
   return { MyPostsSection: () => <Text testID="my-posts-section">posts</Text> };
 });
+jest.mock("@/profile/posts/MyRepostsSection", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { MyRepostsSection: () => <Text testID="my-reposts-section">repartages</Text> };
+});
+jest.mock("@/services/postService", () => ({
+  ...jest.requireActual("@/services/postService"),
+  postService: { repostedBy: jest.fn() },
+}));
 jest.mock("@/performance/progress/ProgressView", () => {
   const { Text } = jest.requireActual("react-native");
   return {
@@ -65,12 +73,14 @@ jest.mock("@/services/sessionService", () => ({
 import { socialService } from "@/services/socialService";
 import { sessionService } from "@/services/sessionService";
 import { userService } from "@/services/userService";
+import { postService } from "@/services/postService";
 import { MyProfileScreen } from "../MyProfileScreen";
 
 const getFollowStats = socialService.getFollowStats as jest.Mock;
 const getActivities = socialService.getActivities as jest.Mock;
 const getLifetimeSessionsCount = sessionService.getLifetimeSessionsCount as jest.Mock;
 const getWeeklyProgress = sessionService.getWeeklyProgress as jest.Mock;
+const repostedBy = postService.repostedBy as jest.Mock;
 
 const NO_CHANGE: FollowStats = { followers: 0, following: 0, followersChange: 0, followingChange: 0, changeWindowDays: 7 };
 
@@ -85,8 +95,14 @@ const SHARED = [
 
 async function renderScreen(
   stats: FollowStats,
-  { sessions = 12, weeks = [week(2)], shared = SHARED }: { sessions?: number; weeks?: WeekProgress[]; shared?: unknown[] } = {},
+  {
+    sessions = 12,
+    weeks = [week(2)],
+    shared = SHARED,
+    reposts = 0,
+  }: { sessions?: number; weeks?: WeekProgress[]; shared?: unknown[]; reposts?: number } = {},
 ) {
+  repostedBy.mockResolvedValue({ content: [], number: 0, last: true, totalElements: reposts });
   getFollowStats.mockResolvedValue(stats);
   getLifetimeSessionsCount.mockResolvedValue(sessions);
   getWeeklyProgress.mockResolvedValue({ weeks, trainingDays: [] });
@@ -127,6 +143,12 @@ describe("myProfileTabs (GYM-234)", () => {
   it("hides Progrès without a session in 12 weeks, and Séances without a shared session", () => {
     expect(myProfileTabs({ weeks: [week(null), week(0)], sharedSessions: 0 })).toEqual(["posts"]);
     expect(myProfileTabs({ weeks: [week(null), week(1)], sharedSessions: 3 })).toEqual(["progress", "sessions", "posts"]);
+  });
+
+  it("shows Repartages only once known that something was reposted (GYM-235)", () => {
+    expect(myProfileTabs({ weeks: undefined, sharedSessions: undefined, reposts: undefined })).toEqual(["progress", "sessions", "posts"]);
+    expect(myProfileTabs({ weeks: [week(1)], sharedSessions: 1, reposts: 0 })).toEqual(["progress", "sessions", "posts"]);
+    expect(myProfileTabs({ weeks: [week(null)], sharedSessions: 0, reposts: 2 })).toEqual(["posts", "reposts"]);
   });
 
   it("shows the full name when known, the user name otherwise", () => {
@@ -225,6 +247,33 @@ describe("MyProfileScreen", () => {
 
     fireEvent.press(getByTestId("profile-tab-posts"));
     expect(getByTestId("my-posts-section")).toBeTruthy();
+  });
+
+  it("shows the kudos received as a 4th counter, and leaves it out when none or unknown (GYM-235)", async () => {
+    const withKudos = await renderScreen({ ...NO_CHANGE, kudosReceived: 3 });
+    await waitFor(() => expect(within(withKudos.getByTestId("my-profile-kudos")).getByText("3")).toBeTruthy());
+    expect(within(withKudos.getByTestId("my-profile-kudos")).getByText("bravos reçus")).toBeTruthy();
+    expect(withKudos.getByTestId("my-profile-kudos").props.accessibilityLabel).toBe("3 bravos reçus");
+    withKudos.unmount();
+
+    const none = await renderScreen({ ...NO_CHANGE, kudosReceived: 0 });
+    expect(none.queryByTestId("my-profile-kudos")).toBeNull();
+    none.unmount();
+
+    // Older backend without the field.
+    const unknown = await renderScreen(NO_CHANGE);
+    expect(unknown.queryByTestId("my-profile-kudos")).toBeNull();
+  });
+
+  it("adds the Repartages tab when something was reposted, and hides it otherwise (GYM-235)", async () => {
+    const empty = await renderScreen(NO_CHANGE);
+    await waitFor(() => expect(repostedBy).toHaveBeenCalledWith("snvpey", 0, 1));
+    expect(empty.queryByTestId("profile-tab-reposts")).toBeNull();
+    empty.unmount();
+
+    const { findByTestId, getByTestId } = await renderScreen(NO_CHANGE, { reposts: 2 });
+    fireEvent.press(await findByTestId("profile-tab-reposts"));
+    expect(getByTestId("my-reposts-section")).toBeTruthy();
   });
 
   it("invites to write a bio when there is none, and opens the editor (GYM-218)", async () => {

@@ -14,7 +14,7 @@ import { KudosIcon } from "@/profile/social/KudosIcon";
 import { lightImpact } from "@/components/motion/haptics";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { ApiError } from "@/services/apiClient";
-import { postService } from "@/services/postService";
+import { REPOSTED_BY_KEY, postService } from "@/services/postService";
 import { socialService } from "@/services/socialService";
 import { showAlert } from "@/utils/alert";
 import { formatDate } from "@/utils/format";
@@ -248,6 +248,8 @@ function PostReactions({
       setRepost(state);
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
       queryClient.invalidateQueries({ queryKey: ["social", "home-feed"] });
+      // GYM-235: the Repartages tab of one's profile.
+      queryClient.invalidateQueries({ queryKey: REPOSTED_BY_KEY });
     },
     onError: () => {
       setRepost(initialRepost);

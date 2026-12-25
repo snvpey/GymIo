@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -216,6 +217,53 @@ public class PostService {
 
     /** GYM-222: a repost in the home feed, {@code repostedBy} the reposter's user name. */
     public record RepostedPost(PostResponse post, String repostedBy, Instant at) {}
+
+    /**
+     * GYM-235: posts reposted by one account (Repartages tab of the profile), most recent repost
+     * first. Same access as {@link #byAuthor} for the reposter: unknown or blocked is not found, a
+     * private account the viewer does not follow gives an empty page. Each post is then read with
+     * the rules of the feed reposts: still PUBLIC on a public profile, readable by the viewer, not
+     * reported by them, and no block between the reposter and the author.
+     */
+    @Transactional(readOnly = true)
+    public Page<PostResponse> repostedBy(UUID viewerId, String username, int page, int size) {
+        User reposter = userRepository
+                .findByDisplayNameIgnoreCase(username == null ? "" : username.trim())
+                .filter(User::isProfileComplete)
+                .filter(found -> found.getId().equals(viewerId) || !userBlockRepository.existsBetween(viewerId, found.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
+        boolean self = reposter.getId().equals(viewerId);
+        if (!self && !reposter.isPublicProfile() && !isAcceptedFollower(viewerId, reposter.getId())) {
+            return Page.empty(pageable);
+        }
+        List<PostRepost> reposts = repostRepository.findByUserIdOrderByCreatedAtDesc(reposter.getId());
+        if (reposts.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        Set<UUID> reported = new HashSet<>(reportRepository.findPostIdsReportedBy(viewerId));
+        Map<UUID, Post> posts = postRepository
+                .findAllById(reposts.stream().map(PostRepost::getPostId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(Post::getId, post -> post));
+        List<Post> readable = new ArrayList<>();
+        for (PostRepost repost : reposts) {
+            Post post = posts.get(repost.getPostId());
+            if (post != null
+                    && isRepostable(post)
+                    && !reported.contains(post.getId())
+                    && canSee(viewerId, post)
+                    && !userBlockRepository.existsBetween(reposter.getId(), post.getAuthor().getId())) {
+                readable.add(post);
+            }
+        }
+        int from = (int) Math.min(pageable.getOffset(), readable.size());
+        int to = Math.min(from + pageable.getPageSize(), readable.size());
+        List<PostResponse> content = readable.subList(from, to).stream()
+                .map(post -> toResponse(post, viewerId))
+                .toList();
+        return new PageImpl<>(content, pageable, readable.size());
+    }
 
     /**
      * GYM-222: reposts someone else's post the viewer may read, only a PUBLIC post of a public

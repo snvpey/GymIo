@@ -172,6 +172,21 @@ describe("PublicProfileScreen (GYM-210)", () => {
     expect(hidden.getByTestId("public-profile-followers")).toBeTruthy();
   });
 
+  it("shows the kudos received as a 4th counter, left out when hidden or none (GYM-235)", async () => {
+    const screen = renderScreen({ ...visible, kudosReceived: 1 });
+    await screen.findByTestId("public-profile-counts");
+    expect(within(screen.getByTestId("public-profile-kudos")).getByText("bravo reçu")).toBeTruthy();
+    expect(screen.getByTestId("public-profile-kudos").props.accessibilityLabel).toBe("1 bravo reçu");
+    screen.unmount();
+
+    for (const kudosReceived of [null, 0, undefined]) {
+      const hidden = renderScreen({ ...visible, kudosReceived });
+      await hidden.findByTestId("public-profile-counts");
+      expect(hidden.queryByTestId("public-profile-kudos")).toBeNull();
+      hidden.unmount();
+    }
+  });
+
   it("opens on the Posts tab, and a post opens in the Profil stack (GYM-219)", async () => {
     const screen = renderScreen(visible);
     expect(await screen.findByText("Jambes faites")).toBeTruthy();

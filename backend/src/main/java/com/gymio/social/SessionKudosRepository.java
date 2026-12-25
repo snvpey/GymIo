@@ -25,6 +25,11 @@ public interface SessionKudosRepository extends JpaRepository<SessionKudos, UUID
 
     long countBySessionId(UUID sessionId);
 
+    /** GYM-235: kudos given by others on all the sessions of {@code ownerId}. */
+    @Query("select count(k) from SessionKudos k, WorkoutSession s where s.id = k.sessionId "
+            + "and s.user.id = :ownerId and k.userId <> :ownerId")
+    long countReceived(@Param("ownerId") UUID ownerId);
+
     List<SessionKudos> findByUserId(UUID userId);
 
     /** GYM-200: kudos given by others on the sessions of {@code ownerId} since {@code since}, most recent first. */
