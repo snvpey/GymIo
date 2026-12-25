@@ -11,6 +11,7 @@ import com.gymio.session.WeeklyProgressService;
 import com.gymio.session.WorkoutSessionRepository;
 import com.gymio.social.dto.FeedItemResponse;
 import com.gymio.social.dto.FollowStatsResponse;
+import com.gymio.social.dto.ProfileSuggestionResponse;
 import com.gymio.social.dto.ProfileSummaryResponse;
 import com.gymio.social.dto.PublicBadgeResponse;
 import com.gymio.social.dto.PublicMuscleResponse;
@@ -29,6 +30,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +56,11 @@ public class PublicProfileService {
     static final int PUBLIC_RECORDS_LIMIT = 5;
     static final int MUSCLES_WINDOW_DAYS = 30;
     static final int EVOLUTION_WEEKS = 12;
+    /** GYM-224: at most this many suggestions per call, picked among this many active accounts. */
+    static final int SUGGESTIONS_MAX = 20;
+    static final int SUGGESTIONS_POOL = 50;
+    /** Weight of chance against log(1 + followers) in the order of the suggestions. */
+    static final double SUGGESTIONS_CHANCE = 1.5;
 
     private final UserRepository userRepository;
     private final WorkoutSessionRepository workoutSessionRepository;
@@ -65,6 +72,7 @@ public class PublicProfileService {
     private final AchievementService achievementService;
     private final FeedService feedService;
     private final ProfileReportRepository profileReportRepository;
+    private final FollowRepository followRepository;
 
     public PublicProfileService(
             UserRepository userRepository,
@@ -76,7 +84,8 @@ public class PublicProfileService {
             WeeklyProgressService weeklyProgressService,
             AchievementService achievementService,
             FeedService feedService,
-            ProfileReportRepository profileReportRepository) {
+            ProfileReportRepository profileReportRepository,
+            FollowRepository followRepository) {
         this.userRepository = userRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.performanceService = performanceService;
@@ -87,6 +96,40 @@ public class PublicProfileService {
         this.achievementService = achievementService;
         this.feedService = feedService;
         this.profileReportRepository = profileReportRepository;
+        this.followRepository = followRepository;
+    }
+
+    /**
+     * GYM-224: accounts to follow (« Personnes à suivre » on Home). Only public, finished profiles,
+     * never the viewer, an account they already follow or asked to follow, one blocked either way,
+     * nor one they reported. Among the most recently active accounts, the most followed come first,
+     * with a share of chance that changes from one day to the next (same order all day long).
+     */
+    @Transactional(readOnly = true)
+    public List<ProfileSuggestionResponse> suggestions(UUID viewerId, int limit) {
+        int size = Math.min(Math.max(limit, 1), SUGGESTIONS_MAX);
+        java.util.Set<UUID> excluded = new java.util.HashSet<>(userBlockRepository.findHiddenUserIds(viewerId));
+        followRepository.findByFollowerId(viewerId).forEach(follow -> excluded.add(follow.getFollowedId()));
+        profileReportRepository
+                .findByReporterIdOrderByCreatedAtAsc(viewerId)
+                .forEach(report -> excluded.add(report.getReportedId()));
+        List<User> candidates = userRepository
+                .findSuggestionCandidates(viewerId, PageRequest.of(0, SUGGESTIONS_POOL))
+                .stream()
+                .filter(user -> !excluded.contains(user.getId()))
+                .toList();
+        java.util.Random chance = new java.util.Random(
+                31L * viewerId.hashCode() + java.time.LocalDate.now(java.time.ZoneOffset.UTC).toEpochDay());
+        java.util.Map<UUID, Double> scores = new java.util.HashMap<>();
+        for (User user : candidates) {
+            long followers = followRepository.countByFollowedIdAndStatus(user.getId(), FollowStatus.ACCEPTED);
+            scores.put(user.getId(), Math.log1p(followers) + chance.nextDouble() * SUGGESTIONS_CHANCE);
+        }
+        return candidates.stream()
+                .sorted(java.util.Comparator.comparingDouble((User user) -> scores.get(user.getId())).reversed())
+                .limit(size)
+                .map(user -> new ProfileSuggestionResponse(user.getDisplayName(), user.getAvatarUrl(), user.getBio()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

@@ -31,6 +31,19 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             @Param("excluded") Collection<UUID> excluded,
             Pageable pageable);
 
+    /**
+     * GYM-224 (« À découvrir »): PUBLIC posts of public profiles, minus the authors given (the
+     * viewer, the accounts they follow or asked to follow, blocks either way) and the posts given
+     * (posts the viewer reported).
+     */
+    @Query("select p from Post p where p.visibility = :visibility and p.author.publicProfile = true"
+            + " and p.author.id not in :excludedAuthors and p.id not in :excludedPosts")
+    Page<Post> findDiscover(
+            @Param("visibility") PostVisibility visibility,
+            @Param("excludedAuthors") Collection<UUID> excludedAuthors,
+            @Param("excludedPosts") Collection<UUID> excludedPosts,
+            Pageable pageable);
+
     List<Post> findByAuthor_IdOrderByCreatedAtAsc(UUID authorId);
 
     @Query("select p.imageUrl from Post p where p.author.id = :authorId and p.imageUrl is not null")

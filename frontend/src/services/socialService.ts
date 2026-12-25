@@ -76,6 +76,15 @@ export interface PublicProfile {
   kudosReceived?: number | null;
 }
 
+/** GYM-224: an account suggested to follow (always a public profile). */
+export interface ProfileSuggestion {
+  username: string;
+  avatarUrl: string | null;
+  bio: string | null;
+}
+
+export const SUGGESTIONS_LIMIT = 10;
+
 /** Same rule as the backend: shorter queries find nothing, so they are not even sent. */
 /** GYM-214: followers and follows of the signed-in user, with their change over the last days. */
 export interface FollowStats {
@@ -215,6 +224,11 @@ export const socialService = {
   /** Stops following, or cancels a request not accepted yet. */
   unfollow: (username: string) => apiClient.delete<void>(`/social/follows?${byUsername(username)}`),
   getFollowStats: () => apiClient.get<FollowStats>("/social/me/stats"),
+  /** GYM-224: « Personnes à suivre » on Home. */
+  getSuggestions: (limit = SUGGESTIONS_LIMIT) =>
+    apiClient
+      .get<ProfileSuggestion[]>(`/profiles/suggestions?limit=${limit}`)
+      .then((profiles) => profiles.map((profile) => ({ ...profile, avatarUrl: resolveOptionalMediaUrl(profile.avatarUrl) }))),
   following: () => apiClient.get<ProfileSummary[]>("/social/following").then(withResolvedAvatars),
   followers: () => apiClient.get<ProfileSummary[]>("/social/followers").then(withResolvedAvatars),
   removeFollower: (username: string) => apiClient.delete<void>(`/social/followers?${byUsername(username)}`),

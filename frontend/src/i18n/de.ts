@@ -1420,6 +1420,14 @@ export default {
     // GYM-242 : rangée de workouts tout prêts sur l'Accueil.
     popularWorkoutsTitle: "Beliebte fertige Workouts",
     popularWorkoutsSubtitle: "Komplette Einheiten, bereit zum Start.",
+    // GYM-224
+    suggestionsTitle: "Leute zum Folgen",
+    suggestionsSubtitle: "Öffentliche Konten zum Entdecken. Folge ein paar, um deinen Feed zu füllen.",
+    suggestionsCount_one: "{{count}} Konto",
+    suggestionsCount_other: "{{count}} Konten",
+    // GYM-224
+    discoverTitle: "Entdecken",
+    discoverFollow: "{{username}} folgen",
     // GYM-241 : fête de la première séance dans le fil.
     firstSessionTitle: "Glückwunsch zu deiner ersten Einheit!",
     firstSessionAchievement: "Dein erster Erfolg ist freigeschaltet.",

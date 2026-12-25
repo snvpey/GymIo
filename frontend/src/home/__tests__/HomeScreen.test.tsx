@@ -20,6 +20,8 @@ jest.mock("@/utils/secureStorage", () => ({
 jest.mock("../GettingStartedCard", () => ({ GettingStartedCard: () => null }));
 jest.mock("../HomeSummaryCarousel", () => ({ HomeSummaryCarousel: () => null }));
 jest.mock("../HomeFeedSection", () => ({ HomeFeedSection: () => null }));
+jest.mock("../HomeFollowSuggestions", () => ({ HomeFollowSuggestions: () => null }));
+jest.mock("../HomeDiscoverSection", () => ({ HomeDiscoverSection: () => null }));
 jest.mock("../HomePopularWorkouts", () => ({ HomePopularWorkouts: () => null }));
 jest.mock("../HomeHeaderActions", () => ({ HomeHeaderActions: () => null }));
 jest.mock("@/components/ProfileHeaderButton", () => ({
