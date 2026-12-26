@@ -6,6 +6,7 @@ import com.gymio.common.enums.AchievementCategory;
 import com.gymio.common.enums.SessionStatus;
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.fonte.FonteService;
 import com.gymio.performance.PerformanceService;
 import com.gymio.session.WeeklyProgressService;
 import com.gymio.session.WorkoutSessionRepository;
@@ -74,6 +75,8 @@ public class PublicProfileService {
     private final ProfileReportRepository profileReportRepository;
     private final FollowRepository followRepository;
 
+    private final FonteService fonteService;
+
     public PublicProfileService(
             UserRepository userRepository,
             WorkoutSessionRepository workoutSessionRepository,
@@ -85,7 +88,9 @@ public class PublicProfileService {
             AchievementService achievementService,
             FeedService feedService,
             ProfileReportRepository profileReportRepository,
-            FollowRepository followRepository) {
+            FollowRepository followRepository,
+            FonteService fonteService) {
+        this.fonteService = fonteService;
         this.userRepository = userRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.performanceService = performanceService;
@@ -233,7 +238,9 @@ public class PublicProfileService {
                 user.getBio(),
                 // GYM-235: the « Bravo » come with the sessions, so they follow the same choice.
                 user.isPublicShowSessions() ? stats.kudosReceived() : null,
-                user.isDemoAccount());
+                user.isDemoAccount(),
+                // GYM-215: the Fonte total, shown with the rest of a visible profile.
+                fonteService.total(user.getId()));
     }
 
     /**

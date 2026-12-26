@@ -664,6 +664,13 @@ export default {
     goalsSheetTitle: "Meine Ziele",
     goalsSheetHint: "Jedes Ziel ist optional.",
   },
+  // GYM-215: Fonte, the GymIo currency (same name in every language).
+  fonte: {
+    word: "Fonte",
+    earned: "+{{count}} Fonte",
+    earnedLabel: "{{count}} Fonte verdient",
+    total: "{{count}} Fonte insgesamt",
+  },
   social: {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "GymIo-Konto",

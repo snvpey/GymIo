@@ -388,6 +388,7 @@ public class WorkoutSessionService {
     public void delete(UUID userId, UUID sessionId) {
         WorkoutSession session = requireOwnedSession(userId, sessionId);
         workoutSessionRepository.delete(session);
+        eventPublisher.publishEvent(new SessionDeletedEvent(userId, sessionId));
     }
 
     private WorkoutSession requireOwnedSession(UUID userId, UUID sessionId) {

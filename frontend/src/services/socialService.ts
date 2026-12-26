@@ -84,6 +84,8 @@ export interface PublicProfile {
   kudosReceived?: number | null;
   /** GYM-233: a GymIo demo account (« Compte GymIo » badge), sent even while the content is locked. */
   demo?: boolean;
+  /** GYM-215: Fonte total, null while the content is locked or on an older backend. */
+  fonte?: number | null;
 }
 
 /** GYM-224: an account suggested to follow (always a public profile). */

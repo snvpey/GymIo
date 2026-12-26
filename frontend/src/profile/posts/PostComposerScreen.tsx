@@ -68,6 +68,8 @@ export function PostComposerScreen() {
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       // GYM-243: the « premier post » step of the Défi de démarrage reads the achievements.
       queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      // GYM-215: a post earns Fonte, deleting it takes it back.
+      queryClient.invalidateQueries({ queryKey: ["fonte"] });
       // GYM-238: a short confirmation first, then back to where the user came from.
       setSaved(true);
     },

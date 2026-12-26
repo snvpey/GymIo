@@ -65,6 +65,8 @@ export interface SessionDetail extends SessionSummary {
   estimatedCalories?: number | null;
   /** GYM-208: photo taken at the end of the session, null without one. */
   photoUrl?: string | null;
+  /** GYM-215: Fonte earned, only in the answer of the end of a session (0 at the daily cap). */
+  fonteEarned?: number | null;
 }
 
 // KAN-62: estimated calories over a period (inclusive yyyy-MM-dd bounds, UTC days).

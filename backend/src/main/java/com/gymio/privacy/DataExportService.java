@@ -5,6 +5,7 @@ import com.gymio.exercise.Exercise;
 import com.gymio.exercise.ExerciseRepository;
 import com.gymio.exercise.ExerciseService;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
+import com.gymio.fonte.FonteService;
 import com.gymio.media.MediaStorageService;
 import com.gymio.media.MediaUrls;
 import com.gymio.privacy.dto.ConsentResponse;
@@ -12,9 +13,9 @@ import com.gymio.privacy.dto.DataExportResponse;
 import com.gymio.privacy.dto.ExportedMediaResponse;
 import com.gymio.session.WorkoutSessionService;
 import com.gymio.session.dto.SessionDetailResponse;
+import com.gymio.social.SocialDataExportService;
 import com.gymio.user.UserService;
 import com.gymio.user.dto.UserProfileResponse;
-import com.gymio.social.SocialDataExportService;
 import com.gymio.workout.WorkoutService;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -47,6 +48,8 @@ public class DataExportService {
     private final ConsentRepository consentRepository;
     private final SocialDataExportService socialDataExportService;
 
+    private final FonteService fonteService;
+
     public DataExportService(
             UserService userService,
             PhysicalConstraintService physicalConstraintService,
@@ -56,7 +59,9 @@ public class DataExportService {
             ExerciseService exerciseService,
             MediaStorageService mediaStorageService,
             ConsentRepository consentRepository,
-            SocialDataExportService socialDataExportService) {
+            SocialDataExportService socialDataExportService,
+            FonteService fonteService) {
+        this.fonteService = fonteService;
         this.userService = userService;
         this.physicalConstraintService = physicalConstraintService;
         this.workoutService = workoutService;
@@ -92,6 +97,7 @@ public class DataExportService {
                 consentRepository.findByUserId(userId).stream().map(ConsentResponse::from).toList(),
                 socialDataExportService.export(userId),
                 userService.getSessionGoals(userId),
+                fonteService.export(userId),
                 Instant.now());
     }
 

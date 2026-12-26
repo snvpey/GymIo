@@ -296,4 +296,20 @@ describe("PublicProfileScreen (GYM-210)", () => {
     await real.findByTestId("public-profile-username");
     expect(real.queryByTestId("public-profile-demo-badge")).toBeNull();
   });
+
+  it("shows the Fonte total as a counter, left out when locked, unknown or none (GYM-215)", async () => {
+    const withFonte = renderScreen({ ...visible, fonte: 85 });
+    expect(await withFonte.findByTestId("public-profile-fonte")).toBeTruthy();
+    expect(withFonte.getByTestId("public-profile-fonte").props.accessibilityLabel).toBe("85 Fonte au total");
+    withFonte.unmount();
+
+    const none = renderScreen({ ...visible, fonte: 0 });
+    await none.findByTestId("public-profile-counts");
+    expect(none.queryByTestId("public-profile-fonte")).toBeNull();
+    none.unmount();
+
+    const lockedScreen = renderScreen(locked);
+    await lockedScreen.findByTestId("public-profile-username");
+    expect(lockedScreen.queryByTestId("public-profile-fonte")).toBeNull();
+  });
 });

@@ -1,9 +1,11 @@
 package com.gymio.session;
 
 import com.gymio.auth.security.AuthenticatedUser;
+import com.gymio.fonte.FonteService;
+import com.gymio.fonte.FonteSource;
 import com.gymio.media.MediaUrlSigner;
-import com.gymio.session.dto.CalendarSummaryResponse;
 import com.gymio.session.dto.AddSessionExerciseRequest;
+import com.gymio.session.dto.CalendarSummaryResponse;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SessionFrequencyResponse;
 import com.gymio.session.dto.SessionPhotoRequest;
@@ -39,14 +41,17 @@ public class WorkoutSessionController {
     private final WorkoutSessionService workoutSessionService;
     private final SessionPhotoService sessionPhotoService;
     private final MediaUrlSigner mediaUrlSigner;
+    private final FonteService fonteService;
 
     public WorkoutSessionController(
             WorkoutSessionService workoutSessionService,
             SessionPhotoService sessionPhotoService,
-            MediaUrlSigner mediaUrlSigner) {
+            MediaUrlSigner mediaUrlSigner,
+            FonteService fonteService) {
         this.workoutSessionService = workoutSessionService;
         this.sessionPhotoService = sessionPhotoService;
         this.mediaUrlSigner = mediaUrlSigner;
+        this.fonteService = fonteService;
     }
 
     /** The session photo (GYM-208) is stored unsigned and signed on the way out (KAN-107). */
@@ -116,7 +121,9 @@ public class WorkoutSessionController {
 
     @PutMapping("/{id}/complete")
     public SessionDetailResponse complete(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @PathVariable UUID id) {
-        return signed(workoutSessionService.complete(authenticatedUser.id(), id));
+        // GYM-215: the Fonte earned is shown as « +10 Fonte » on the end screen.
+        return signed(workoutSessionService.complete(authenticatedUser.id(), id))
+                .withFonteEarned(fonteService.earnedFor(authenticatedUser.id(), FonteSource.SESSION, id));
     }
 
     @PutMapping("/{id}/cancel")

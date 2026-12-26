@@ -2,6 +2,7 @@ package com.gymio.privacy.dto;
 
 import com.gymio.constraint.BodyArea;
 import com.gymio.exercise.dto.ExerciseDetailResponse;
+import com.gymio.fonte.dto.FonteEntryResponse;
 import com.gymio.session.dto.SessionDetailResponse;
 import com.gymio.session.dto.SessionSummaryResponse;
 import com.gymio.social.dto.SocialExportResponse;
@@ -47,6 +48,8 @@ import java.util.function.UnaryOperator;
  *
  * <p>formatVersion 12 (GYM-231) adds {@code social.settings.defaultPostVisibility}: the visibility
  * of a new note or article.
+ *
+ * <p>formatVersion 13 (GYM-215) adds {@code fonte}: the journal of the Fonte earned (source, amount, date).
  */
 public record DataExportResponse(
         int formatVersion,
@@ -61,9 +64,10 @@ public record DataExportResponse(
         List<ConsentResponse> consents,
         SocialExportResponse social,
         SessionGoalsResponse goals,
+        List<FonteEntryResponse> fonte,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 12;
+    public static final int FORMAT_VERSION = 13;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {
@@ -80,6 +84,7 @@ public record DataExportResponse(
                 consents,
                 social == null ? null : social.withMediaUrls(mapper),
                 goals,
+                fonte,
                 exportedAt);
     }
 }

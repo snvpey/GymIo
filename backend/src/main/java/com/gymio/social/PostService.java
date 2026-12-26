@@ -2,6 +2,8 @@ package com.gymio.social;
 
 import com.gymio.common.error.BusinessRuleException;
 import com.gymio.common.error.ResourceNotFoundException;
+import com.gymio.fonte.FonteService;
+import com.gymio.fonte.FonteSource;
 import com.gymio.media.MediaStorageService;
 import com.gymio.media.MediaUrls;
 import com.gymio.social.dto.PostRequest;
@@ -65,6 +67,8 @@ public class PostService {
     private final PostCommentRepository commentRepository;
     private final PostRepostRepository repostRepository;
 
+    private final FonteService fonteService;
+
     public PostService(
             PostRepository postRepository,
             PostReportRepository reportRepository,
@@ -74,7 +78,9 @@ public class PostService {
             MediaStorageService mediaStorageService,
             PostKudosRepository kudosRepository,
             PostCommentRepository commentRepository,
-            PostRepostRepository repostRepository) {
+            PostRepostRepository repostRepository,
+            FonteService fonteService) {
+        this.fonteService = fonteService;
         this.postRepository = postRepository;
         this.reportRepository = reportRepository;
         this.userRepository = userRepository;
@@ -91,7 +97,10 @@ public class PostService {
         User author = userRepository.findById(authorId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Post post = new Post(author, request.type());
         applyContent(post, author, request, false);
-        return toResponse(postRepository.save(post), authorId);
+        Post saved = postRepository.save(post);
+        // GYM-215: a published note or article earns Fonte (within the daily cap).
+        fonteService.award(authorId, FonteSource.POST, saved.getId());
+        return toResponse(saved, authorId);
     }
 
     @Transactional
@@ -115,6 +124,7 @@ public class PostService {
             deleteImageAfterCommit(post.getImageUrl());
         }
         postRepository.delete(post);
+        fonteService.revoke(authorId, FonteSource.POST, postId);
     }
 
     @Transactional(readOnly = true)

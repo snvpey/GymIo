@@ -113,4 +113,20 @@ describe("Session recap (GYM-237)", () => {
     expect(screen.queryByTestId("session-finished-stat-volume")).toBeNull();
     expect(screen.getByTestId("session-finished-stat-duration")).toBeTruthy();
   });
+
+  it("shows « +10 Fonte » when the session earned some, nothing at 0 (GYM-215)", async () => {
+    (performanceService.getProgression as jest.Mock).mockResolvedValue([]);
+    const earned = showRecap({ fonteEarned: 10 });
+    expect(earned.getByTestId("session-finished-fonte")).toBeTruthy();
+    expect(earned.getByText("+10 Fonte")).toBeTruthy();
+    expect(earned.getByTestId("session-finished-fonte").props.accessibilityLabel).toBe("Tu gagnes 10 Fonte");
+    earned.unmount();
+
+    const capped = showRecap({ fonteEarned: 0 });
+    expect(capped.queryByTestId("session-finished-fonte")).toBeNull();
+    capped.unmount();
+
+    const unknown = showRecap({});
+    expect(unknown.queryByTestId("session-finished-fonte")).toBeNull();
+  });
 });
