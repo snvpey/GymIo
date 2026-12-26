@@ -25,6 +25,10 @@
       }
     },
     "plugins": [
+      ["expo-media-library", {
+        "savePhotosPermission": "GymIo enregistre l'image de ta séance dans tes photos."
+        }
+      ],
       [
         "expo-image-picker",
         {
