@@ -251,6 +251,14 @@ export function PublicProfileScreen() {
                     label: t("profileDashboard.kudosWord", { count: profile.kudosReceived ?? 0 }),
                     accessibilityLabel: t("profileDashboard.kudosCount", { count: profile.kudosReceived ?? 0 }),
                   },
+                  {
+                    key: "fonte",
+                    testID: "public-profile-fonte",
+                    // GYM-215: null while locked or on an older backend, and none yet is left out.
+                    value: profile.fonte ? profile.fonte : null,
+                    label: t("fonte.word"),
+                    accessibilityLabel: t("fonte.total", { count: profile.fonte ?? 0 }),
+                  },
                 ]}
               />
             )}

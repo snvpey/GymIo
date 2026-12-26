@@ -664,6 +664,13 @@ export default {
     goalsSheetTitle: "Οι στόχοι μου",
     goalsSheetHint: "Κάθε στόχος είναι προαιρετικός.",
   },
+  // GYM-215: Fonte, the GymIo currency (same name in every language).
+  fonte: {
+    word: "Fonte",
+    earned: "+{{count}} Fonte",
+    earnedLabel: "Κέρδισες {{count}} Fonte",
+    total: "{{count}} Fonte συνολικά",
+  },
   social: {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "Λογαριασμός GymIo",

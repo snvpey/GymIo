@@ -14,6 +14,7 @@ import { UserAvatar } from "@/components/avatar/UserAvatar";
 import { AvatarPickerSheet } from "@/components/avatar/AvatarPickerSheet";
 import { userService } from "@/services/userService";
 import { socialService } from "@/services/socialService";
+import { FONTE_KEY, fonteService } from "@/services/fonteService";
 import { sessionService } from "@/services/sessionService";
 import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard";
 import type { ConnectionsTab } from "@/profile/social/SocialConnectionsScreen";
@@ -62,6 +63,7 @@ export function MyProfileScreen() {
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: userService.getProfile });
   const statsQuery = useQuery({ queryKey: ["social", "stats"], queryFn: socialService.getFollowStats });
+  const fonteQuery = useQuery({ queryKey: FONTE_KEY, queryFn: fonteService.getMine });
   const settingsQuery = useQuery({ queryKey: PUBLIC_PROFILE_SETTINGS_KEY, queryFn: socialService.getSettings });
   // Same key as the home screen, so finishing a session refreshes both.
   const sessionsCountQuery = useQuery({
@@ -257,6 +259,14 @@ export function MyProfileScreen() {
               changeColors: { up: tokens.positive, down: tokens.error },
               onPress: () => openConnections("following"),
             }),
+            {
+              key: "fonte",
+              testID: "my-profile-fonte",
+              // GYM-215: none earned yet (or unknown): left out, never a 0.
+              value: fonteQuery.data?.total ? fonteQuery.data.total : null,
+              label: t("fonte.word"),
+              accessibilityLabel: t("fonte.total", { count: fonteQuery.data?.total ?? 0 }),
+            },
             {
               key: "kudos",
               testID: "my-profile-kudos",

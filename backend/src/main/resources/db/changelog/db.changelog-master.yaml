@@ -119,3 +119,5 @@ databaseChangeLog:
       file: db/changelog/modules/062-demo-accounts-seed.yaml
   - include:
       file: db/changelog/modules/063-user-public-by-default.yaml
+  - include:
+      file: db/changelog/modules/064-fonte-entries.yaml

@@ -1,0 +1,69 @@
+databaseChangeLog:
+  - changeSet:
+      id: 064-fonte-entries
+      author: gymio
+      comment: >
+        Fonte, la monnaie GymIo (GYM-215, nom choisi le 26/12/2026) : journal des gains. Une ligne
+        par séance terminée (10) ou par post publié (5), au plus une par source (unicité sur
+        source_type et source_id). Plafond de 50 par jour (UTC), appliqué par le service : la ligne
+        qui dépasse est réduite au reste du plafond, ou n'est pas créée. La ligne disparaît quand la
+        séance ou le post est supprimé, et avec le compte (ON DELETE CASCADE). Le total d'un compte
+        est la somme de ses lignes. Inclus dans l'export RGPD.
+      changes:
+        - createTable:
+            tableName: fonte_entries
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_fonte_entries_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: source_type
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: fonte_entries
+            columnNames: source_type, source_id
+            constraintName: uq_fonte_entries_source
+        - createIndex:
+            tableName: fonte_entries
+            indexName: idx_fonte_entries_user_created
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: created_at
+        - sql:
+            sql: >
+              ALTER TABLE fonte_entries ADD CONSTRAINT ck_fonte_entries_source CHECK (source_type IN ('SESSION', 'POST'));
+              ALTER TABLE fonte_entries ADD CONSTRAINT ck_fonte_entries_amount CHECK (amount > 0)
+      rollback:
+        - dropTable:
+            tableName: fonte_entries

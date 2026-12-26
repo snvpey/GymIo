@@ -26,6 +26,7 @@ import { useNetworkStatus } from "@/network/useNetworkStatus";
 import { isLocalSetId, mergeSetsWithQueue, useOfflineQueueStore } from "@/sessions/offlineSetQueue";
 import { useRestTimerStore } from "@/sessions/useRestTimerStore";
 import { CelebrationOverlay } from "@/components/motion/CelebrationOverlay";
+import { FONTE_KEY } from "@/services/fonteService";
 import { SessionPhotoStep } from "@/sessions/SessionPhotoStep";
 import { completedExerciseCount, externalVolumeKg, isRecordSession, plannedSetCount } from "@/sessions/sessionProgress";
 import { sessionDoneColors, setRowColors } from "@/sessions/sessionColors";
@@ -55,6 +56,8 @@ interface FinishedSummary {
   /** GYM-237: what the « Nouveau record » lines are computed from. */
   startedAt?: string;
   exercises?: { exerciseId: string; exerciseCode: string; exerciseName: string }[];
+  /** GYM-215: Fonte earned by this session, shown as « +10 Fonte »; nothing when 0 or unknown. */
+  fonteEarned?: number | null;
 }
 
 /**
@@ -109,11 +112,12 @@ export function SessionScreen({
 
   const completeMutation = useMutation({
     mutationFn: () => sessionService.complete(sessionId),
-    onSuccess: () => {
+    onSuccess: (completed) => {
       // A timer left over from before GYM-150 must not ring after the session.
       useRestTimerStore.getState().skip();
       invalidate();
       queryClient.invalidateQueries({ queryKey: ["streak"] });
+      queryClient.invalidateQueries({ queryKey: FONTE_KEY });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const session = detailQuery.data;
       setFinished({
@@ -128,6 +132,7 @@ export function SessionScreen({
               .filter((e) => e.sets.some((set) => set.repetitions != null && set.repetitions > 0))
               .map((e) => ({ exerciseId: e.exerciseId, exerciseCode: e.exerciseCode, exerciseName: e.exerciseName }))
           : [],
+        fonteEarned: completed?.fonteEarned ?? null,
       });
     },
   });
@@ -564,6 +569,18 @@ function SessionFinishedView({
             </View>
           ))}
         </View>
+        {summary.fonteEarned != null && summary.fonteEarned > 0 && (
+          <View
+            testID="session-finished-fonte"
+            accessible
+            accessibilityLabel={t("fonte.earnedLabel", { count: summary.fonteEarned })}
+            style={[styles.fontePill, { backgroundColor: tokens.accentSubtle }]}>
+            <Ionicons name="barbell" size={16} color={tokens.textPrimary} />
+            <Text style={{ color: tokens.textPrimary, ...typography.headline, fontVariant: ["tabular-nums"] }}>
+              {t("fonte.earned", { count: summary.fonteEarned })}
+            </Text>
+          </View>
+        )}
         {records.length > 0 && (
           <View testID="session-finished-records" style={styles.finishedRecords}>
             {records.map((exercise) => (
@@ -1127,6 +1144,7 @@ function ExerciseVideoModal({
 }
 
 const styles = StyleSheet.create({
+  fontePill: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, alignSelf: "center" },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.35 },
   fill: { width: "100%", height: "100%" },

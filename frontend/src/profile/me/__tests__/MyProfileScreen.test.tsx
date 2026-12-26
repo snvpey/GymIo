@@ -66,6 +66,10 @@ jest.mock("@/services/socialService", () => ({
     getActivities: jest.fn(),
   },
 }));
+jest.mock("@/services/fonteService", () => ({
+  FONTE_KEY: ["fonte", "me"],
+  fonteService: { getMine: jest.fn(async () => ({ total: 0, earnedToday: 0, dailyCap: 50 })) },
+}));
 jest.mock("@/services/sessionService", () => ({
   sessionService: { getLifetimeSessionsCount: jest.fn(), getWeeklyProgress: jest.fn() },
 }));
@@ -74,6 +78,7 @@ import { socialService } from "@/services/socialService";
 import { sessionService } from "@/services/sessionService";
 import { userService } from "@/services/userService";
 import { postService } from "@/services/postService";
+import { fonteService } from "@/services/fonteService";
 import { MyProfileScreen } from "../MyProfileScreen";
 
 const getFollowStats = socialService.getFollowStats as jest.Mock;
@@ -317,5 +322,19 @@ describe("MyProfileScreen", () => {
     expect(long.getByTestId("my-profile-bio").props.numberOfLines).toBeUndefined();
     expect(long.queryByTestId("my-profile-add-photo")).toBeNull();
     expect(long.getByTestId("my-profile-name").props.children).toBe("snvpey");
+  });
+
+  it("shows the Fonte total as a counter, and leaves it out when none yet (GYM-215)", async () => {
+    (fonteService.getMine as jest.Mock).mockResolvedValue({ total: 120, earnedToday: 10, dailyCap: 50 });
+    const withFonte = await renderScreen(NO_CHANGE);
+    await waitFor(() => expect(within(withFonte.getByTestId("my-profile-fonte")).getByText("120")).toBeTruthy());
+    expect(within(withFonte.getByTestId("my-profile-fonte")).getByText("Fonte")).toBeTruthy();
+    expect(withFonte.getByTestId("my-profile-fonte").props.accessibilityLabel).toBe("120 Fonte au total");
+    withFonte.unmount();
+
+    (fonteService.getMine as jest.Mock).mockResolvedValue({ total: 0, earnedToday: 0, dailyCap: 50 });
+    const none = await renderScreen(NO_CHANGE);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(none.queryByTestId("my-profile-fonte")).toBeNull();
   });
 });
