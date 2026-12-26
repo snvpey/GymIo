@@ -66,14 +66,63 @@ class PublicProfileControllerTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void settings_arePrivateByDefault() {
+    void settings_arePublicWithSharingByDefault_forANewAccount() {
+        // GYM-231 (decision of 26/12/2026): a new account is public with every sharing choice on.
         String token = registerAndGetToken("nina@example.com", "Nina");
 
         ResponseEntity<PublicProfileSettingsResponse> settings = restTemplate.exchange(
                 url("/api/users/me/public-profile"), HttpMethod.GET, authorized(token), PublicProfileSettingsResponse.class);
 
         assertThat(settings.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(settings.getBody()).isEqualTo(new PublicProfileSettingsResponse(false, false, false, false, false));
+        assertThat(settings.getBody())
+                .isEqualTo(new PublicProfileSettingsResponse(true, true, true, true, true, PostVisibility.PUBLIC));
+    }
+
+    @Test
+    void settings_ofAnAccountCreatedBefore_areUnchanged() {
+        // GYM-231: migration 063 only changes the column defaults. An account created before keeps
+        // what it had (private, nothing shared, posts for followers): simulated by writing those values.
+        String token = registerAndGetToken("ancien@example.com", "Ancien");
+        jdbcTemplate.update("UPDATE users SET public_profile = false, public_show_sessions = false,"
+                + " public_show_records = false, public_show_muscles = false, share_sessions_by_default = false,"
+                + " default_post_visibility = 'FOLLOWERS' WHERE display_name = 'Ancien'");
+
+        ResponseEntity<PublicProfileSettingsResponse> settings = restTemplate.exchange(
+                url("/api/users/me/public-profile"), HttpMethod.GET, authorized(token), PublicProfileSettingsResponse.class);
+        assertThat(settings.getBody())
+                .isEqualTo(new PublicProfileSettingsResponse(false, false, false, false, false, PostVisibility.FOLLOWERS));
+
+        // A post sent without visibility follows that default.
+        ResponseEntity<Map<String, Object>> post = restTemplate.exchange(
+                url("/api/posts"),
+                HttpMethod.POST,
+                authorized(token, Map.of("type", "NOTE", "body", "Ancien compte")),
+                new ParameterizedTypeReference<>() {});
+        assertThat(post.getBody()).containsEntry("visibility", "FOLLOWERS");
+    }
+
+    @Test
+    void newAccount_hasNoConsentGranted_andShowsNoHealthDataToOthers() {
+        String ownerToken = registerAndGetToken("rgpd-o@example.com", "RgpdOwner");
+        String viewerToken = registerAndGetToken("rgpd-v@example.com", "RgpdViewer");
+        assertThat(jdbcTemplate.queryForObject(
+                        "select count(*) from consents c join users u on u.id = c.user_id"
+                                + " where u.display_name = 'RgpdOwner' and c.granted",
+                        Long.class))
+                .isZero();
+
+        ResponseEntity<Map<String, Object>> profile = getProfileAsMap(viewerToken, "RgpdOwner");
+        assertThat(profile.getBody()).containsEntry("contentVisible", true);
+        assertThat(profile.getBody().keySet())
+                .noneMatch(key -> key.toLowerCase().matches(".*(weight|height|bmi|imc|measurement|calorie).*"));
+
+        // A new post sent without visibility is public.
+        ResponseEntity<Map<String, Object>> post = restTemplate.exchange(
+                url("/api/posts"),
+                HttpMethod.POST,
+                authorized(ownerToken, Map.of("type", "NOTE", "body", "Premier post")),
+                new ParameterizedTypeReference<>() {});
+        assertThat(post.getBody()).containsEntry("visibility", "PUBLIC");
     }
 
     @Test

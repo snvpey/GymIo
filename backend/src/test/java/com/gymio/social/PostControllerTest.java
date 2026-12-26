@@ -75,6 +75,8 @@ class PostControllerTest {
         String stranger = registerAndGetToken("post-e@example.com", "PostStrangerE");
         Map<String, Object> request = note("Bonjour tout le monde");
         request.put("visibility", "PUBLIC");
+        // GYM-231: public by default, so the author goes private first.
+        updateSettings(author, new PublicProfileSettingsRequest(false, false, false, false, false));
 
         assertThat(create(author, request).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
 
@@ -167,6 +169,8 @@ class PostControllerTest {
     private static Map<String, Object> note(String body) {
         Map<String, Object> request = new HashMap<>();
         request.put("type", "NOTE");
+        // GYM-231: new accounts post PUBLIC by default, these tests keep the former default.
+        request.put("visibility", "FOLLOWERS");
         request.put("body", body);
         return request;
     }
@@ -174,6 +178,8 @@ class PostControllerTest {
     private static Map<String, Object> article(String title, String body) {
         Map<String, Object> request = new HashMap<>();
         request.put("type", "ARTICLE");
+        // GYM-231: new accounts post PUBLIC by default, these tests keep the former default.
+        request.put("visibility", "FOLLOWERS");
         request.put("title", title);
         request.put("body", body);
         return request;

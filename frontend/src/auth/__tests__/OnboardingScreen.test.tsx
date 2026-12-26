@@ -30,9 +30,24 @@ jest.mock("@/services/authService", () => ({
   authService: { checkDisplayNameAvailability: jest.fn(async () => ({ available: true })) },
 }));
 jest.mock("@/splash/BrandLoader", () => ({ BrandLoader: () => null }));
+jest.mock("@/services/socialService", () => ({
+  socialService: {
+    getSettings: jest.fn(async () => ({
+      publicProfile: true,
+      showSessions: true,
+      showRecords: true,
+      showMuscles: true,
+      shareSessionsByDefault: true,
+      defaultPostVisibility: "PUBLIC",
+    })),
+    updateSettings: jest.fn(async (settings: object) => settings),
+  },
+}));
 
 import { secureStorage } from "@/utils/secureStorage";
 import { userService } from "@/services/userService";
+import { socialService } from "@/services/socialService";
+import fr from "@/i18n/fr-FR";
 import { useAuthStore } from "../useAuthStore";
 import { OnboardingScreen } from "../OnboardingScreen";
 
@@ -50,6 +65,7 @@ describe("OnboardingScreen", () => {
   beforeEach(() => {
     storage.clear();
     (userService.updateSessionGoals as jest.Mock).mockClear();
+    (socialService.updateSettings as jest.Mock).mockClear();
     useAuthStore.setState({
       status: "authenticated",
       token: "t",
@@ -76,7 +92,7 @@ describe("OnboardingScreen", () => {
   it("ends on the optional goals, with Passer (GYM-212)", async () => {
     const completeOnboarding = jest.fn(async () => undefined);
     useAuthStore.setState({ completeOnboarding } as never);
-    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 5, form: { displayName: "alice" } }));
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 6, form: { displayName: "alice" } }));
 
     const { findByText, getByTestId } = renderScreen();
 
@@ -95,7 +111,7 @@ describe("OnboardingScreen", () => {
   it("saves the goals set before finishing (GYM-212)", async () => {
     const completeOnboarding = jest.fn(async () => undefined);
     useAuthStore.setState({ completeOnboarding } as never);
-    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 5, form: { displayName: "alice" } }));
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 6, form: { displayName: "alice" } }));
 
     const { findByText, getByTestId } = renderScreen();
     await findByText("Tes objectifs");
@@ -116,5 +132,39 @@ describe("OnboardingScreen", () => {
     expect(await findByDisplayValue("Alice")).toBeTruthy();
     expect(await findByDisplayValue("Martin")).toBeTruthy();
     await waitFor(() => expect(JSON.parse(storage.get("gymio.onboarding.u1") ?? "{}")).toMatchObject({ step: 1 }));
+  });
+
+  it("asks « Ton profil est public » with the switch on, and keeps the account public (GYM-231)", async () => {
+    const completeOnboarding = jest.fn(async () => undefined);
+    useAuthStore.setState({ completeOnboarding } as never);
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 5, form: { displayName: "alice" } }));
+
+    const { findByText, getByTestId } = renderScreen();
+    expect(await findByText(fr.auth.registerStepPublicTitle)).toBeTruthy();
+    expect(getByTestId("onboarding-public-profile").props.accessibilityState).toMatchObject({ checked: true });
+    expect(getByTestId("onboarding-public-explanation").props.children).toBe(fr.auth.registerStepPublicOn);
+    expect(getByTestId("onboarding-public-where").props.children).toBe(fr.auth.registerStepPublicWhere);
+
+    fireEvent.press(await findByText("Continuer"));
+    expect(await findByText("Tes objectifs")).toBeTruthy();
+    fireEvent.press(getByTestId("onboarding-skip-goals"));
+    await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
+    expect(socialService.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("makes the account private before the end when the switch is turned off (GYM-231)", async () => {
+    const completeOnboarding = jest.fn(async () => undefined);
+    useAuthStore.setState({ completeOnboarding } as never);
+    storage.set("gymio.onboarding.u1", JSON.stringify({ step: 5, form: { displayName: "alice" } }));
+
+    const { findByText, getByTestId } = renderScreen();
+    await findByText(fr.auth.registerStepPublicTitle);
+    fireEvent.press(getByTestId("onboarding-public-profile"));
+    expect(getByTestId("onboarding-public-explanation").props.children).toBe(fr.auth.registerStepPublicOff);
+
+    fireEvent.press(await findByText("Continuer"));
+    fireEvent.press(await findByText("Finaliser l’inscription"));
+    await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
+    expect(socialService.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ publicProfile: false, showSessions: true }));
   });
 });

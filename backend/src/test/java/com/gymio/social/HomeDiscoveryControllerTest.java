@@ -65,7 +65,8 @@ class HomeDiscoveryControllerTest {
 
         String candidate = registerAndGetToken("sg-a@example.com", "SgCandidate");
         String followed = registerAndGetToken("sg-b@example.com", "SgFollowed");
-        registerAndGetToken("sg-c@example.com", "SgPrivate");
+        // GYM-231: a new account is public by default, this one goes private.
+        updateSettings(registerAndGetToken("sg-c@example.com", "SgPrivate"), new PublicProfileSettingsRequest(false, false, false, false, false));
         String blocked = registerAndGetToken("sg-d@example.com", "SgBlocked");
         String blocker = registerAndGetToken("sg-e@example.com", "SgBlocker");
         String reported = registerAndGetToken("sg-f@example.com", "SgReported");

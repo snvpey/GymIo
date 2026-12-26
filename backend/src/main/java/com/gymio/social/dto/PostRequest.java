@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 /**
  * A post to publish or the new content of one (GYM-202). The rules per type (note: body of 500
  * characters at most, no title; article: title and body required) are checked by the service.
- * {@code visibility} defaults to FOLLOWERS when absent. {@code type} cannot change on edit.
+ * {@code visibility}, when absent: unchanged on edit, the author's default on create (GYM-231). {@code type} cannot change on edit.
  */
 public record PostRequest(
         @NotNull PostType type,

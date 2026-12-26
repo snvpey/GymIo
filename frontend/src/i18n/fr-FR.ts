@@ -117,6 +117,12 @@ export default {
     phoneNumberPlaceholder: "6 12 34 56 78",
     registerStep5Title: "Quel est ton niveau ?",
     registerStep5Description: "Une estimation suffit. On ajustera tes recommandations avec tes progrès.",
+    // GYM-231: « Ton profil est public » step of the sign-up.
+    registerStepPublicTitle: "Ton profil est public",
+    registerStepPublicDescription: "Les autres sportifs de GymIo peuvent te trouver et te suivre. Tu choisis maintenant, et tu peux changer d'avis à tout moment.",
+    registerStepPublicOn: "Profil public : tout le monde sur GymIo voit ton pseudo, ta photo, ta bio, tes posts publics, ton nombre de séances, tes records et tes muscles travaillés. Tes séances terminées vont dans le fil de tes abonnés.",
+    registerStepPublicOff: "Profil privé : les autres voient seulement ton pseudo et ta photo. Tes abonnés acceptés voient le reste.",
+    registerStepPublicWhere: "Tu peux changer ce choix à tout moment dans Réglages, Confidentialité.",
     registerStep6Title: "Tes objectifs",
     registerStep6Description: "Combien de séances veux-tu faire ? Chaque objectif est facultatif, tu pourras le changer dans Progrès.",
     sexFemale: "Féminin",
@@ -663,6 +669,14 @@ export default {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "Compte GymIo",
     demoBadgeLabel: "Compte de démonstration de l'équipe GymIo",
+    // GYM-231: Réglages, Confidentialité.
+    showSessionsNote: "Les autres voient combien de séances tu as terminées et ton évolution.",
+    showRecordsNote: "Les autres voient tes meilleures performances par exercice.",
+    showMusclesNote: "Les autres voient les muscles que tu as travaillés ces 30 derniers jours.",
+    postVisibilityTitle: "Mes nouveaux posts",
+    postVisibilityPrivate: "Profil privé : tes nouveaux posts sont pour tes abonnés.",
+    postVisibilityNote: "Visibilité proposée quand tu écris une note ou un article. Tu peux la changer à chaque post.",
+    blockedAction: "Comptes bloqués",
     sectionTitle: "Profil public",
     publicProfile: "Profil public",
     publicProfileOn: "Public",

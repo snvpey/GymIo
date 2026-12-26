@@ -6,6 +6,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { authService, ExperienceLevel } from "@/services/authService";
 import { Sex, userService } from "@/services/userService";
+import { socialService } from "@/services/socialService";
 import { StepSlide } from "@/components/motion/StepSlide";
 import { DateInput } from "@/components/DateInput";
 import { WheelPicker } from "@/components/WheelPicker";
@@ -34,7 +35,9 @@ import {
  * Each step is saved on the device, so leaving the app reopens it on the same step. The names
  * Apple or Google returned at the first sign-in (kept by the backend) prefill the identity step.
  *
- * Steps: user name, identity, birth date, measurements, level, session goals (optional, GYM-212).
+ * Steps: user name, identity, birth date, measurements, level, public profile (GYM-231: switch on
+ * by default, what others will see, changeable in Réglages, Confidentialité), session goals
+ * (optional, GYM-212).
  */
 
 export type OnboardingForm = {
@@ -47,6 +50,8 @@ export type OnboardingForm = {
   heightCm: string;
   bodyDataConsent: boolean;
   declaredLevel: ExperienceLevel | null;
+  /** GYM-231: « Ton profil est public », switch on by default, part of the sign-up. */
+  publicProfile: boolean;
   goals: SessionGoals;
 };
 
@@ -60,10 +65,13 @@ const INITIAL_FORM: OnboardingForm = {
   heightCm: "",
   bodyDataConsent: false,
   declaredLevel: null,
+  publicProfile: true,
   goals: NO_GOALS,
 };
 
-const STEP_COUNT = 6;
+const STEP_COUNT = 7;
+/** GYM-231: the « Ton profil est public » step, just before the (optional) goals. */
+const PUBLIC_STEP = 5;
 const LAST_STEP = STEP_COUNT - 1;
 
 function toNumber(text: string): number | null {
@@ -153,6 +161,12 @@ export function OnboardingScreen() {
       if (withGoals && hasAnyGoal(form.goals)) {
         await userService.updateSessionGoals(form.goals).catch(() => undefined);
       }
+      // GYM-231: a new account is public. Switched off on that step: made private before the end,
+      // and a failure stops here (never public against the user's choice).
+      if (!form.publicProfile) {
+        const current = await socialService.getSettings();
+        await socialService.updateSettings({ ...current, publicProfile: false });
+      }
       await completeOnboarding({
         displayName: form.displayName.trim(),
         firstName: form.firstName.trim() || null,
@@ -188,6 +202,7 @@ export function OnboardingScreen() {
     { title: t("auth.registerStep3Title"), description: t("auth.registerStep3Description") },
     { title: t("auth.registerStep4Title"), description: t("auth.registerStep4Description") },
     { title: t("auth.registerStep5Title"), description: t("auth.registerStep5Description") },
+    { title: t("auth.registerStepPublicTitle"), description: t("auth.registerStepPublicDescription") },
     { title: t("auth.registerStep6Title"), description: t("auth.registerStep6Description") },
   ][step];
 
@@ -373,7 +388,30 @@ export function OnboardingScreen() {
               </View>
             )}
 
-            {step === 5 && (
+            {step === PUBLIC_STEP && (
+              <View style={{ width: "100%", gap: spacing.md }}>
+                <View style={[styles.tipCard, styles.consentRow, { backgroundColor: tokens.surface }]}>
+                  <Text style={{ flex: 1, color: tokens.textPrimary, fontSize: 15, fontWeight: "600" }}>
+                    {t("social.publicProfile")}
+                  </Text>
+                  <AppSwitch
+                    testID="onboarding-public-profile"
+                    value={form.publicProfile}
+                    onValueChange={(v) => setForm((c) => ({ ...c, publicProfile: v }))}
+                    accessibilityLabel={t("social.publicProfile")}
+                  />
+                </View>
+                <Text testID="onboarding-public-explanation" style={{ color: tokens.textPrimary, fontSize: 13, lineHeight: 18 }}>
+                  {form.publicProfile ? t("auth.registerStepPublicOn") : t("auth.registerStepPublicOff")}
+                </Text>
+                <Text style={{ color: tokens.textSecondary, fontSize: 13, lineHeight: 18 }}>{t("social.neverVisible")}</Text>
+                <Text testID="onboarding-public-where" style={{ color: tokens.textSecondary, fontSize: 13, lineHeight: 18 }}>
+                  {t("auth.registerStepPublicWhere")}
+                </Text>
+              </View>
+            )}
+
+            {step === LAST_STEP && (
               <SessionGoalsEditor goals={form.goals} onChange={(goals) => setForm((c) => ({ ...c, goals }))} />
             )}
 

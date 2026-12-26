@@ -165,6 +165,8 @@ class MessageControllerTest {
     private static Map<String, Object> note(String body) {
         Map<String, Object> request = new HashMap<>();
         request.put("type", "NOTE");
+        // GYM-231: new accounts post PUBLIC by default, these tests keep the former default.
+        request.put("visibility", "FOLLOWERS");
         request.put("body", body);
         return request;
     }
@@ -172,6 +174,8 @@ class MessageControllerTest {
     private static Map<String, Object> article(String title, String body) {
         Map<String, Object> request = new HashMap<>();
         request.put("type", "ARTICLE");
+        // GYM-231: new accounts post PUBLIC by default, these tests keep the former default.
+        request.put("visibility", "FOLLOWERS");
         request.put("title", title);
         request.put("body", body);
         return request;

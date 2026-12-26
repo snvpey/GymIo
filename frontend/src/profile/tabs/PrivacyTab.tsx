@@ -55,7 +55,8 @@ function formatConsentDate(iso: string): string {
 }
 
 /**
- * "Confidentialité" tab of the Profile screen. GYM-151: one line per item at rest; every
+ * Content of Réglages, Confidentialité (GYM-231, formerly a tab of the Profile screen; rendered by
+ * PrivacySettings, which adds the account deletion). GYM-151: one line per item at rest; every
  * explanation (what a consent is for, what the export contains, the free plan, the consent
  * history) opens in a card that grows out of the row (SharedLayoutModal). Turning a consent ON
  * always shows its explanation first, with an explicit "Activer": a consent is never given from a
@@ -148,7 +149,7 @@ export function PrivacyTab({ profile }: { profile: UserProfile }) {
         <PhysicalConstraintsCard />
       </FadeSlideIn>
 
-      {/* GYM-165: private by default, made public only through an explicit confirmation. */}
+      {/* GYM-165, GYM-231: public by default for a new account; going public from private still asks first. */}
       <FadeSlideIn index={3}>
         <PublicProfileCard username={profile.displayName} />
       </FadeSlideIn>

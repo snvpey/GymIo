@@ -117,6 +117,12 @@ export default {
     phoneNumberPlaceholder: "691 234 5678",
     registerStep5Title: "Ποιο είναι το επίπεδό σου;",
     registerStep5Description: "Αρκεί μια εκτίμηση. Θα προσαρμόσουμε τις προτάσεις σου όσο προοδεύεις.",
+    // GYM-231: « Ton profil est public » step of the sign-up.
+    registerStepPublicTitle: "Το προφίλ σου είναι δημόσιο",
+    registerStepPublicDescription: "Άλλοι αθλητές στο GymIo μπορούν να σε βρουν και να σε ακολουθήσουν. Επιλέγεις τώρα και μπορείς να το αλλάξεις όποτε θέλεις.",
+    registerStepPublicOn: "Δημόσιο προφίλ: όλοι στο GymIo βλέπουν το όνομα χρήστη, τη φωτογραφία, το βιογραφικό, τις δημόσιες αναρτήσεις, τον αριθμό προπονήσεων, τα ρεκόρ και τους μύες που δούλεψες. Οι ολοκληρωμένες προπονήσεις σου εμφανίζονται στη ροή των ακολούθων σου.",
+    registerStepPublicOff: "Ιδιωτικό προφίλ: οι άλλοι βλέπουν μόνο το όνομα χρήστη και τη φωτογραφία σου. Οι αποδεκτοί ακόλουθοί σου βλέπουν τα υπόλοιπα.",
+    registerStepPublicWhere: "Μπορείς να το αλλάξεις όποτε θέλεις στις Ρυθμίσεις, Απόρρητο.",
     registerStep6Title: "Οι στόχοι σου",
     registerStep6Description: "Πόσες προπονήσεις θέλεις να κάνεις; Κάθε στόχος είναι προαιρετικός, μπορείς να τον αλλάξεις στην Πρόοδο.",
     sexFemale: "Γυναίκα",
@@ -662,6 +668,14 @@ export default {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "Λογαριασμός GymIo",
     demoBadgeLabel: "Λογαριασμός επίδειξης της ομάδας GymIo",
+    // GYM-231: Réglages, Confidentialité.
+    showSessionsNote: "Οι άλλοι βλέπουν πόσες προπονήσεις ολοκλήρωσες και την εξέλιξή σου.",
+    showRecordsNote: "Οι άλλοι βλέπουν τις καλύτερες επιδόσεις σου ανά άσκηση.",
+    showMusclesNote: "Οι άλλοι βλέπουν τους μύες που δούλεψες τις τελευταίες 30 ημέρες.",
+    postVisibilityTitle: "Οι νέες αναρτήσεις μου",
+    postVisibilityPrivate: "Ιδιωτικό προφίλ: οι νέες αναρτήσεις σου είναι για τους ακολούθους σου.",
+    postVisibilityNote: "Προτεινόμενη ορατότητα όταν γράφεις σημείωση ή άρθρο. Μπορείς να την αλλάζεις σε κάθε ανάρτηση.",
+    blockedAction: "Αποκλεισμένοι λογαριασμοί",
     sectionTitle: "Δημόσιο προφίλ",
     publicProfile: "Δημόσιο προφίλ",
     publicProfileOn: "Δημόσιο",

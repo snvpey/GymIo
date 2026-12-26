@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ import { PostType, PostVisibility, SUBTITLE_MAX_LENGTH, TITLE_MAX_LENGTH, postSe
 import { socialService } from "@/services/socialService";
 import { PUBLIC_PROFILE_SETTINGS_KEY } from "@/profile/social/PublicProfileCard";
 import { showAlert } from "@/utils/alert";
-import { PostDraft, bodyMaxLength, draftFromPost, draftProblems, draftToInput, emptyDraft } from "./postFormat";
+import { PostDraft, bodyMaxLength, defaultVisibility, draftFromPost, draftProblems, draftToInput, emptyDraft } from "./postFormat";
 
 type ComposerParams = { type?: PostType; postId?: string };
 
@@ -44,6 +44,15 @@ export function PostComposerScreen() {
   const existingQuery = useQuery({ queryKey: ["post", postId], queryFn: () => postService.get(postId!), enabled: !!postId });
   const settingsQuery = useQuery({ queryKey: PUBLIC_PROFILE_SETTINGS_KEY, queryFn: socialService.getSettings });
   const profileIsPublic = settingsQuery.data?.publicProfile === true;
+  const newPostVisibility = defaultVisibility(settingsQuery.data);
+  // GYM-231: a new draft opened before the settings arrived takes the default once they do, unless
+  // the visibility was already changed by hand.
+  const visibilityTouched = useRef(false);
+  useEffect(() => {
+    if (!postId && settingsQuery.data && !visibilityTouched.current) {
+      setDraft((current) => (current ? { ...current, visibility: newPostVisibility } : current));
+    }
+  }, [postId, settingsQuery.data, newPostVisibility]);
 
   useEffect(() => {
     if (existingQuery.data && !draft) setDraft(draftFromPost(existingQuery.data));
@@ -104,14 +113,14 @@ export function PostComposerScreen() {
             icon="chatbubble-ellipses-outline"
             label={t("posts.note")}
             hint={t("posts.noteHint")}
-            onPress={() => setDraft(emptyDraft("NOTE"))}
+            onPress={() => setDraft(emptyDraft("NOTE", newPostVisibility))}
           />
           <TypeChoice
             testID="post-choice-article"
             icon="document-text-outline"
             label={t("posts.article")}
             hint={t("posts.articleHint")}
-            onPress={() => setDraft(emptyDraft("ARTICLE"))}
+            onPress={() => setDraft(emptyDraft("ARTICLE", newPostVisibility))}
           />
         </View>
       </View>
@@ -203,7 +212,10 @@ export function PostComposerScreen() {
                 { value: "PUBLIC", label: t("posts.visibilityPublic") },
               ]}
               value={draft.visibility}
-              onChange={(value) => update({ visibility: value })}
+              onChange={(value) => {
+                visibilityTouched.current = true;
+                update({ visibility: value });
+              }}
             />
           ) : (
             <Text testID="post-visibility-private" style={[styles.visibilityNote, { color: tokens.textSecondary }]}>

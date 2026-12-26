@@ -117,6 +117,12 @@ export default {
     phoneNumberPlaceholder: "88 123 4567",
     registerStep5Title: "Какво е нивото ти?",
     registerStep5Description: "Приблизителна оценка е достатъчна. Ще нагласим препоръките според напредъка ти.",
+    // GYM-231: « Ton profil est public » step of the sign-up.
+    registerStepPublicTitle: "Профилът ти е публичен",
+    registerStepPublicDescription: "Други спортисти в GymIo могат да те намерят и последват. Избираш сега и можеш да промениш решението си по всяко време.",
+    registerStepPublicOn: "Публичен профил: всички в GymIo виждат потребителското ти име, снимка, био, публични публикации, брой тренировки, рекорди и тренирани мускули. Завършените ти тренировки отиват във фийда на последователите ти.",
+    registerStepPublicOff: "Частен профил: другите виждат само потребителското ти име и снимка. Одобрените ти последователи виждат останалото.",
+    registerStepPublicWhere: "Можеш да го промениш по всяко време в Настройки, Поверителност.",
     registerStep6Title: "Твоите цели",
     registerStep6Description: "Колко тренировки искаш да правиш? Всяка цел е по избор, можеш да я промениш в Напредък.",
     sexFemale: "Жена",
@@ -662,6 +668,14 @@ export default {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "Профил на GymIo",
     demoBadgeLabel: "Демо профил на екипа на GymIo",
+    // GYM-231: Réglages, Confidentialité.
+    showSessionsNote: "Другите виждат колко тренировки си завършил и развитието ти.",
+    showRecordsNote: "Другите виждат най-добрите ти постижения по упражнение.",
+    showMusclesNote: "Другите виждат мускулите, които си тренирал през последните 30 дни.",
+    postVisibilityTitle: "Новите ми публикации",
+    postVisibilityPrivate: "Частен профил: новите ти публикации са за последователите ти.",
+    postVisibilityNote: "Предложена видимост, когато пишеш бележка или статия. Можеш да я променяш при всяка публикация.",
+    blockedAction: "Блокирани профили",
     sectionTitle: "Публичен профил",
     publicProfile: "Публичен профил",
     publicProfileOn: "Публичен",

@@ -96,6 +96,8 @@ class ActivityNotificationControllerTest {
     void pendingRequests_areListed_andBlockedAccountsDisappear() throws Exception {
         String owner = registerAndGetToken("notif-c@example.com", "NotifOwnerC");
         String requester = registerAndGetToken("notif-d@example.com", "NotifRequesterD");
+        // GYM-231: public by default, a request needs a private account.
+        updateSettings(owner, new PublicProfileSettingsRequest(false, false, false, false, false));
         post(requester, "/api/social/follows?username=NotifOwnerC", Map.of());
 
         assertThat(types(notifications(owner))).containsExactly("FOLLOW_REQUEST");
