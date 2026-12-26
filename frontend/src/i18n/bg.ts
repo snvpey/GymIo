@@ -659,6 +659,9 @@ export default {
     goalsSheetHint: "Всяка цел е по избор.",
   },
   social: {
+    // GYM-233: badge of the GymIo demo accounts, wherever they appear.
+    demoBadge: "Профил на GymIo",
+    demoBadgeLabel: "Демо профил на екипа на GymIo",
     sectionTitle: "Публичен профил",
     publicProfile: "Публичен профил",
     publicProfileOn: "Публичен",

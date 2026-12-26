@@ -466,7 +466,8 @@ public class PostService {
                 // GYM-222: reposts, and whether the viewer may repost (someone else's public post).
                 post.getId() == null ? 0 : repostRepository.countByPostId(post.getId()),
                 post.getId() != null && repostRepository.existsByPostIdAndUserId(post.getId(), viewerId),
-                !author.getId().equals(viewerId) && isRepostable(post));
+                !author.getId().equals(viewerId) && isRepostable(post),
+                author.isDemoAccount());
     }
 
     /**

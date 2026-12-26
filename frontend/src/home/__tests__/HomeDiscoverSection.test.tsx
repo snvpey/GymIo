@@ -121,4 +121,19 @@ describe("HomeDiscoverSection (GYM-224)", () => {
     expect(screen.queryByTestId("home-discover")).toBeNull();
     expect(discover).not.toHaveBeenCalled();
   });
+
+  it("shows the « Compte GymIo » badge on the posts of a GymIo demo account only (GYM-233)", async () => {
+    getFollowStats.mockResolvedValue(stats(0));
+    discover.mockResolvedValue({
+      content: [{ ...note("p1", "GymIo_Force", "Squat 5x5"), authorDemo: true }, note("p2", "Lea", "Jambes")],
+      number: 0,
+      last: true,
+      totalElements: 2,
+    });
+    const screen = renderSection();
+
+    expect(await screen.findByTestId("post-demo-badge-p1")).toBeTruthy();
+    expect(screen.queryByTestId("post-demo-badge-p2")).toBeNull();
+    expect(screen.getAllByText(fr.social.demoBadge)).toHaveLength(1);
+  });
 });

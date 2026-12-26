@@ -113,3 +113,7 @@ databaseChangeLog:
       file: db/changelog/modules/059-direct-messages.yaml
   - include:
       file: db/changelog/modules/060-post-reposts.yaml
+  - include:
+      file: db/changelog/modules/061-user-demo-account.yaml
+  - include:
+      file: db/changelog/modules/062-demo-accounts-seed.yaml

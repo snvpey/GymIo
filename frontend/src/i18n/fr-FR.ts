@@ -660,6 +660,9 @@ export default {
     goalsSheetHint: "Chaque objectif est facultatif.",
   },
   social: {
+    // GYM-233: badge of the GymIo demo accounts, wherever they appear.
+    demoBadge: "Compte GymIo",
+    demoBadgeLabel: "Compte de démonstration de l'équipe GymIo",
     sectionTitle: "Profil public",
     publicProfile: "Profil public",
     publicProfileOn: "Public",

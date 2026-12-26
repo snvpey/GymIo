@@ -1,0 +1,359 @@
+databaseChangeLog:
+  - changeSet:
+      id: 062-demo-accounts-seed
+      author: gymio
+      context: dev or demo
+      comment: >
+        GYM-233 : 40 comptes de démonstration de l'équipe GymIo, avec des notes et des articles
+        publics, pour qu'un nouveau compte ait des personnes à suivre et des posts à découvrir.
+        Décision d'Alex du 26/12/2026 : aussi en prod (context demo, activé dans application-prod.yml),
+        avec le badge « Compte GymIo » partout où le compte apparaît. Règles : nom clairement
+        GymIo, bio qui dit que c'est un compte de l'équipe, avatar généré, aucune connexion possible
+        (ni apple_subject ni google_subject, pas de mot de passe, e-mail en .invalid), aucun
+        abonnement, bravo, commentaire ni message, aucune donnée corporelle. Un pseudo déjà pris
+        par un vrai compte est simplement sauté (ON CONFLICT DO NOTHING), ses posts avec lui.
+        Retrait en une opération : le rollback, ou à la main DELETE FROM users WHERE demo_account
+        (posts, repartages, bravos et abonnements reçus suivent par ON DELETE CASCADE).
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO users (id, email, password_hash, display_name, first_name, bio, avatar_url,
+                                 declared_level, calculated_level, public_profile, profile_completed_at,
+                                 last_active_at, demo_account, created_at, updated_at)
+              SELECT ('d0000000-0000-4000-8000-' || lpad(v.n::text, 12, '0'))::uuid,
+                     'demo-' || lpad(v.n::text, 2, '0') || '@demo.gymio.invalid',
+                     '!no-password',
+                     v.pseudo,
+                     v.profile_name,
+                     v.bio,
+                     'gymio-avatar:' || v.n || ':' || v.pseudo,
+                     v.level,
+                     v.level,
+                     true,
+                     now() - interval '45 days',
+                     now() - interval '45 days',
+                     true,
+                     now() - interval '45 days',
+                     now() - interval '45 days'
+              FROM (VALUES
+                (1, 'GymIo_Force', 'GymIo Force', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Des repères simples pour progresser en force, séance après séance.'),
+                (2, 'GymIo_Mobilite', 'GymIo Mobilité', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Mobilité et échauffement, sans prise de tête.'),
+                (3, 'GymIo_Debutant', 'GymIo Débutant', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Tes premières semaines en salle, pas à pas.'),
+                (4, 'GymIo_Jambes', 'GymIo Jambes', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Squats, fentes et tout ce qui fait travailler le bas du corps.'),
+                (5, 'GymIo_Dos', 'GymIo Dos', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Tirages, rowings et tractions.'),
+                (6, 'GymIo_Pecs', 'GymIo Pectoraux', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Développés, écartés et pompes.'),
+                (7, 'GymIo_Epaules', 'GymIo Épaules', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Des épaules solides et mobiles.'),
+                (8, 'GymIo_Bras', 'GymIo Bras', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Biceps, triceps et avant-bras.'),
+                (9, 'GymIo_Gainage', 'GymIo Gainage', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Gainage et sangle abdominale.'),
+                (10, 'GymIo_Cardio', 'GymIo Cardio', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Rameur, vélo, corde à sauter, en complément de la muscu.'),
+                (11, 'GymIo_Recup', 'GymIo Récup', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Sommeil, jours off et récupération.'),
+                (12, 'GymIo_Technique', 'GymIo Technique', 'ADVANCED', 'Compte de démonstration de l’équipe GymIo. Les détails techniques qui changent tout.'),
+                (13, 'GymIo_Programme', 'GymIo Programme', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Construire une semaine d’entraînement qui tient.'),
+                (14, 'GymIo_PoidsDuCorps', 'GymIo Poids du corps', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. S’entraîner sans matériel, partout.'),
+                (15, 'GymIo_Halteres', 'GymIo Haltères', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Tout ce qu’on peut faire avec une paire d’haltères.'),
+                (16, 'GymIo_Machines', 'GymIo Machines', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Bien régler et bien utiliser les machines.'),
+                (17, 'GymIo_Routine', 'GymIo Routine', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. La régularité avant tout.'),
+                (18, 'GymIo_Motivation', 'GymIo Motivation', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Garder l’envie sur la durée.'),
+                (19, 'GymIo_Express', 'GymIo Express', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Des séances courtes quand le temps manque.'),
+                (20, 'GymIo_Posture', 'GymIo Posture', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Placement, respiration et contrôle du mouvement.'),
+                (21, 'CoachDemo_01', 'Coach Démo 01', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le squat.'),
+                (22, 'CoachDemo_02', 'Coach Démo 02', 'ADVANCED', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le soulevé de terre.'),
+                (23, 'CoachDemo_03', 'Coach Démo 03', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le développé couché.'),
+                (24, 'CoachDemo_04', 'Coach Démo 04', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : les tractions.'),
+                (25, 'CoachDemo_05', 'Coach Démo 05', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : les fentes.'),
+                (26, 'CoachDemo_06', 'Coach Démo 06', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le hip thrust.'),
+                (27, 'CoachDemo_07', 'Coach Démo 07', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le rowing.'),
+                (28, 'CoachDemo_08', 'Coach Démo 08', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : la planche.'),
+                (29, 'CoachDemo_09', 'Coach Démo 09', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : les mollets.'),
+                (30, 'CoachDemo_10', 'Coach Démo 10', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : la corde à sauter.'),
+                (31, 'CoachDemo_11', 'Coach Démo 11', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le développé militaire.'),
+                (32, 'CoachDemo_12', 'Coach Démo 12', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : les dips.'),
+                (33, 'CoachDemo_13', 'Coach Démo 13', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le rameur.'),
+                (34, 'CoachDemo_14', 'Coach Démo 14', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : les pompes.'),
+                (35, 'CoachDemo_15', 'Coach Démo 15', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le kettlebell swing.'),
+                (36, 'CoachDemo_16', 'Coach Démo 16', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : la presse à cuisses.'),
+                (37, 'CoachDemo_17', 'Coach Démo 17', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le tirage vertical.'),
+                (38, 'CoachDemo_18', 'Coach Démo 18', 'BEGINNER', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : les étirements.'),
+                (39, 'CoachDemo_19', 'Coach Démo 19', 'ADVANCED', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le travail unilatéral.'),
+                (40, 'CoachDemo_20', 'Coach Démo 20', 'INTERMEDIATE', 'Compte de démonstration de l’équipe GymIo. Spécialité du compte : le carnet d’entraînement.')
+              ) AS v(n, pseudo, profile_name, level, bio)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO posts (id, author_id, post_type, title, subtitle, body, image_url, visibility, created_at)
+              SELECT gen_random_uuid(),
+                     u.id,
+                     v.post_type,
+                     v.title,
+                     v.subtitle,
+                     v.body,
+                     NULL,
+                     'PUBLIC',
+                     now() - (((v.n * 5 + v.k * 13) % 40) + 1) * interval '1 day' - (v.n % 12) * interval '1 hour'
+              FROM (VALUES
+                (1, 1, 'ARTICLE', 'Progresser en force sans se blesser', 'Trois repères pour avancer longtemps', 'La force se construit lentement, et c’est une bonne nouvelle : tu n’as pas besoin de tout donner à chaque séance.
+
+              Premier repère : garde une ou deux répétitions en réserve sur la plupart de tes séries. Tu dois sentir que tu pourrais en faire encore une, proprement.
+
+              Deuxième repère : augmente une seule chose à la fois. Soit la charge, soit le nombre de répétitions, soit le nombre de séries. Pas les trois la même semaine.
+
+              Troisième repère : note tout. Quand tu vois ce que tu as fait la dernière fois, tu sais exactement quoi viser aujourd’hui, et tu évites de partir trop fort.
+
+              Si un mouvement te fait mal, arrête-le et parles-en à un professionnel. La progression reprendra ensuite.'),
+                (1, 2, 'NOTE', NULL, NULL, 'Une série réussie, c’est une série où la dernière répétition ressemble à la première. Si la technique se dégrade, c’est que la série est finie.'),
+                (1, 3, 'NOTE', NULL, NULL, 'Petit rappel du jour : progresser d’une répétition par semaine sur un exercice, ça fait plus de cinquante répétitions en un an. Pas besoin de plus.'),
+                (2, 1, 'ARTICLE', 'Un échauffement en cinq minutes', 'Ce que tu peux faire avant chaque séance', 'Un bon échauffement n’a pas besoin d’être long. Il doit surtout préparer les articulations et les muscles que tu vas utiliser.
+
+              Commence par deux minutes de mouvement léger : marche rapide, vélo ou rameur, juste de quoi te réchauffer.
+
+              Enchaîne avec des cercles de bras, des rotations de hanches et quelques squats sans charge, lentement.
+
+              Termine par une ou deux séries très légères du premier exercice de ta séance. C’est la meilleure façon de te rappeler le geste.
+
+              Tu peux adapter selon le jour : plus de temps sur les épaules un jour de développé, plus de temps sur les hanches un jour de jambes.'),
+                (2, 2, 'NOTE', NULL, NULL, 'Les hanches raides le matin ? Dix rotations lentes de chaque côté avant de partir, et tu verras la différence au squat le soir.'),
+                (2, 3, 'NOTE', NULL, NULL, 'La mobilité, ce n’est pas forcer sur un étirement. C’est bouger dans toute l’amplitude que tu contrôles, et l’agrandir petit à petit.'),
+                (3, 1, 'ARTICLE', 'Ta première semaine en salle', 'Ce qu’il faut savoir avant de commencer', 'La première semaine, l’objectif n’est pas de soulever lourd. C’est d’apprendre les gestes et de prendre tes repères.
+
+              Choisis quatre ou cinq exercices simples qui couvrent tout le corps : un pour les jambes, un pour pousser, un pour tirer, un pour le gainage.
+
+              Fais deux ou trois séries par exercice, avec une charge qui te semble facile. Tu auras le temps de l’augmenter plus tard.
+
+              N’hésite pas à demander de l’aide au personnel de la salle pour régler une machine ou vérifier un mouvement. Tout le monde est passé par là.
+
+              Et surtout, reviens la semaine suivante. La régularité compte bien plus que l’intensité au début.'),
+                (3, 2, 'NOTE', NULL, NULL, 'Personne ne regarde ce que tu soulèves. Tout le monde est concentré sur sa propre séance. Fais la tienne tranquillement.'),
+                (3, 3, 'NOTE', NULL, NULL, 'Courbatures après ta première séance ? C’est normal. Elles diminuent nettement après quelques semaines de régularité.'),
+                (4, 1, 'ARTICLE', 'Squat : trouver ta position', 'Largeur des pieds, profondeur et regard', 'Il n’existe pas une seule bonne position de squat. Elle dépend de ta morphologie et de ta mobilité.
+
+              Pour la largeur, commence avec les pieds à peu près à la largeur des épaules, pointes légèrement ouvertes. Essaie un peu plus large ou un peu plus serré et garde ce qui te semble le plus stable.
+
+              Pour la profondeur, descends tant que ton dos reste neutre et que tes talons restent au sol. Avec le temps et la mobilité, elle augmentera.
+
+              Pour le regard, fixe un point devant toi, un peu en dessous de l’horizontale. Ça aide à garder le buste stable.
+
+              Filme-toi de profil de temps en temps, c’est le meilleur moyen de voir ce qui se passe vraiment.'),
+                (4, 2, 'NOTE', NULL, NULL, 'Les genoux qui rentrent pendant le squat ? Pense à pousser le sol vers l’extérieur avec tes pieds, sans bouger les pieds.'),
+                (4, 3, 'NOTE', NULL, NULL, 'Les fentes marchées en fin de séance jambes, c’est simple et redoutable. Commence sans charge, le gainage travaille déjà beaucoup.'),
+                (5, 1, 'ARTICLE', 'Sentir son dos travailler', 'Quand les bras font tout le travail', 'Beaucoup de gens tirent avec les bras pendant leurs exercices de dos. Quelques repères pour changer ça.
+
+              Avant de tirer, abaisse et serre légèrement les omoplates. Le mouvement part du dos, les bras suivent.
+
+              Pense à amener les coudes vers les hanches plutôt que les mains vers toi. Les mains ne sont que des crochets.
+
+              Ralentis la phase de retour. Contrôler la charge quand elle repart est souvent là où tu sens le plus le dos.
+
+              Enfin, baisse un peu la charge si besoin. Un tirage propre avec moins de poids vaut mieux qu’un tirage où tout le corps bascule.'),
+                (5, 2, 'NOTE', NULL, NULL, 'Tu n’arrives pas encore à faire une traction ? Les tractions négatives sont un excellent point de départ : saute en haut et descends le plus lentement possible.'),
+                (5, 3, 'NOTE', NULL, NULL, 'Le rowing un bras avec haltère permet de bien sentir chaque côté. Idéal pour repérer un côté plus faible que l’autre.'),
+                (6, 1, 'ARTICLE', 'Développé couché : les bases', 'Placement, trajectoire et sécurité', 'Le développé couché est un exercice très populaire, et il mérite d’être bien appris.
+
+              Allonge-toi avec les yeux sous la barre. Pieds bien à plat au sol, omoplates serrées et abaissées.
+
+              Prends la barre un peu plus large que les épaules. Descends-la vers le bas des pectoraux, coudes légèrement rentrés, puis pousse.
+
+              Garde les fesses sur le banc pendant tout le mouvement.
+
+              Pour la sécurité, utilise les barres de sécurité du rack ou demande à quelqu’un de t’assurer dès que la charge devient sérieuse. Et ne travaille jamais avec des colliers absents sur une barre chargée.'),
+                (6, 2, 'NOTE', NULL, NULL, 'Les pompes restent un des meilleurs exercices pour les pectoraux. Mains sous les épaules, corps gainé, et descends jusqu’à frôler le sol.'),
+                (6, 3, 'NOTE', NULL, NULL, 'Développé incliné aux haltères : garde un angle modéré sur le banc. Trop incliné, ce sont surtout les épaules qui travaillent.'),
+                (7, 1, 'ARTICLE', 'Des épaules qui durent', 'Penser à l’arrière de l’épaule', 'On travaille souvent beaucoup l’avant des épaules avec les développés, et on oublie l’arrière.
+
+              Ajoute régulièrement des exercices de tirage horizontal et des oiseaux avec des haltères légers. Ils équilibrent le travail.
+
+              Pour les élévations latérales, choisis une charge légère et monte jusqu’à l’horizontale, pas plus haut. Le mouvement doit rester fluide.
+
+              Prends le temps d’échauffer les épaules avant chaque séance du haut du corps, avec des rotations et un élastique si tu en as un.
+
+              Si un mouvement provoque une douleur vive, arrête-le et fais-toi conseiller avant de reprendre.'),
+                (7, 2, 'NOTE', NULL, NULL, 'Élévations latérales : pense à éloigner les haltères de toi plutôt qu’à les monter. Le geste devient plus propre tout de suite.'),
+                (7, 3, 'NOTE', NULL, NULL, 'Un élastique dans le sac de sport, c’est l’accessoire le plus utile pour échauffer les épaules. Léger et pas cher.'),
+                (8, 1, 'ARTICLE', 'Biceps et triceps sans tricher', 'Moins d’élan, plus de résultats', 'Les exercices de bras sont simples, mais il est facile de laisser l’élan faire le travail.
+
+              Pour les curls, garde les coudes près du corps et immobiles. Si ton buste bascule pour monter la charge, elle est trop lourde.
+
+              Pour les extensions triceps, contrôle la descente et va chercher l’amplitude complète, sans claquer en fin de mouvement.
+
+              Les triceps représentent une grande partie du volume du bras. Ne les néglige pas au profit des biceps.
+
+              Deux ou trois exercices de bras par semaine suffisent souvent, en plus des exercices de poussée et de tirage qui les sollicitent déjà.'),
+                (8, 2, 'NOTE', NULL, NULL, 'Curl marteau : pouces vers le haut, et tu travailles aussi les avant-bras. Parfait pour varier.'),
+                (8, 3, 'NOTE', NULL, NULL, 'Le dernier quart de mouvement d’un curl est souvent le plus dur. Ne le coupe pas, c’est là que ça travaille.'),
+                (9, 1, 'ARTICLE', 'Le gainage au quotidien', 'Bien plus que des abdos', 'Le gainage, c’est la capacité à garder ton tronc stable pendant que tes bras et tes jambes bougent. Il sert dans presque tous les exercices.
+
+              La planche est un bon début : coudes sous les épaules, corps aligné de la tête aux talons, et respire normalement.
+
+              Varie les positions : planche latérale, planche avec une jambe levée, ou le dead bug allongé sur le dos.
+
+              Mieux vaut plusieurs séries courtes et propres qu’une très longue où les hanches s’affaissent.
+
+              Tu peux placer deux ou trois exercices de gainage à la fin de tes séances, ça prend moins de dix minutes.'),
+                (9, 2, 'NOTE', NULL, NULL, 'Pendant la planche, serre les fessiers. Ton bas du dos te remerciera, et l’exercice devient tout de suite plus efficace.'),
+                (9, 3, 'NOTE', NULL, NULL, 'Le dead bug, c’est l’exercice de gainage le plus sous-estimé. Lent, contrôlé, et le bas du dos reste collé au sol.'),
+                (10, 1, 'ARTICLE', 'Ajouter du cardio sans perdre en force', 'Bien placer tes séances', 'Le cardio et la musculation vont très bien ensemble, à condition de les organiser un peu.
+
+              Si ta priorité est la musculation, fais le cardio après ta séance ou un autre jour, pour garder ton énergie pour les exercices principaux.
+
+              Varie les formats : une sortie longue à allure facile, et une séance plus courte avec des intervalles.
+
+              Le rameur, le vélo et la corde à sauter sont faciles à placer en salle et doux pour les articulations quand ils sont bien réglés.
+
+              Écoute ta fatigue : si tes séances de musculation deviennent plus difficiles que d’habitude, réduis un peu le cardio pendant quelque temps.'),
+                (10, 2, 'NOTE', NULL, NULL, 'Dix minutes de rameur à allure facile en fin de séance, c’est un bon moyen de finir en douceur.'),
+                (10, 3, 'NOTE', NULL, NULL, 'Corde à sauter : commence par des séries de trente secondes. Les mollets travaillent beaucoup plus qu’on ne le croit.'),
+                (11, 1, 'ARTICLE', 'Les jours off comptent aussi', 'Progresser pendant que tu te reposes', 'Les muscles se renforcent entre les séances, pas pendant. Les jours de repos font partie de l’entraînement.
+
+              Le sommeil est ton meilleur allié. Des horaires réguliers aident souvent plus que n’importe quel complément.
+
+              Un jour off ne veut pas dire rester immobile. Une marche, un peu de vélo tranquille ou de la mobilité aident à récupérer.
+
+              Si tu te sens fatigué plusieurs séances de suite, allège une semaine : moins de séries, des charges un peu plus légères.
+
+              Revenir reposé après quelques jours permet très souvent de battre ses repères.'),
+                (11, 2, 'NOTE', NULL, NULL, 'Une semaine plus légère toutes les six à huit semaines, ce n’est pas perdre du temps. C’est ce qui permet de continuer à progresser.'),
+                (11, 3, 'NOTE', NULL, NULL, 'Marcher le lendemain d’une grosse séance jambes aide souvent à se sentir moins raide.'),
+                (12, 1, 'ARTICLE', 'Le tempo, l’outil oublié', 'Contrôler chaque phase du mouvement', 'Le tempo, c’est la vitesse à laquelle tu réalises chaque phase d’une répétition : la descente, la pause, la montée.
+
+              Ralentir la descente, par exemple sur trois secondes, rend un exercice plus difficile sans ajouter de charge. Utile quand tu n’as pas de poids plus lourd sous la main.
+
+              Une courte pause en bas du mouvement supprime le rebond et oblige les muscles à repartir d’eux-mêmes.
+
+              Le tempo aide aussi à apprendre un geste : en allant lentement, tu sens mieux ce qui se passe.
+
+              Garde la montée dynamique mais contrôlée, sans perdre ta position.'),
+                (12, 2, 'NOTE', NULL, NULL, 'Respire avant de descendre, garde l’air pendant la phase difficile, souffle en fin de montée. Ton tronc reste plus stable.'),
+                (12, 3, 'NOTE', NULL, NULL, 'Te filmer de profil une fois par mois sur tes exercices principaux, c’est le meilleur coach gratuit qui existe.'),
+                (13, 1, 'ARTICLE', 'Construire ta semaine', 'Trois séances qui couvrent tout le corps', 'Avec trois séances par semaine, une organisation simple fonctionne très bien.
+
+              Séance A : squat, développé couché, rowing, gainage.
+
+              Séance B : soulevé de terre ou hip thrust, développé militaire, tirage vertical, fentes.
+
+              Séance C : presse ou goblet squat, pompes ou dips, tractions assistées, travail des bras.
+
+              Laisse au moins un jour entre deux séances quand c’est possible. Et garde le même programme plusieurs semaines pour voir ta progression avant de le changer.'),
+                (13, 2, 'NOTE', NULL, NULL, 'Changer de programme toutes les semaines, c’est le meilleur moyen de ne jamais savoir si tu progresses. Garde-le au moins un mois.'),
+                (13, 3, 'NOTE', NULL, NULL, 'Mets les exercices les plus exigeants au début de la séance, quand tu as le plus d’énergie.'),
+                (14, 1, 'ARTICLE', 'S’entraîner sans matériel', 'Une séance complète au poids du corps', 'Pas de salle aujourd’hui ? Ton poids du corps suffit pour une vraie séance.
+
+              Enchaîne des squats, des pompes, des fentes, un exercice de tirage sous une table solide, et une planche.
+
+              Pour rendre un exercice plus difficile sans charge, ralentis la descente, ajoute une pause, ou passe à une version sur une jambe ou un bras.
+
+              Trois tours de ce circuit, avec une à deux minutes entre chaque tour, font une séance très honnête.
+
+              C’est aussi une bonne solution en voyage pour ne pas casser ta régularité.'),
+                (14, 2, 'NOTE', NULL, NULL, 'Pompes trop dures ? Mains surélevées sur un banc ou une table. Trop faciles ? Pieds surélevés.'),
+                (14, 3, 'NOTE', NULL, NULL, 'Le squat bulgare avec le pied arrière sur une chaise, c’est une vraie séance de jambes à lui tout seul.'),
+                (15, 1, 'ARTICLE', 'Une séance complète aux haltères', 'Quand la salle est pleine', 'Les haltères permettent de travailler tout le corps avec très peu de place.
+
+              Goblet squat pour les jambes, en tenant un haltère contre la poitrine.
+
+              Développé couché ou au sol avec deux haltères pour la poussée.
+
+              Rowing un bras appuyé sur un banc pour le dos.
+
+              Soulevé de terre jambes tendues pour l’arrière des cuisses, en gardant le dos neutre.
+
+              Termine par des curls et des extensions triceps. Tu as couvert tout le corps avec une seule paire d’haltères.'),
+                (15, 2, 'NOTE', NULL, NULL, 'Avec les haltères, chaque côté travaille seul. Si un bras fatigue avant l’autre, arrête la série pour les deux.'),
+                (15, 3, 'NOTE', NULL, NULL, 'Pense à poser les haltères en contrôle à la fin d’une série, pas en les lâchant. Tes épaules et le sol de la salle te remercient.'),
+                (16, 1, 'ARTICLE', 'Bien régler une machine', 'Trente secondes qui changent tout', 'Une machine mal réglée rend l’exercice moins efficace et parfois inconfortable.
+
+              Règle le siège pour que l’axe de rotation de la machine soit aligné avec ton articulation : le genou pour l’extension de jambes, le coude pour le curl.
+
+              Ajuste les appuis pour être bien calé, le dos contre le dossier quand il y en a un.
+
+              Commence avec une charge légère pour vérifier le réglage, puis ajuste.
+
+              Note tes réglages dans ta séance : la prochaine fois, tu iras plus vite.'),
+                (16, 2, 'NOTE', NULL, NULL, 'Les machines sont parfaites pour débuter : la trajectoire est guidée, tu peux te concentrer sur la sensation du muscle.'),
+                (16, 3, 'NOTE', NULL, NULL, 'Presse à cuisses : ne verrouille pas complètement les genoux en haut du mouvement. Garde une légère flexion.'),
+                (17, 1, 'ARTICLE', 'La régularité avant tout', 'Pourquoi deux séances valent mieux que zéro', 'La meilleure séance est celle que tu fais. Une semaine chargée avec deux séances au lieu de quatre, c’est déjà une bonne semaine.
+
+              Fixe-toi des créneaux précis dans ton agenda, comme un rendez-vous.
+
+              Prépare ton sac la veille. Ça paraît bête, mais ça retire une excuse.
+
+              Quand tu manques d’énergie, réduis la séance au lieu de l’annuler : seulement les deux premiers exercices.
+
+              Sur plusieurs mois, c’est ce qui fait la différence.'),
+                (17, 2, 'NOTE', NULL, NULL, 'Rater une séance, ce n’est pas grave. En rater deux d’affilée, c’est là qu’il faut faire attention. Reprends dès la prochaine.'),
+                (17, 3, 'NOTE', NULL, NULL, 'Choisis une salle proche de chez toi ou du travail. Dix minutes de trajet en moins, c’est beaucoup de séances en plus sur l’année.'),
+                (18, 1, 'ARTICLE', 'Garder l’envie sur la durée', 'Des objectifs qui motivent vraiment', 'La motivation monte et descend, c’est normal. Quelques idées pour qu’elle tienne.
+
+              Choisis des objectifs que tu contrôles : faire trois séances par semaine, apprendre un mouvement, enchaîner un nombre de répétitions.
+
+              Regarde régulièrement d’où tu es parti. Ton historique de séances est la meilleure preuve de tes progrès.
+
+              Varie de temps en temps : un nouvel exercice, un nouveau format de séance.
+
+              Et entraîne-toi avec quelqu’un quand c’est possible. On annule beaucoup moins une séance prévue à deux.'),
+                (18, 2, 'NOTE', NULL, NULL, 'Compare-toi à toi-même il y a trois mois, pas aux autres. C’est la seule comparaison qui a du sens.'),
+                (18, 3, 'NOTE', NULL, NULL, 'Pas envie aujourd’hui ? Fais juste l’échauffement. Une fois sur deux, tu feras la séance entière.'),
+                (19, 1, 'ARTICLE', 'Une séance efficace en trente minutes', 'Moins de temps, autant de travail', 'Tu as peu de temps ? Une séance courte bien construite reste très utile.
+
+              Choisis trois exercices qui couvrent tout le corps, par exemple un squat, un développé et un rowing.
+
+              Enchaîne-les en circuit, ou en paires : une série de squat, puis une série de rowing, et ainsi de suite.
+
+              Garde un échauffement court mais réel, même si le temps presse.
+
+              Trente minutes deux ou trois fois par semaine, sur plusieurs mois, donnent de vrais résultats.'),
+                (19, 2, 'NOTE', NULL, NULL, 'Les supersets entre deux exercices qui ne travaillent pas les mêmes muscles, c’est la meilleure façon de gagner du temps sans perdre en qualité.'),
+                (19, 3, 'NOTE', NULL, NULL, 'Séance express du jour : goblet squat, pompes, rowing haltère. Trois tours. Fini.'),
+                (20, 1, 'ARTICLE', 'Placement et respiration', 'Stabiliser avant de bouger', 'Avant chaque répétition lourde, prends un instant pour te placer.
+
+              Pieds bien ancrés, regard stable, épaules en place.
+
+              Inspire profondément par le ventre et garde l’air pendant la phase difficile. Ton tronc devient plus rigide et protège ton dos.
+
+              Souffle en fin de mouvement, puis replace-toi avant la répétition suivante.
+
+              Ces quelques secondes de préparation font souvent la différence entre une répétition propre et une répétition ratée.'),
+                (20, 2, 'NOTE', NULL, NULL, 'Un dos neutre, ce n’est pas un dos droit comme une planche. C’est garder ses courbes naturelles pendant l’effort.'),
+                (20, 3, 'NOTE', NULL, NULL, 'Si tu travailles assis toute la journée, ajoute des tirages et des exercices pour l’arrière des épaules. Ton haut du dos en a besoin.'),
+                (21, 1, 'NOTE', NULL, NULL, 'Squat : descends en poussant les hanches légèrement en arrière, comme pour t’asseoir sur une chaise un peu loin derrière toi.'),
+                (21, 2, 'NOTE', NULL, NULL, 'Le goblet squat est le meilleur moyen d’apprendre le squat. La charge devant toi t’aide à garder le buste droit.'),
+                (22, 1, 'NOTE', NULL, NULL, 'Soulevé de terre : la barre reste collée aux jambes du début à la fin. Si elle s’éloigne, ton dos travaille beaucoup plus.'),
+                (22, 2, 'NOTE', NULL, NULL, 'Avant de tirer, mets-toi en tension : bras tendus, dos gainé, comme si tu voulais plier la barre. Ensuite seulement, pousse le sol.'),
+                (23, 1, 'NOTE', NULL, NULL, 'Développé couché : la barre descend et remonte en ligne légèrement oblique, pas parfaitement verticale. C’est normal.'),
+                (23, 2, 'NOTE', NULL, NULL, 'Garde les pieds au sol pendant tout le développé couché. Ils t’aident à rester stable sur le banc.'),
+                (24, 1, 'NOTE', NULL, NULL, 'Tractions : commence chaque répétition bras tendus, épaules engagées. Le menton passe la barre, puis redescends sous contrôle.'),
+                (24, 2, 'NOTE', NULL, NULL, 'Les tractions avec élastique, c’est une très bonne étape. Change d’élastique pour un plus fin quand tu enchaînes facilement tes séries.'),
+                (25, 1, 'NOTE', NULL, NULL, 'Fentes : fais un pas assez grand pour que le genou avant reste à peu près au-dessus de la cheville en bas du mouvement.'),
+                (25, 2, 'NOTE', NULL, NULL, 'Fentes arrière plutôt qu’avant si tes genoux sont sensibles. Le geste est souvent plus confortable.'),
+                (26, 1, 'NOTE', NULL, NULL, 'Hip thrust : le haut du dos sur le banc, le menton rentré, et pousse avec les talons jusqu’à l’alignement épaules hanches genoux.'),
+                (26, 2, 'NOTE', NULL, NULL, 'Marque une courte pause en haut du hip thrust. Tu sentiras bien plus les fessiers.'),
+                (27, 1, 'NOTE', NULL, NULL, 'Rowing barre : buste penché, dos neutre, et tire la barre vers le bas du ventre. Les coudes passent le long du corps.'),
+                (27, 2, 'NOTE', NULL, NULL, 'Rowing assis à la poulie : reste grand, ne te balance pas d’avant en arrière. Ce sont les bras et le dos qui bougent, pas le buste.'),
+                (28, 1, 'NOTE', NULL, NULL, 'Planche : mieux vaut trois fois vingt secondes parfaites qu’une minute avec les hanches qui tombent.'),
+                (28, 2, 'NOTE', NULL, NULL, 'Planche latérale : empile bien les pieds, ou pose le genou du dessous au sol pour une version plus facile.'),
+                (29, 1, 'NOTE', NULL, NULL, 'Mollets : monte le plus haut possible, marque une pause, et redescends lentement le talon sous la marche.'),
+                (29, 2, 'NOTE', NULL, NULL, 'Les mollets récupèrent vite. Tu peux les travailler plusieurs fois par semaine, en fin de séance.'),
+                (30, 1, 'NOTE', NULL, NULL, 'Corde à sauter : petits sauts sur l’avant des pieds, les poignets font tourner la corde, pas les bras.'),
+                (30, 2, 'NOTE', NULL, NULL, 'Règle ta corde : pieds au milieu, les poignées doivent arriver à peu près sous les aisselles.'),
+                (31, 1, 'NOTE', NULL, NULL, 'Développé militaire debout : serre les fessiers et le ventre pour ne pas cambrer en poussant la barre au-dessus de la tête.'),
+                (31, 2, 'NOTE', NULL, NULL, 'En haut du développé militaire, passe la tête légèrement en avant sous la barre. Les bras finissent alignés avec les oreilles.'),
+                (32, 1, 'NOTE', NULL, NULL, 'Dips : descends seulement tant que tes épaules restent confortables. L’amplitude viendra avec le temps.'),
+                (32, 2, 'NOTE', NULL, NULL, 'Pas encore de dips complets ? Commence par des dips sur banc, pieds au sol, ou avec une machine assistée.'),
+                (33, 1, 'NOTE', NULL, NULL, 'Rameur : jambes, puis buste, puis bras. Et dans l’autre sens au retour : bras, buste, jambes.'),
+                (33, 2, 'NOTE', NULL, NULL, 'Sur le rameur, la puissance vient surtout des jambes. Si tes bras brûlent avant tes cuisses, revois l’ordre du mouvement.'),
+                (34, 1, 'NOTE', NULL, NULL, 'Pompes : coudes à environ quarante-cinq degrés du corps, pas collés ni complètement ouverts.'),
+                (34, 2, 'NOTE', NULL, NULL, 'Défi tranquille : ajoute une pompe à ta meilleure série chaque semaine. Dans quelques mois, tu seras surpris.'),
+                (35, 1, 'NOTE', NULL, NULL, 'Kettlebell swing : c’est un mouvement de hanches, pas de bras. Les bras ne font que guider la kettlebell.'),
+                (35, 2, 'NOTE', NULL, NULL, 'Apprends d’abord le mouvement de charnière de hanche sans charge, puis passe au swing avec une kettlebell légère.'),
+                (36, 1, 'NOTE', NULL, NULL, 'Presse à cuisses : garde le bas du dos collé au dossier. Si ton bassin décolle en bas, réduis l’amplitude.'),
+                (36, 2, 'NOTE', NULL, NULL, 'Pieds plus hauts sur la plateforme de la presse, l’arrière des cuisses et les fessiers travaillent davantage. Pieds plus bas, ce sont plutôt les quadriceps.'),
+                (37, 1, 'NOTE', NULL, NULL, 'Tirage vertical : amène la barre vers le haut de la poitrine, pas derrière la nuque. Le buste peut se pencher très légèrement en arrière.'),
+                (37, 2, 'NOTE', NULL, NULL, 'Prise serrée ou prise large au tirage vertical : les deux marchent. Alterne d’un cycle à l’autre.'),
+                (38, 1, 'NOTE', NULL, NULL, 'Les étirements longs passent mieux après la séance ou un autre jour. Avant la séance, préfère des mouvements dynamiques.'),
+                (38, 2, 'NOTE', NULL, NULL, 'Un étirement ne doit pas faire mal. Va jusqu’à une tension confortable, respire, et laisse le muscle se relâcher.'),
+                (39, 1, 'NOTE', NULL, NULL, 'Le travail sur une jambe ou un bras révèle les déséquilibres. Commence toujours par ton côté le plus faible.'),
+                (39, 2, 'NOTE', NULL, NULL, 'Squat bulgare, rowing un bras, développé un bras : un exercice unilatéral par séance suffit pour garder les deux côtés équilibrés.'),
+                (40, 1, 'NOTE', NULL, NULL, 'Note chaque séance, même les mauvaises. Dans trois mois, ton historique te dira bien plus que ta mémoire.'),
+                (40, 2, 'NOTE', NULL, NULL, 'Ajoute une petite note à tes séries difficiles : sommeil, fatigue, technique. Tu comprendras vite ce qui t’aide à performer.')
+              ) AS v(n, k, post_type, title, subtitle, body)
+              JOIN users u ON u.id = ('d0000000-0000-4000-8000-' || lpad(v.n::text, 12, '0'))::uuid AND u.demo_account;
+      rollback:
+        - sql:
+            sql: DELETE FROM users WHERE demo_account

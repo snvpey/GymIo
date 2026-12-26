@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { CardRow } from "@/components/cards/CardRow";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { DemoAccountBadge } from "@/components/DemoAccountBadge";
 import { isReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/theme/ThemeProvider";
 import { rowIconColor } from "@/theme/fixedColors";
@@ -113,7 +114,9 @@ function SuggestionCard({
         testID={`suggestion-${profile.username}`}
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={profile.bio ? `${profile.username}, ${profile.bio}` : profile.username}
+        accessibilityLabel={[profile.username, profile.demo ? t("social.demoBadge") : null, profile.bio]
+          .filter(Boolean)
+          .join(", ")}
         style={({ pressed }) => [
           styles.card,
           { backgroundColor: tokens.surface, borderColor: tokens.separator },
@@ -129,6 +132,7 @@ function SuggestionCard({
         <Text style={[styles.username, { color: tokens.textPrimary }]} numberOfLines={1}>
           @{profile.username}
         </Text>
+        <DemoAccountBadge demo={profile.demo} testID={`suggestion-demo-badge-${profile.username}`} />
         <View style={styles.bio}>
           {profile.bio ? (
             <Text style={{ color: tokens.textSecondary, ...typography.footnote, textAlign: "center" }} numberOfLines={2}>

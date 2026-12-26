@@ -66,7 +66,7 @@ public class InactiveAccountPurgeService {
         Instant noticeCutoff = deletionCutoff.plus(properties.noticePeriod());
 
         int noticesSent = 0;
-        for (User user : userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNull(noticeCutoff)) {
+        for (User user : userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNullAndDemoAccountFalse(noticeCutoff)) {
             if (properties.isExcluded(user.getEmail())) {
                 continue;
             }
@@ -76,7 +76,7 @@ public class InactiveAccountPurgeService {
         }
 
         int deleted = 0;
-        List<User> toDelete = userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBefore(
+        List<User> toDelete = userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBeforeAndDemoAccountFalse(
                 deletionCutoff, now.minus(properties.noticePeriod()).plusNanos(1));
         for (User user : toDelete) {
             if (properties.isExcluded(user.getEmail())) {

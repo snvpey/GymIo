@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 061-user-demo-account
+      author: gymio
+      comment: >
+        Comptes de démonstration de l'équipe GymIo (GYM-233). users.demo_account = true pour un
+        compte créé par la migration 062 : l'API le renvoie pour afficher le badge « Compte GymIo »
+        sur son profil, ses cartes et ses posts. Un tel compte n'a ni apple_subject ni
+        google_subject, ne peut pas se connecter, ne suit personne et reste hors de la purge des
+        comptes inactifs. Faux pour tous les autres comptes.
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: demo_account
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: demo_account

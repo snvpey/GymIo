@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { DemoAccountBadge } from "@/components/DemoAccountBadge";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme/tokens";
 import { SEARCH_MIN_LENGTH, socialService } from "@/services/socialService";
@@ -101,6 +102,7 @@ export function UserSearchScreen() {
             <Text style={[styles.username, { color: tokens.textPrimary }]} numberOfLines={1}>
               {item.username}
             </Text>
+            <DemoAccountBadge demo={item.demo} testID={`user-search-demo-badge-${item.username}`} />
             <Ionicons name="chevron-forward" size={16} color={tokens.textTertiary} />
           </Pressable>
         )}

@@ -282,4 +282,18 @@ describe("PublicProfileScreen (GYM-210)", () => {
     expect(screen.queryByTestId("public-profile-menu")).toBeNull();
     expect(screen.queryByTestId("public-profile-follow")).toBeNull();
   });
+
+  it("shows the « Compte GymIo » badge on a GymIo demo account, even locked, never on others (GYM-233)", async () => {
+    const demo = renderScreen({ ...visible, demo: true });
+    expect(await demo.findByTestId("public-profile-demo-badge")).toBeTruthy();
+    demo.unmount();
+
+    const lockedDemo = renderScreen({ ...locked, demo: true });
+    expect(await lockedDemo.findByTestId("public-profile-demo-badge")).toBeTruthy();
+    lockedDemo.unmount();
+
+    const real = renderScreen(visible);
+    await real.findByTestId("public-profile-username");
+    expect(real.queryByTestId("public-profile-demo-badge")).toBeNull();
+  });
 });

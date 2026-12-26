@@ -118,4 +118,17 @@ describe("HomeFollowSuggestions (GYM-224)", () => {
     expect(screen.queryByTestId("home-follow-suggestions")).toBeNull();
     expect(getSuggestions).not.toHaveBeenCalled();
   });
+
+  it("shows the « Compte GymIo » badge on a GymIo demo account only (GYM-233)", async () => {
+    getFollowStats.mockResolvedValue(stats(0));
+    getSuggestions.mockResolvedValue([{ ...LEA, username: "GymIo_Force", demo: true }, TOM]);
+    const screen = renderRow();
+
+    expect(await screen.findByTestId("suggestion-demo-badge-GymIo_Force")).toBeTruthy();
+    expect(screen.getByText(fr.social.demoBadge)).toBeTruthy();
+    expect(screen.getByTestId("suggestion-GymIo_Force").props.accessibilityLabel).toBe(
+      `GymIo_Force, ${fr.social.demoBadge}, Jambes le lundi.`,
+    );
+    expect(screen.queryByTestId("suggestion-demo-badge-Tom")).toBeNull();
+  });
 });

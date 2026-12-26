@@ -9,6 +9,7 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { DemoAccountBadge } from "@/components/DemoAccountBadge";
 import { useTheme } from "@/theme/ThemeProvider";
 import { KudosIcon } from "@/profile/social/KudosIcon";
 import { lightImpact } from "@/components/motion/haptics";
@@ -135,9 +136,14 @@ export function PostDetailScreen() {
               textColor={tokens.textPrimary}
             />
             <View style={styles.authorText}>
-              <Text testID="post-author" style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }}>
-                {post.authorUsername}
-              </Text>
+              <View style={styles.authorName}>
+                <Text
+                  testID="post-author"
+                  style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600", flexShrink: 1 }}>
+                  {post.authorUsername}
+                </Text>
+                <DemoAccountBadge demo={post.authorDemo} testID="post-author-demo-badge" />
+              </View>
               <Text style={{ color: tokens.textSecondary, ...typography.caption }}>
                 {formatDate(post.createdAt, { day: "numeric", month: "short", year: "numeric" })}
                 {post.readingMinutes !== null ? ` · ${t("posts.readingMinutes", { count: post.readingMinutes })}` : ""}
@@ -322,6 +328,7 @@ function PostReactions({
 }
 
 const styles = StyleSheet.create({
+  authorName: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   reactions: {
     flexDirection: "row",
     flexWrap: "wrap",

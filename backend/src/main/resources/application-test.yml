@@ -1,4 +1,8 @@
 spring:
+  liquibase:
+    # GYM-233: no seed in the tests (dev and demo seeds are context-scoped). DemoAccountsSeedTest
+    # turns the "demo" context on for its own database.
+    contexts: test
   datasource:
     url: jdbc:postgresql://localhost:5433/gymio_test
     username: gymio

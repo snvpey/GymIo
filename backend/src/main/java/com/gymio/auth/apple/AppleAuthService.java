@@ -80,7 +80,8 @@ public class AppleAuthService {
 
         Optional<User> existing = userRepository.findByEmail(email);
         if (existing.isPresent()) {
-            if (!identity.emailVerified()) {
+            // GYM-233: a GymIo demo account is never linked to a real Apple or Google account.
+            if (!identity.emailVerified() || existing.get().isDemoAccount()) {
                 // Linking on an unverified address would let anyone take over that account.
                 throw new BusinessRuleException("auth.email-already-used", "This email is already registered");
             }

@@ -659,6 +659,9 @@ export default {
     goalsSheetHint: "Her hedef isteğe bağlıdır.",
   },
   social: {
+    // GYM-233: badge of the GymIo demo accounts, wherever they appear.
+    demoBadge: "GymIo hesabı",
+    demoBadgeLabel: "GymIo ekibinin demo hesabı",
     sectionTitle: "Herkese açık profil",
     publicProfile: "Herkese açık profil",
     publicProfileOn: "Herkese açık",

@@ -1,7 +1,8 @@
 spring:
   liquibase:
     # 012-demo-account-seed.yaml is context-scoped to "dev" so it never runs against prod.
-    contexts: dev
+    # GYM-233: "demo" adds the GymIo demo accounts (062-demo-accounts-seed.yaml).
+    contexts: dev,demo
   datasource:
     url: jdbc:postgresql://localhost:5433/gymio
     username: gymio
