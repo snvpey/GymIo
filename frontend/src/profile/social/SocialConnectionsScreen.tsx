@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { DemoAccountBadge } from "@/components/DemoAccountBadge";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/tokens";
 import { showAlert } from "@/utils/alert";
@@ -126,6 +127,7 @@ export function SocialConnectionsScreen() {
               <Text style={[styles.username, { color: tokens.textPrimary }]} numberOfLines={1}>
                 {item.username}
               </Text>
+              <DemoAccountBadge demo={item.demo} testID={`connection-demo-badge-${item.username}`} />
             </Pressable>
             {config.actions.map((action) => (
               <Button

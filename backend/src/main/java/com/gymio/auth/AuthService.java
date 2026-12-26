@@ -100,6 +100,10 @@ public class AuthService {
                 .or(() -> userRepository.findByDisplayNameIgnoreCase(request.identifier()))
                 .orElseThrow(InvalidCredentialsException::new);
 
+        // GYM-233: a GymIo demo account never signs in, whatever the password.
+        if (user.isDemoAccount()) {
+            throw new InvalidCredentialsException();
+        }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }

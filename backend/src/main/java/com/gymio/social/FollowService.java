@@ -231,7 +231,7 @@ public class FollowService {
 
     private static List<ProfileSummaryResponse> summaries(List<User> users) {
         return users.stream()
-                .map(user -> new ProfileSummaryResponse(user.getDisplayName(), user.getAvatarUrl()))
+                .map(user -> new ProfileSummaryResponse(user.getDisplayName(), user.getAvatarUrl(), user.isDemoAccount()))
                 .toList();
     }
 }

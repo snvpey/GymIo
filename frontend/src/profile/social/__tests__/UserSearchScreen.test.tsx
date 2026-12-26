@@ -37,4 +37,26 @@ describe("UserSearchScreen", () => {
     screen.unmount();
     client.clear();
   }, 15000);
+
+  it("shows the « Compte GymIo » badge on a GymIo demo account in the results (GYM-233)", async () => {
+    (socialService.search as jest.Mock).mockResolvedValue([
+      { username: "GymIo_Force", avatarUrl: null, demo: true },
+      { username: "GymIo_Fan", avatarUrl: null, demo: false },
+    ]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const screen = render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <UserSearchScreen />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.changeText(screen.getByTestId("user-search-input"), "gymio");
+    expect(await screen.findByTestId("user-search-demo-badge-GymIo_Force", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByTestId("user-search-result-GymIo_Fan")).toBeTruthy();
+    expect(screen.queryByTestId("user-search-demo-badge-GymIo_Fan")).toBeNull();
+    screen.unmount();
+    client.clear();
+  }, 15000);
 });

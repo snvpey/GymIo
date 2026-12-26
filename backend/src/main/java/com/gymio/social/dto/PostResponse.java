@@ -12,6 +12,7 @@ import java.util.function.UnaryOperator;
  * instead of report and block). GYM-220: {@code kudosCount}, {@code viewerGaveKudos} and
  * {@code commentsCount}, like a shared session in the feed. GYM-222: {@code repostsCount},
  * {@code viewerReposted} and {@code canRepost} (someone else's PUBLIC post of a public profile).
+ * GYM-233: {@code authorDemo}, the author is a GymIo demo account (« Compte GymIo » badge).
  */
 public record PostResponse(
         UUID id,
@@ -32,7 +33,8 @@ public record PostResponse(
         long commentsCount,
         long repostsCount,
         boolean viewerReposted,
-        boolean canRepost) {
+        boolean canRepost,
+        boolean authorDemo) {
 
     public PostResponse withMediaUrls(UnaryOperator<String> mapper) {
         return new PostResponse(
@@ -54,6 +56,7 @@ public record PostResponse(
                 commentsCount,
                 repostsCount,
                 viewerReposted,
-                canRepost);
+                canRepost,
+                authorDemo);
     }
 }

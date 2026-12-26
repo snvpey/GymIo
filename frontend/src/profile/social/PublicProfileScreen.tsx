@@ -12,6 +12,7 @@ import { InlineEmptyState } from "@/components/InlineEmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { AchievementIcon } from "@/components/AchievementIcon";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { DemoAccountBadge } from "@/components/DemoAccountBadge";
 import { BodyMapView, WorkoutMuscleVisualization } from "@/components/BodyMap";
 import { useBodyGestureLock } from "@/components/body3d/useBodyGestureLock";
 import { useNetworkStatus } from "@/network/useNetworkStatus";
@@ -208,6 +209,7 @@ export function PublicProfileScreen() {
             <Text testID="public-profile-username" style={[styles.username, { color: tokens.textPrimary }]}>
               {profile.username}
             </Text>
+            <DemoAccountBadge demo={profile.demo} testID="public-profile-demo-badge" />
             {/* GYM-218: the bio, only sent while the content is visible. */}
             {profile.bio ? (
               <Text testID="public-profile-bio" style={[styles.bio, { color: tokens.textPrimary }]}>

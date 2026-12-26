@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing, typography } from "@/theme/tokens";
 import { UserAvatar } from "@/components/avatar/UserAvatar";
+import { DemoAccountBadge } from "@/components/DemoAccountBadge";
 import { Post } from "@/services/postService";
 import { formatDate } from "@/utils/format";
 
@@ -22,9 +23,14 @@ function AuthorLine({ post, onOpenProfile }: { post: Post; onOpenProfile: () => 
         textColor={tokens.textPrimary}
       />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600" }} numberOfLines={1}>
-          {post.authorUsername}
-        </Text>
+        <View style={styles.authorName}>
+          <Text
+            style={{ color: tokens.textPrimary, ...typography.callout, fontWeight: "600", flexShrink: 1 }}
+            numberOfLines={1}>
+            {post.authorUsername}
+          </Text>
+          <DemoAccountBadge demo={post.authorDemo} testID={`post-demo-badge-${post.id}`} />
+        </View>
         <Text style={{ color: tokens.textSecondary, ...typography.footnote }}>
           {post.readingMinutes !== null ? `${date} · ${t("posts.readingMinutes", { count: post.readingMinutes })}` : date}
         </Text>
@@ -79,6 +85,7 @@ export function NoteCard({ post, onOpen, onOpenProfile }: { post: Post; onOpen: 
 }
 
 const styles = StyleSheet.create({
+  authorName: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   card: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   author: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: radius.md },

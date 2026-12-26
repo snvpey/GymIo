@@ -253,4 +253,19 @@ describe("PostDetailScreen", () => {
     expect(screen.getByText(`${fr.posts.repost} · 4`)).toBeTruthy();
     expect(screen.queryByTestId("post-repost")).toBeNull();
   });
+
+describe("PostDetailScreen (GYM-233)", () => {
+  it("shows the « Compte GymIo » badge next to a GymIo demo author only", async () => {
+    (postService.get as jest.Mock).mockResolvedValue({ ...post, mine: false, authorUsername: "GymIo_Force", authorDemo: true });
+    mockParams = { postId: "p1" };
+    const demo = renderWith(<PostDetailScreen />);
+    expect(await demo.findByTestId("post-author-demo-badge")).toBeTruthy();
+    demo.unmount();
+
+    (postService.get as jest.Mock).mockResolvedValue(post);
+    const real = renderWith(<PostDetailScreen />);
+    await real.findByTestId("post-title");
+    expect(real.queryByTestId("post-author-demo-badge")).toBeNull();
+  });
+});
 });

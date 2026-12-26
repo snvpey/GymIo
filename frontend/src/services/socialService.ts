@@ -19,6 +19,8 @@ export interface PublicProfileSettings {
 export interface ProfileSummary {
   username: string;
   avatarUrl: string | null;
+  /** GYM-233: a GymIo demo account (« Compte GymIo » badge). Absent on older backends. */
+  demo?: boolean;
 }
 
 export interface PublicRecord {
@@ -74,6 +76,8 @@ export interface PublicProfile {
   bio?: string | null;
   /** GYM-235: « Bravo » received, null when the owner hides their sessions or the content is locked. */
   kudosReceived?: number | null;
+  /** GYM-233: a GymIo demo account (« Compte GymIo » badge), sent even while the content is locked. */
+  demo?: boolean;
 }
 
 /** GYM-224: an account suggested to follow (always a public profile). */
@@ -81,6 +85,8 @@ export interface ProfileSuggestion {
   username: string;
   avatarUrl: string | null;
   bio: string | null;
+  /** GYM-233: a GymIo demo account (« Compte GymIo » badge). */
+  demo?: boolean;
 }
 
 export const SUGGESTIONS_LIMIT = 10;

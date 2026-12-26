@@ -1,4 +1,9 @@
 spring:
+  liquibase:
+    # GYM-233: the GymIo demo accounts (062, context "demo") also run in prod, decision of
+    # 26/12/2026. Naming the contexts also keeps the "dev" seeds out of prod: without any context,
+    # Liquibase runs every changeset.
+    contexts: demo
   datasource:
     url: ${GYMIO_DB_URL}
     username: ${GYMIO_DB_USERNAME}

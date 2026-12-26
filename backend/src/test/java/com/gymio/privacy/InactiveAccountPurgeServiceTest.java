@@ -53,9 +53,9 @@ class InactiveAccountPurgeServiceTest {
     @Test
     void run_sendsNoticeToAccountsReachingTheNoticeThreshold_andStoresItsDate() {
         User user = user("old@example.com", NOW.minus(RETENTION).plus(Duration.ofDays(10)));
-        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNull(NOW.minus(RETENTION).plus(NOTICE)))
+        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNullAndDemoAccountFalse(NOW.minus(RETENTION).plus(NOTICE)))
                 .thenReturn(List.of(user));
-        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBefore(any(), any())).thenReturn(List.of());
+        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBeforeAndDemoAccountFalse(any(), any())).thenReturn(List.of());
 
         InactiveAccountPurgeService.Result result = service.run();
 
@@ -70,8 +70,8 @@ class InactiveAccountPurgeServiceTest {
     void run_deletesOnlyAccountsWarnedAtLeastTheNoticePeriodAgo() {
         User user = user("gone@example.com", NOW.minus(RETENTION).minusSeconds(1));
         user.setInactivityNoticeSentAt(NOW.minus(NOTICE));
-        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNull(any())).thenReturn(List.of());
-        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBefore(
+        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNullAndDemoAccountFalse(any())).thenReturn(List.of());
+        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBeforeAndDemoAccountFalse(
                         NOW.minus(RETENTION), NOW.minus(NOTICE).plusNanos(1)))
                 .thenReturn(List.of(user));
 
@@ -85,8 +85,8 @@ class InactiveAccountPurgeServiceTest {
     void run_neverWarnsNorDeletesExcludedAccounts() {
         User demo = user("admin@gymio.app", NOW.minus(Duration.ofDays(5000)));
         demo.setInactivityNoticeSentAt(NOW.minus(Duration.ofDays(400)));
-        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNull(any())).thenReturn(List.of(demo));
-        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBefore(any(), any())).thenReturn(List.of(demo));
+        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNullAndDemoAccountFalse(any())).thenReturn(List.of(demo));
+        when(userRepository.findByLastActiveAtBeforeAndInactivityNoticeSentAtBeforeAndDemoAccountFalse(any(), any())).thenReturn(List.of(demo));
 
         InactiveAccountPurgeService.Result result = service.run();
 

@@ -35,6 +35,8 @@ export interface Post {
   repostsCount?: number;
   viewerReposted?: boolean;
   canRepost?: boolean;
+  /** GYM-233: the author is a GymIo demo account (« Compte GymIo » badge). Absent on older backends. */
+  authorDemo?: boolean;
 }
 
 /** GYM-222: answer of a repost or of taking it back. */

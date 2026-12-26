@@ -659,6 +659,9 @@ export default {
     goalsSheetHint: "Κάθε στόχος είναι προαιρετικός.",
   },
   social: {
+    // GYM-233: badge of the GymIo demo accounts, wherever they appear.
+    demoBadge: "Λογαριασμός GymIo",
+    demoBadgeLabel: "Λογαριασμός επίδειξης της ομάδας GymIo",
     sectionTitle: "Δημόσιο προφίλ",
     publicProfile: "Δημόσιο προφίλ",
     publicProfileOn: "Δημόσιο",

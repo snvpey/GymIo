@@ -659,6 +659,9 @@ export default {
     goalsSheetHint: "Jedes Ziel ist optional.",
   },
   social: {
+    // GYM-233: badge of the GymIo demo accounts, wherever they appear.
+    demoBadge: "GymIo-Konto",
+    demoBadgeLabel: "Demokonto des GymIo-Teams",
     sectionTitle: "Öffentliches Profil",
     publicProfile: "Öffentliches Profil",
     publicProfileOn: "Öffentlich",

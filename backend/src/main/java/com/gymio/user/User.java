@@ -140,6 +140,13 @@ public class User {
     @Column(name = "public_show_muscles", nullable = false)
     private boolean publicShowMuscles;
 
+    /**
+     * GYM-233: demonstration account of the GymIo team (migration 062). The app shows the
+     * « Compte GymIo » badge wherever it appears. It cannot sign in and is never purged.
+     */
+    @Column(name = "demo_account", nullable = false)
+    private boolean demoAccount;
+
     /** Default for "share this session in my followers' feed" at the end of a session (GYM-167). */
     @Column(name = "share_sessions_by_default", nullable = false)
     private boolean shareSessionsByDefault;
@@ -377,6 +384,14 @@ public class User {
 
     public void setPublicProfile(boolean publicProfile) {
         this.publicProfile = publicProfile;
+    }
+
+    public boolean isDemoAccount() {
+        return demoAccount;
+    }
+
+    public void setDemoAccount(boolean demoAccount) {
+        this.demoAccount = demoAccount;
     }
 
     public boolean isPublicShowSessions() {

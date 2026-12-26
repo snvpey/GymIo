@@ -128,7 +128,8 @@ public class PublicProfileService {
         return candidates.stream()
                 .sorted(java.util.Comparator.comparingDouble((User user) -> scores.get(user.getId())).reversed())
                 .limit(size)
-                .map(user -> new ProfileSuggestionResponse(user.getDisplayName(), user.getAvatarUrl(), user.getBio()))
+                .map(user -> new ProfileSuggestionResponse(
+                        user.getDisplayName(), user.getAvatarUrl(), user.getBio(), user.isDemoAccount()))
                 .toList();
     }
 
@@ -167,7 +168,7 @@ public class PublicProfileService {
                 .findTop20ByDisplayNameStartingWithIgnoreCaseAndProfileCompletedAtIsNotNullOrderByDisplayNameAsc(prefix)
                 .stream()
                 .filter(user -> !hidden.contains(user.getId()))
-                .map(user -> new ProfileSummaryResponse(user.getDisplayName(), user.getAvatarUrl()))
+                .map(user -> new ProfileSummaryResponse(user.getDisplayName(), user.getAvatarUrl(), user.isDemoAccount()))
                 .toList();
     }
 
@@ -182,7 +183,8 @@ public class PublicProfileService {
         ViewerRelation relation = followService.relation(viewerId, user);
         boolean contentVisible = user.isPublicProfile() || relation == ViewerRelation.FOLLOWING;
         if (!contentVisible) {
-            return PublicProfileResponse.locked(user.getDisplayName(), user.getAvatarUrl(), user.isPublicProfile(), relation);
+            return PublicProfileResponse.locked(
+                    user.getDisplayName(), user.getAvatarUrl(), user.isPublicProfile(), relation, user.isDemoAccount());
         }
 
         Long completedSessions = user.isPublicShowSessions()
@@ -227,7 +229,8 @@ public class PublicProfileService {
                 user.isPublicShowSessions() ? badges(user.getId()) : null,
                 user.getBio(),
                 // GYM-235: the « Bravo » come with the sessions, so they follow the same choice.
-                user.isPublicShowSessions() ? stats.kudosReceived() : null);
+                user.isPublicShowSessions() ? stats.kudosReceived() : null,
+                user.isDemoAccount());
     }
 
     /**

@@ -45,11 +45,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u.role from User u where u.id = :id")
     Optional<UserRole> findRoleById(@Param("id") UUID id);
 
-    /** Accounts inactive since before {@code cutoff} that have not been warned yet (KAN-108). */
-    List<User> findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNull(Instant cutoff);
+    /**
+     * Accounts inactive since before {@code cutoff} that have not been warned yet (KAN-108). The
+     * GymIo demo accounts (GYM-233) never sign in, so they are left out.
+     */
+    List<User> findByLastActiveAtBeforeAndInactivityNoticeSentAtIsNullAndDemoAccountFalse(Instant cutoff);
 
-    /** Accounts inactive since before {@code cutoff} and warned before {@code noticeCutoff} (KAN-108). */
-    List<User> findByLastActiveAtBeforeAndInactivityNoticeSentAtBefore(Instant cutoff, Instant noticeCutoff);
+    /** Accounts inactive since before {@code cutoff} and warned before {@code noticeCutoff} (KAN-108), demo accounts aside. */
+    List<User> findByLastActiveAtBeforeAndInactivityNoticeSentAtBeforeAndDemoAccountFalse(
+            Instant cutoff, Instant noticeCutoff);
 
     /**
      * Records activity at most once per {@code staleBefore} window, so a normal app start does not

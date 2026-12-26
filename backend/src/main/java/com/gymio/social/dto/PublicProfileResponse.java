@@ -18,6 +18,9 @@ import java.util.function.UnaryOperator;
  *
  * <p>GYM-235 adds {@code kudosReceived}, the « Bravo » received on sessions and posts, only when
  * the owner shows their sessions (like the badges), null otherwise and while the content is locked.
+ *
+ * <p>GYM-233 adds {@code demo}: a GymIo demo account, shown with the « Compte GymIo » badge, even
+ * while the content is locked.
  */
 public record PublicProfileResponse(
         String username,
@@ -33,13 +36,15 @@ public record PublicProfileResponse(
         List<PublicWeekResponse> evolution,
         List<PublicBadgeResponse> badges,
         String bio,
-        Long kudosReceived) {
+        Long kudosReceived,
+        boolean demo) {
 
     /** What a locked profile shows: user name and avatar only. */
     public static PublicProfileResponse locked(
-            String username, String avatarUrl, boolean publicProfile, ViewerRelation relation) {
+            String username, String avatarUrl, boolean publicProfile, ViewerRelation relation, boolean demo) {
         return new PublicProfileResponse(
-                username, avatarUrl, publicProfile, false, relation, null, null, null, null, null, null, null, null, null);
+                username, avatarUrl, publicProfile, false, relation, null, null, null, null, null, null, null, null, null,
+                demo);
     }
 
     public PublicProfileResponse withAvatarUrl(UnaryOperator<String> mapper) {
@@ -57,6 +62,7 @@ public record PublicProfileResponse(
                 evolution,
                 badges,
                 bio,
-                kudosReceived);
+                kudosReceived,
+                demo);
     }
 }
