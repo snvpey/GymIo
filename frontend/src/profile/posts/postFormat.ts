@@ -19,8 +19,14 @@ export interface PostDraft {
   visibility: PostVisibility;
 }
 
-export function emptyDraft(type: PostType): PostDraft {
-  return { type, title: "", subtitle: "", body: "", imageUrl: null, visibility: "FOLLOWERS" };
+/** GYM-231: {@code visibility}, the account's default for a new post (FOLLOWERS when unknown). */
+export function emptyDraft(type: PostType, visibility: PostVisibility = "FOLLOWERS"): PostDraft {
+  return { type, title: "", subtitle: "", body: "", imageUrl: null, visibility };
+}
+
+/** GYM-231: PUBLIC only when the profile is public and its default for new posts is PUBLIC. */
+export function defaultVisibility(settings: { publicProfile: boolean; defaultPostVisibility?: PostVisibility } | undefined): PostVisibility {
+  return settings?.publicProfile && settings.defaultPostVisibility === "PUBLIC" ? "PUBLIC" : "FOLLOWERS";
 }
 
 export function draftFromPost(post: Post): PostDraft {

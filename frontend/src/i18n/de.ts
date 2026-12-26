@@ -117,6 +117,12 @@ export default {
     phoneNumberPlaceholder: "151 23456789",
     registerStep5Title: "Wie ist dein Level?",
     registerStep5Description: "Eine Schätzung reicht. Wir passen deine Empfehlungen an deine Fortschritte an.",
+    // GYM-231: « Ton profil est public » step of the sign-up.
+    registerStepPublicTitle: "Dein Profil ist öffentlich",
+    registerStepPublicDescription: "Andere Sportler auf GymIo können dich finden und dir folgen. Du entscheidest jetzt und kannst es jederzeit ändern.",
+    registerStepPublicOn: "Öffentliches Profil: Alle auf GymIo sehen deinen Benutzernamen, dein Foto, deine Bio, deine öffentlichen Beiträge, deine Anzahl an Trainings, deine Rekorde und die trainierten Muskeln. Deine beendeten Trainings erscheinen im Feed deiner Follower.",
+    registerStepPublicOff: "Privates Profil: Andere sehen nur deinen Benutzernamen und dein Foto. Deine angenommenen Follower sehen den Rest.",
+    registerStepPublicWhere: "Du kannst das jederzeit unter Einstellungen, Datenschutz ändern.",
     registerStep6Title: "Deine Ziele",
     registerStep6Description: "Wie viele Einheiten willst du machen? Jedes Ziel ist optional, du kannst es unter Fortschritt ändern.",
     sexFemale: "Weiblich",
@@ -662,6 +668,14 @@ export default {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "GymIo-Konto",
     demoBadgeLabel: "Demokonto des GymIo-Teams",
+    // GYM-231: Réglages, Confidentialité.
+    showSessionsNote: "Andere sehen, wie viele Trainings du beendet hast, und deine Entwicklung.",
+    showRecordsNote: "Andere sehen deine besten Leistungen pro Übung.",
+    showMusclesNote: "Andere sehen die Muskeln, die du in den letzten 30 Tagen trainiert hast.",
+    postVisibilityTitle: "Meine neuen Beiträge",
+    postVisibilityPrivate: "Privates Profil: Deine neuen Beiträge sind für deine Follower.",
+    postVisibilityNote: "Vorgeschlagene Sichtbarkeit, wenn du eine Notiz oder einen Artikel schreibst. Du kannst sie bei jedem Beitrag ändern.",
+    blockedAction: "Blockierte Konten",
     sectionTitle: "Öffentliches Profil",
     publicProfile: "Öffentliches Profil",
     publicProfileOn: "Öffentlich",

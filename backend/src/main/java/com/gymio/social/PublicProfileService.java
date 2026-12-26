@@ -150,6 +150,9 @@ public class PublicProfileService {
         user.setPublicShowRecords(request.showRecords());
         user.setPublicShowMuscles(request.showMuscles());
         user.setShareSessionsByDefault(request.shareSessionsByDefault());
+        if (request.defaultPostVisibility() != null) {
+            user.setDefaultPostVisibility(request.defaultPostVisibility());
+        }
         return toSettings(user);
     }
 
@@ -297,7 +300,8 @@ public class PublicProfileService {
                 user.isPublicShowSessions(),
                 user.isPublicShowRecords(),
                 user.isPublicShowMuscles(),
-                user.isShareSessionsByDefault());
+                user.isShareSessionsByDefault(),
+                user.getDefaultPostVisibility());
     }
 
     private User requireUser(UUID userId) {

@@ -44,6 +44,9 @@ import java.util.function.UnaryOperator;
  * private messages of the user's conversations and the messages reported.
  *
  * <p>formatVersion 11 (GYM-222) adds {@code social.reposts}: the notes and articles the user reposted.
+ *
+ * <p>formatVersion 12 (GYM-231) adds {@code social.settings.defaultPostVisibility}: the visibility
+ * of a new note or article.
  */
 public record DataExportResponse(
         int formatVersion,
@@ -60,7 +63,7 @@ public record DataExportResponse(
         SessionGoalsResponse goals,
         Instant exportedAt) {
 
-    public static final int FORMAT_VERSION = 11;
+    public static final int FORMAT_VERSION = 12;
 
     /** Copy with every user media URL mapped, used to sign them on the way out (KAN-107). */
     public DataExportResponse withMediaUrls(UnaryOperator<String> mapper) {

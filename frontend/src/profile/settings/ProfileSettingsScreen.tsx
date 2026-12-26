@@ -20,6 +20,7 @@ import { AccountSettings } from "../ProfileAccountScreen";
 import { AppearanceSettings, THEME_PREFERENCE_LABEL_KEYS } from "../ProfileAppearanceScreen";
 import { HealthSettings } from "../ProfileHealthScreen";
 import { LanguageSettings } from "../ProfileLanguageScreen";
+import { PrivacySettings } from "./PrivacySettings";
 import { appLocale } from "@/i18n";
 import { findLanguage } from "@/i18n/languages";
 import { PROFILE_CARD_RADIUS, profileScreenBackground } from "../profileDesign";
@@ -28,6 +29,7 @@ type IoniconName = keyof typeof Ionicons.glyphMap;
 
 /**
  * Réglages (GYM-131 structure, kokonutui stack-panel motion): one grouped list - Compte,
+ * Confidentialité (GYM-231, every privacy setting in one place),
  * Apparence (with the light/dark switch inline), Langue (GYM-182), Apple Santé on iOS - where each row drills into
  * its page inside the same panel. Replaces the three separate icons the profile hero used to have.
  * À propos (GYM-192) ends the list: the git branch in dev and preview, the version in production.
@@ -42,6 +44,7 @@ export function ProfileSettingsScreen() {
 
   const pages: Record<string, StackPanelPage> = {
     account: { title: t("profile.menuAccount"), render: () => <AccountSettings /> },
+    privacy: { title: t("profile.menuPrivacy"), render: () => <PrivacySettings /> },
     appearance: { title: t("profile.menuAppearance"), render: () => <AppearanceSettings /> },
     language: { title: t("language.title"), render: () => <LanguageSettings /> },
     ...(isHealthKitPlatform ? { health: { title: t("health.title"), render: () => <HealthSettings /> } } : {}),
@@ -87,6 +90,15 @@ export function ProfileSettingsScreen() {
                   label={t("profile.menuAccount")}
                   value={profileQuery.data?.email}
                   pageKey="account"
+                  open={open}
+                />
+                <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+                {/* GYM-231: the one entry for every privacy setting of the account. */}
+                <SettingsRow
+                  icon="lock-closed-outline"
+                  color={tokens.categorical[SETTINGS_TILE_COLOR_INDEX.privacy]}
+                  label={t("profile.menuPrivacy")}
+                  pageKey="privacy"
                   open={open}
                 />
               </View>
@@ -158,7 +170,7 @@ export function ProfileSettingsScreen() {
  * GYM-239: each settings row gets its own colored tile, like iOS Settings: a categorical color
  * per row, Apple Health's pink for Santé.
  */
-export const SETTINGS_TILE_COLOR_INDEX: Record<string, number> = { account: 0, theme: 1, appearance: 4, language: 3, about: 5 };
+export const SETTINGS_TILE_COLOR_INDEX: Record<string, number> = { account: 0, privacy: 2, theme: 1, appearance: 4, language: 3, about: 5 };
 
 function RowIcon({ icon, color }: { icon: IoniconName; color: string }) {
   const { tokens } = useTheme();

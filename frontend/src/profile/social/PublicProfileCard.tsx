@@ -5,24 +5,29 @@ import { useNavigation } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { AppSwitch } from "@/components/AppSwitch";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { Button } from "@/components/Button";
 import { DetailText, OriginFrame, SharedLayoutModal, measureOrigin } from "@/components/motion/SharedLayoutModal";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/tokens";
 import { showAlert } from "@/utils/alert";
 import { DEFAULT_PUBLIC_PROFILE_SETTINGS, PublicProfileSettings, socialService } from "@/services/socialService";
+import type { PostVisibility } from "@/services/postService";
 import { PROFILE_CARD_RADIUS, PROFILE_CARD_SHADOW } from "../profileDesign";
 
 const SETTINGS_KEY = ["public-profile-settings"];
 
-const VISIBLE_ITEMS: { key: "showSessions" | "showRecords" | "showMuscles"; labelKey: string }[] = [
-  { key: "showSessions", labelKey: "social.showSessions" },
-  { key: "showRecords", labelKey: "social.showRecords" },
-  { key: "showMuscles", labelKey: "social.showMuscles" },
+// GYM-231: each switch says in one short sentence what the others see.
+const VISIBLE_ITEMS: { key: "showSessions" | "showRecords" | "showMuscles"; labelKey: string; noteKey: string }[] = [
+  { key: "showSessions", labelKey: "social.showSessions", noteKey: "social.showSessionsNote" },
+  { key: "showRecords", labelKey: "social.showRecords", noteKey: "social.showRecordsNote" },
+  { key: "showMuscles", labelKey: "social.showMuscles", noteKey: "social.showMusclesNote" },
 ];
 
 /**
- * "Profil public" block of the Confidentialité tab (GYM-165). Private by default. Like a consent,
+ * "Profil public" block of Réglages, Confidentialité (GYM-165, GYM-231). Public by default for an
+ * account created from 26/12/2026 (the sign-up asks first), accounts created before keep their
+ * choice. Like a consent,
  * turning the profile public always shows the explanation first with an explicit button: it never
  * happens from the switch alone. Going back to private is one tap. Each item is ticked separately:
  * it is shown to everyone on a public profile, and only to accepted followers on a private one
@@ -96,15 +101,18 @@ export function PublicProfileCard({ username }: { username: string }) {
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("social.visibleItemsTitle")}</Text>
         {VISIBLE_ITEMS.map((item) => (
-          <View key={item.key} style={styles.row}>
-            <Text style={[styles.itemLabel, { color: tokens.textPrimary }]}>{t(item.labelKey)}</Text>
-            <AppSwitch
-              testID={`public-profile-${item.key}`}
-              value={settings[item.key]}
-              disabled={!settingsQuery.data || saving}
-              onValueChange={(value) => save({ [item.key]: value })}
-              accessibilityLabel={t(item.labelKey)}
-            />
+          <View key={item.key}>
+            <View style={styles.row}>
+              <Text style={[styles.itemLabel, { color: tokens.textPrimary }]}>{t(item.labelKey)}</Text>
+              <AppSwitch
+                testID={`public-profile-${item.key}`}
+                value={settings[item.key]}
+                disabled={!settingsQuery.data || saving}
+                onValueChange={(value) => save({ [item.key]: value })}
+                accessibilityLabel={`${t(item.labelKey)}, ${t(item.noteKey)}`}
+              />
+            </View>
+            <Text style={[styles.itemNote, { color: tokens.textSecondary }]}>{t(item.noteKey)}</Text>
           </View>
         ))}
         <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.neverVisible")}</Text>
@@ -124,6 +132,25 @@ export function PublicProfileCard({ username }: { username: string }) {
         </View>
         <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.shareDefaultNote")}</Text>
 
+        {/* GYM-231: visibility of a new note or article. Public needs a public profile. */}
+        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+        <Text style={[styles.groupLabel, { color: tokens.textSecondary }]}>{t("social.postVisibilityTitle")}</Text>
+        <View testID="public-profile-post-visibility" style={styles.segment}>
+          {settings.publicProfile ? (
+            <SegmentedControl<PostVisibility>
+              options={[
+                { value: "PUBLIC", label: t("posts.visibilityPublic") },
+                { value: "FOLLOWERS", label: t("posts.visibilityFollowers") },
+              ]}
+              value={settings.defaultPostVisibility ?? "FOLLOWERS"}
+              onChange={(value) => save({ defaultPostVisibility: value })}
+            />
+          ) : (
+            <Text style={{ color: tokens.textSecondary, fontSize: 13 }}>{t("social.postVisibilityPrivate")}</Text>
+          )}
+        </View>
+        <Text style={[styles.note, { color: tokens.textSecondary }]}>{t("social.postVisibilityNote")}</Text>
+
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <LinkRow
           testID="public-profile-search"
@@ -137,6 +164,13 @@ export function PublicProfileCard({ username }: { username: string }) {
           icon="people-outline"
           label={t("social.connectionsAction")}
           onPress={() => navigation.navigate("SocialConnections" as never)}
+        />
+        <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
+        <LinkRow
+          testID="public-profile-blocked"
+          icon="ban-outline"
+          label={t("social.blockedAction")}
+          onPress={() => (navigation as any).navigate("SocialConnections", { initialTab: "blocked" })}
         />
         <View style={[styles.divider, { backgroundColor: tokens.separator }]} />
         <LinkRow
@@ -205,5 +239,7 @@ const styles = StyleSheet.create({
   itemLabel: { flex: 1, fontSize: 15 },
   groupLabel: { fontSize: 13, fontWeight: "500", marginTop: spacing.sm, marginHorizontal: spacing.md },
   note: { fontSize: 13, marginHorizontal: spacing.md, marginBottom: spacing.md },
+  itemNote: { fontSize: 13, marginHorizontal: spacing.md, marginTop: -spacing.xs, marginBottom: spacing.sm },
+  segment: { marginHorizontal: spacing.md, marginVertical: spacing.sm },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.md },
 });

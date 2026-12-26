@@ -104,6 +104,8 @@ class SocialControllerTest {
     void declinedRequest_isGone() {
         String owner = registerAndGetToken("elise@example.com", "Elise");
         String viewer = registerAndGetToken("fabien@example.com", "Fabien");
+        // GYM-231: public by default, a request needs a private account.
+        updateSettings(owner, new PublicProfileSettingsRequest(false, false, false, false, false));
         follow(viewer, "Elise");
 
         assertThat(post(owner, "/api/social/follow-requests/decline?username=Fabien").getStatusCode())
@@ -117,6 +119,7 @@ class SocialControllerTest {
     void cancellingARequest_removesIt() {
         String owner = registerAndGetToken("gael@example.com", "Gael");
         String viewer = registerAndGetToken("hugo@example.com", "Hugo");
+        updateSettings(owner, new PublicProfileSettingsRequest(false, false, false, false, false));
         follow(viewer, "Gael");
 
         assertThat(delete(viewer, "/api/social/follows?username=Gael").getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
@@ -128,6 +131,7 @@ class SocialControllerTest {
     void goingPublic_acceptsPendingRequests() {
         String owner = registerAndGetToken("ines@example.com", "Ines");
         String viewer = registerAndGetToken("jules@example.com", "Jules");
+        updateSettings(owner, new PublicProfileSettingsRequest(false, false, false, false, false));
         follow(viewer, "Ines");
 
         updateSettings(owner, new PublicProfileSettingsRequest(true, false, false, false, false));
@@ -164,6 +168,8 @@ class SocialControllerTest {
         String owner = registerAndGetToken("nora@example.com", "Nora");
         String viewer = registerAndGetToken("oscar@example.com", "Oscar");
         String other = registerAndGetToken("paul@example.com", "Paul");
+        // GYM-231: public by default, the request below needs a private account.
+        updateSettings(owner, new PublicProfileSettingsRequest(false, false, false, false, false));
 
         FollowStatsResponse empty = stats(owner);
         assertThat(empty.followers()).isZero();

@@ -1,4 +1,4 @@
-import { draftProblems, draftToInput, emptyDraft, postActions, postHeadline } from "../postFormat";
+import { defaultVisibility, draftProblems, draftToInput, emptyDraft, postActions, postHeadline } from "../postFormat";
 
 describe("postFormat (GYM-202)", () => {
   it("a note needs a text of 500 characters at most", () => {
@@ -40,5 +40,17 @@ describe("postFormat (GYM-202)", () => {
   it("edits and deletes one's own post, reports and blocks anyone else's", () => {
     expect(postActions({ mine: true })).toEqual(["edit", "delete"]);
     expect(postActions({ mine: false })).toEqual(["report", "blockAuthor"]);
+  });
+});
+
+describe("default visibility of a new post (GYM-231)", () => {
+  it("is PUBLIC only for a public profile whose default is PUBLIC", () => {
+    expect(defaultVisibility({ publicProfile: true, defaultPostVisibility: "PUBLIC" })).toBe("PUBLIC");
+    expect(defaultVisibility({ publicProfile: true, defaultPostVisibility: "FOLLOWERS" })).toBe("FOLLOWERS");
+    expect(defaultVisibility({ publicProfile: false, defaultPostVisibility: "PUBLIC" })).toBe("FOLLOWERS");
+    expect(defaultVisibility({ publicProfile: true })).toBe("FOLLOWERS");
+    expect(defaultVisibility(undefined)).toBe("FOLLOWERS");
+    expect(emptyDraft("NOTE", "PUBLIC").visibility).toBe("PUBLIC");
+    expect(emptyDraft("NOTE").visibility).toBe("FOLLOWERS");
   });
 });

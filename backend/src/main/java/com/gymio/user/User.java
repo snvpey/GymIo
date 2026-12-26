@@ -120,9 +120,13 @@ public class User {
     @Column(name = "profile_completed_at")
     private Instant profileCompletedAt;
 
-    /** Public profile (GYM-165). False by default: a private profile only exposes user name and avatar. */
+    /**
+     * Public profile (GYM-165). GYM-231: true for an account created from now on (the sign-up shows
+     * « Ton profil est public » with the switch on); accounts created before keep their choice.
+     * A private profile only exposes user name and avatar.
+     */
     @Column(name = "public_profile", nullable = false)
-    private boolean publicProfile;
+    private boolean publicProfile = true;
 
     /** GYM-200: last time the in-app notifications were opened; null when never. */
     @Column(name = "notifications_seen_at")
@@ -130,15 +134,15 @@ public class User {
 
     /** Public profile shows the number of completed sessions (GYM-165). */
     @Column(name = "public_show_sessions", nullable = false)
-    private boolean publicShowSessions;
+    private boolean publicShowSessions = true;
 
     /** Public profile shows the personal records (GYM-165). */
     @Column(name = "public_show_records", nullable = false)
-    private boolean publicShowRecords;
+    private boolean publicShowRecords = true;
 
     /** Public profile shows the muscles worked over the last 30 days (GYM-165). */
     @Column(name = "public_show_muscles", nullable = false)
-    private boolean publicShowMuscles;
+    private boolean publicShowMuscles = true;
 
     /**
      * GYM-233: demonstration account of the GymIo team (migration 062). The app shows the
@@ -149,7 +153,16 @@ public class User {
 
     /** Default for "share this session in my followers' feed" at the end of a session (GYM-167). */
     @Column(name = "share_sessions_by_default", nullable = false)
-    private boolean shareSessionsByDefault;
+    private boolean shareSessionsByDefault = true;
+
+    /**
+     * GYM-231: visibility of a new note or article when the app sends none. PUBLIC for an account
+     * created from now on, FOLLOWERS for the accounts created before (migration 063). A PUBLIC
+     * default only applies while the profile is public.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "default_post_visibility", nullable = false, length = 10)
+    private com.gymio.social.PostVisibility defaultPostVisibility = com.gymio.social.PostVisibility.PUBLIC;
 
     /** Session goals (GYM-212), each optional: null means no goal. */
     @Column(name = "goal_sessions_per_week")
@@ -384,6 +397,19 @@ public class User {
 
     public void setPublicProfile(boolean publicProfile) {
         this.publicProfile = publicProfile;
+    }
+
+    public com.gymio.social.PostVisibility getDefaultPostVisibility() {
+        return defaultPostVisibility;
+    }
+
+    public void setDefaultPostVisibility(com.gymio.social.PostVisibility defaultPostVisibility) {
+        this.defaultPostVisibility = defaultPostVisibility;
+    }
+
+    /** GYM-231: what a new post gets when the app sends no visibility. */
+    public com.gymio.social.PostVisibility effectiveDefaultPostVisibility() {
+        return publicProfile ? defaultPostVisibility : com.gymio.social.PostVisibility.FOLLOWERS;
     }
 
     public boolean isDemoAccount() {

@@ -1,10 +1,11 @@
 import { apiClient } from "./apiClient";
 import type { AchievementCategory } from "./achievementService";
-import type { Post } from "./postService";
+import type { Post, PostVisibility } from "./postService";
 import { resolveOptionalMediaUrl } from "./mediaService";
 
 /**
- * Public profile (GYM-165, épique Social). Private by default: a private profile only shows the
+ * Public profile (GYM-165, épique Social). GYM-231: public with sharing on for an account created
+ * from 26/12/2026 (accounts created before keep their choice). A private profile only shows the
  * user name and the avatar. Weight and measurements are never part of a public profile.
  */
 export interface PublicProfileSettings {
@@ -14,6 +15,11 @@ export interface PublicProfileSettings {
   showMuscles: boolean;
   /** GYM-167: a finished session goes to the followers' feed unless changed on the end screen. */
   shareSessionsByDefault: boolean;
+  /**
+   * GYM-231: visibility of a new note or article (PUBLIC for accounts created from 26/12/2026,
+   * only while the profile is public). Absent on older backends.
+   */
+  defaultPostVisibility?: PostVisibility;
 }
 
 export interface ProfileSummary {

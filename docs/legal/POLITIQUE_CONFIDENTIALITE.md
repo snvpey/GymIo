@@ -1,6 +1,6 @@
 # Politique de confidentialité de GymIo
 
-Version `2026-12-v1`. Dernière mise à jour : 11 décembre 2026.
+Version `2026-12-v2`. Dernière mise à jour : 26 décembre 2026.
 
 ## 1. Qui traite vos données
 
@@ -32,6 +32,7 @@ Aucun délégué à la protection des données (DPO) n'est désigné : ce n'est 
 | Apple Santé | nombre de pas et poids, lus si vous l'autorisez (rien n'est écrit dans Apple Santé) | Non, consentement explicite |
 | Entraînement | workouts, séances, exercices réalisés ou non, séries (charge, répétitions, durée, distance), records, statistiques | Produit par votre usage |
 | Contenu créé | exercices personnalisés, photos et vidéos d'exercice | Non |
+| Profil social | bio, notes et articles, abonnements et abonnés, bravos, commentaires, repartages, messages, comptes bloqués, réglages de visibilité | Non |
 | Consentements | type, accordé ou refusé, date d'accord, date de retrait, version du texte accepté | Oui (preuve légale) |
 | Abonnement | formule (Free / Premium), dates de début et de fin, historique, quand l'offre Premium sera ouverte | Oui |
 | Technique | jeton de session, journaux serveur (date, route appelée, code d'erreur, adresse IP), jeton Apple conservé uniquement pour révoquer l'accès à la suppression du compte (si vous utilisez « Continuer avec Apple ») | Oui |
@@ -76,6 +77,20 @@ vos données, d'un consentement séparé.
 ## 6. Qui accède à vos données
 
 - L'éditeur, pour faire fonctionner et maintenir le service.
+- Les autres utilisateurs de GymIo, selon vos réglages de visibilité :
+  - à l'inscription, l'écran « Ton profil est public » vous demande si votre profil est public,
+    l'interrupteur étant déjà activé ; vous pouvez le désactiver à ce moment-là ou plus tard,
+    à tout moment, dans Réglages, Confidentialité ;
+  - profil public : tout utilisateur de GymIo voit votre pseudonyme, votre photo, votre bio, vos
+    notes et articles publics, et ce que vous choisissez d'afficher (nombre de séances et
+    évolution, records, muscles travaillés sur 30 jours) ; vos séances terminées sont partagées
+    dans le fil de vos abonnés si l'option est activée (elle l'est par défaut pour un compte créé
+    à partir du 26 décembre 2026) ;
+  - profil privé : les autres utilisateurs voient seulement votre pseudonyme et votre photo, vos
+    abonnés acceptés voient le reste ;
+  - votre poids, votre taille, vos mensurations, votre IMC, vos calories et vos consentements ne
+    sont jamais visibles par un autre utilisateur, quel que soit le réglage ;
+  - les comptes créés avant le 26 décembre 2026 gardent les réglages qu'ils avaient choisis.
 - Les prestataires techniques qui hébergent ou font fonctionner le service, chacun pour sa seule
   mission :
   - Render (États-Unis, région Francfort) : serveur de l'API et cache ;

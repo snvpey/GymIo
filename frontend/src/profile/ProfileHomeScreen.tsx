@@ -19,7 +19,6 @@ import { userService } from "@/services/userService";
 import { sessionService } from "@/services/sessionService";
 import { performanceService } from "@/services/performanceService";
 import { profileScreenBackground } from "./profileDesign";
-import { PrivacyTab } from "./tabs/PrivacyTab";
 import { MeasurementsTab } from "./tabs/MeasurementsTab";
 import { IdentityTab } from "./tabs/IdentityTab";
 
@@ -31,17 +30,17 @@ const LEVEL_LABEL_KEYS: Record<string, string> = {
   ADVANCED: "profile.levelAdvanced",
 };
 
-type ProfileTabKey = "privacy" | "measurements" | "identity";
+// GYM-231: the Confidentialité tab moved to Réglages, Confidentialité (the one place for privacy).
+type ProfileTabKey = "measurements" | "identity";
 
-const TABS: { key: ProfileTabKey; labelKey: string }[] = [
-  { key: "privacy", labelKey: "profile.menuPrivacy" },
+export const PROFILE_TABS: { key: ProfileTabKey; labelKey: string }[] = [
   { key: "measurements", labelKey: "profile.menuMeasurements" },
   { key: "identity", labelKey: "profile.menuIdentity" },
 ];
 
 /**
- * Réglages tab root (GYM-213, formerly the Profil tab): the dark hero (avatar, name, level), the stats bar, then the three tabs
- * (Confidentialité / Mensurations / Identité) on the shared SegmentedControl (GYM-137) with a
+ * Réglages tab root (GYM-213, formerly the Profil tab): the dark hero (avatar, name, level), the stats bar, then the two tabs
+ * (Mensurations / Identité, Confidentialité moved to Réglages by GYM-231) on the shared SegmentedControl (GYM-137) with a
  * sliding content transition. Réglages (Compte, Apparence, Apple Santé) sits behind the single
  * gear icon, as one StackPanel screen (GYM-131 structure).
  *
@@ -55,7 +54,7 @@ export function ProfileHomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<{ key: string; name: string; params?: { initialTab?: ProfileTabKey } }>();
-  const [activeTab, setActiveTab] = useState<ProfileTabKey>(route.params?.initialTab ?? "privacy");
+  const [activeTab, setActiveTab] = useState<ProfileTabKey>(route.params?.initialTab ?? "measurements");
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // Home's first-launch card (GYM-149) can open a given tab even when this screen is mounted.
@@ -77,7 +76,7 @@ export function ProfileHomeScreen() {
   const background = profileScreenBackground(mode, tokens.groupedBackground);
   const profile = profileQuery.data;
   const levelLabelKey = profile?.declaredLevel ? LEVEL_LABEL_KEYS[profile.declaredLevel] : "profile.levelUnspecified";
-  const tabIndex = TABS.findIndex((tab) => tab.key === activeTab);
+  const tabIndex = PROFILE_TABS.findIndex((tab) => tab.key === activeTab);
 
   if (!profile) {
     return (
@@ -165,13 +164,12 @@ export function ProfileHomeScreen() {
 
         <View style={[styles.corps, { paddingBottom: spacing.xl }]}>
           <SegmentedControl
-            options={TABS.map((tab) => ({ value: tab.key, label: t(tab.labelKey) }))}
+            options={PROFILE_TABS.map((tab) => ({ value: tab.key, label: t(tab.labelKey) }))}
             value={activeTab}
             onChange={setActiveTab}
           />
 
           <TabSwitchTransition index={tabIndex} style={styles.tabContent}>
-            {activeTab === "privacy" && <PrivacyTab profile={profile} />}
             {activeTab === "measurements" && <MeasurementsTab profile={profile} />}
             {activeTab === "identity" && <IdentityTab profile={profile} />}
           </TabSwitchTransition>

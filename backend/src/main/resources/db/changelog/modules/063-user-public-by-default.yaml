@@ -1,0 +1,74 @@
+databaseChangeLog:
+  - changeSet:
+      id: 063-user-public-by-default
+      author: gymio
+      comment: >
+        GYM-231, décision d'Alex du 26/12/2026 : un compte créé à partir de maintenant est public
+        avec tout le partage activé, et ses nouvelles notes et articles sont publics par défaut.
+        L'inscription montre un écran « Ton profil est public » avec l'interrupteur déjà activé
+        (option recommandée pour le RGPD, article 25), modifiable à tout moment dans Réglages,
+        Confidentialité. Les comptes existants ne changent pas : seules les valeurs par défaut des
+        colonnes de 047 et 049 changent, aucune ligne n'est mise à jour. Nouvelle colonne
+        default_post_visibility : FOLLOWERS pour les comptes existants (comportement actuel),
+        PUBLIC pour les suivants. Le poids, l'IMC, les mensurations et les calories restent sans
+        aucune colonne publique, et les consentements restent à accepter un par un.
+      changes:
+        - addDefaultValue:
+            tableName: users
+            columnName: public_profile
+            defaultValueBoolean: true
+        - addDefaultValue:
+            tableName: users
+            columnName: public_show_sessions
+            defaultValueBoolean: true
+        - addDefaultValue:
+            tableName: users
+            columnName: public_show_records
+            defaultValueBoolean: true
+        - addDefaultValue:
+            tableName: users
+            columnName: public_show_muscles
+            defaultValueBoolean: true
+        - addDefaultValue:
+            tableName: users
+            columnName: share_sessions_by_default
+            defaultValueBoolean: true
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: default_post_visibility
+                  type: varchar(10)
+                  defaultValue: FOLLOWERS
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT ck_users_default_post_visibility CHECK (default_post_visibility IN ('FOLLOWERS', 'PUBLIC'))
+        - addDefaultValue:
+            tableName: users
+            columnName: default_post_visibility
+            defaultValue: PUBLIC
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: default_post_visibility
+        - addDefaultValue:
+            tableName: users
+            columnName: public_profile
+            defaultValueBoolean: false
+        - addDefaultValue:
+            tableName: users
+            columnName: public_show_sessions
+            defaultValueBoolean: false
+        - addDefaultValue:
+            tableName: users
+            columnName: public_show_records
+            defaultValueBoolean: false
+        - addDefaultValue:
+            tableName: users
+            columnName: public_show_muscles
+            defaultValueBoolean: false
+        - addDefaultValue:
+            tableName: users
+            columnName: share_sessions_by_default
+            defaultValueBoolean: false

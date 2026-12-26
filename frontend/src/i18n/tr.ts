@@ -117,6 +117,12 @@ export default {
     phoneNumberPlaceholder: "532 123 45 67",
     registerStep5Title: "Seviyen ne?",
     registerStep5Description: "Tahmini olması yeterli. Önerilerini gelişimine göre ayarlayacağız.",
+    // GYM-231: « Ton profil est public » step of the sign-up.
+    registerStepPublicTitle: "Profilin herkese açık",
+    registerStepPublicDescription: "GymIo'daki diğer sporcular seni bulabilir ve takip edebilir. Şimdi seçiyorsun ve istediğin zaman değiştirebilirsin.",
+    registerStepPublicOn: "Herkese açık profil: GymIo'daki herkes kullanıcı adını, fotoğrafını, biyografini, herkese açık gönderilerini, antrenman sayını, rekorlarını ve çalıştırdığın kasları görür. Biten antrenmanların takipçilerinin akışına düşer.",
+    registerStepPublicOff: "Gizli profil: diğerleri yalnızca kullanıcı adını ve fotoğrafını görür. Kabul ettiğin takipçiler gerisini görür.",
+    registerStepPublicWhere: "Bunu istediğin zaman Ayarlar, Gizlilik bölümünden değiştirebilirsin.",
     registerStep6Title: "Hedeflerin",
     registerStep6Description: "Kaç antrenman yapmak istiyorsun? Her hedef isteğe bağlı, İlerleme bölümünden değiştirebilirsin.",
     sexFemale: "Kadın",
@@ -662,6 +668,14 @@ export default {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "GymIo hesabı",
     demoBadgeLabel: "GymIo ekibinin demo hesabı",
+    // GYM-231: Réglages, Confidentialité.
+    showSessionsNote: "Diğerleri kaç antrenman bitirdiğini ve gelişimini görür.",
+    showRecordsNote: "Diğerleri egzersiz başına en iyi performanslarını görür.",
+    showMusclesNote: "Diğerleri son 30 günde çalıştırdığın kasları görür.",
+    postVisibilityTitle: "Yeni gönderilerim",
+    postVisibilityPrivate: "Gizli profil: yeni gönderilerin takipçilerin için.",
+    postVisibilityNote: "Not veya makale yazarken önerilen görünürlük. Her gönderide değiştirebilirsin.",
+    blockedAction: "Engellenen hesaplar",
     sectionTitle: "Herkese açık profil",
     publicProfile: "Herkese açık profil",
     publicProfileOn: "Herkese açık",

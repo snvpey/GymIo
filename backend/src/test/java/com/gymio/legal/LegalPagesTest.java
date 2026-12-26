@@ -44,7 +44,7 @@ class LegalPagesTest {
                 "http://localhost:" + port + "/legal/politique-confidentialite.html", String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).contains("Politique de confidentialité de GymIo").contains("2026-12-v1");
+        assertThat(response.getBody()).contains("Politique de confidentialité de GymIo").contains("2026-12-v2");
     }
 
     @Test

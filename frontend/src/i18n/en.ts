@@ -117,6 +117,12 @@ export default {
     phoneNumberPlaceholder: "7700 900123",
     registerStep5Title: "What's your level?",
     registerStep5Description: "A rough guess is fine. We'll adjust your recommendations as you progress.",
+    // GYM-231: « Ton profil est public » step of the sign-up.
+    registerStepPublicTitle: "Your profile is public",
+    registerStepPublicDescription: "Other GymIo athletes can find and follow you. You choose now, and you can change your mind at any time.",
+    registerStepPublicOn: "Public profile: everyone on GymIo sees your username, photo, bio, public posts, workout count, records and muscles worked. Your finished workouts go to your followers' feed.",
+    registerStepPublicOff: "Private profile: others only see your username and photo. Your accepted followers see the rest.",
+    registerStepPublicWhere: "You can change this at any time in Settings, Privacy.",
     registerStep6Title: "Your goals",
     registerStep6Description: "How many sessions do you want to do? Each goal is optional, you can change it in Progress.",
     sexFemale: "Female",
@@ -662,6 +668,14 @@ export default {
     // GYM-233: badge of the GymIo demo accounts, wherever they appear.
     demoBadge: "GymIo account",
     demoBadgeLabel: "Demo account of the GymIo team",
+    // GYM-231: Réglages, Confidentialité.
+    showSessionsNote: "Others see how many workouts you finished and your progress.",
+    showRecordsNote: "Others see your best performance per exercise.",
+    showMusclesNote: "Others see the muscles you worked over the last 30 days.",
+    postVisibilityTitle: "My new posts",
+    postVisibilityPrivate: "Private profile: your new posts are for your followers.",
+    postVisibilityNote: "Visibility suggested when you write a note or an article. You can change it on each post.",
+    blockedAction: "Blocked accounts",
     sectionTitle: "Public profile",
     publicProfile: "Public profile",
     publicProfileOn: "Public",

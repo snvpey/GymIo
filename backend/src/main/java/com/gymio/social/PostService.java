@@ -362,7 +362,11 @@ public class PostService {
     }
 
     private void applyContent(Post post, User author, PostRequest request, boolean edited) {
-        PostVisibility visibility = request.visibility() == null ? PostVisibility.FOLLOWERS : request.visibility();
+        // GYM-231: without a visibility, an edit keeps the current one and a new post takes the
+        // author's default (PUBLIC for the accounts created from now on, while the profile is public).
+        PostVisibility visibility = request.visibility() != null
+                ? request.visibility()
+                : edited && post.getVisibility() != null ? post.getVisibility() : author.effectiveDefaultPostVisibility();
         if (visibility == PostVisibility.PUBLIC && !author.isPublicProfile()) {
             throw new BusinessRuleException("post.public-needs-public-profile", "A public post needs a public profile");
         }
